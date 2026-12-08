@@ -3,6 +3,7 @@ import disastersData from './data/disasters.json';
 import recordsData from './data/records.json';
 import endingsData from './data/endings.json';
 import achievementsData from './data/achievements.json';
+import introData from './data/intro.json';
 
 import { evaluateNewAchievements } from './core/achievements.js';
 import { PHASES, RESOURCE_KEYS } from './core/constants.js';
@@ -57,6 +58,9 @@ let seedInputValue = '';
 let pendingMigrationToast = null;
 let recentResourceDeltas = null;
 let deltaFlashTimer = null;
+let introOpen = false;
+let introSceneIndex = 0;
+let introAutoTimer = null;
 
 function generateNewSeed() {
   const timePart = Date.now() & 0xffffffff;
@@ -90,7 +94,47 @@ if (initialSaveLoad.status === 'ok' && initialSaveLoad.state) {
   }
 }
 
+const forceIntroParam =
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('intro') === '1';
+
+if (forceIntroParam) {
+  introOpen = true;
+  introSceneIndex = 0;
+} else if (!meta.introSeen && !corruptInfo && state.phase === PHASES.MENU) {
+  introOpen = true;
+  introSceneIndex = 0;
+}
+
 let debugPanel = null;
+
+function clearIntroTimer() {
+  if (introAutoTimer) {
+    clearTimeout(introAutoTimer);
+    introAutoTimer = null;
+  }
+}
+
+function markIntroSeen() {
+  if (!meta.introSeen) {
+    meta = { ...meta, introSeen: true };
+    saveMeta(meta);
+  }
+}
+
+function scheduleIntroAdvance() {
+  clearIntroTimer();
+  if (!introOpen) return;
+  const scenes = introData?.scenes || [];
+  const sc = scenes[introSceneIndex];
+  if (!sc || !sc.durationMs || sc.durationMs <= 0 || introSceneIndex >= scenes.length - 1) {
+    return;
+  }
+  introAutoTimer = setTimeout(() => {
+    introAutoTimer = null;
+    actions.nextIntroScene(true);
+  }, sc.durationMs);
+}
 
 function renderAll() {
   renderer.render({
@@ -102,6 +146,8 @@ function renderAll() {
     archiveTab,
     eventPopupOpen,
     quotaPopupOpen,
+    introOpen,
+    introSceneIndex,
     corruptInfo,
     seedInputValue,
     recentResourceDeltas,
@@ -291,6 +337,69 @@ const actions = {
     if (!quotaPopupOpen) return;
     quotaPopupOpen = false;
     renderAll();
+  },
+
+  openIntro() {
+    audio.playHover();
+    clearIntroTimer();
+    activeModal = null;
+    introOpen = true;
+    introSceneIndex = 0;
+    renderAll();
+    scheduleIntroAdvance();
+  },
+
+  goToIntroScene(idx) {
+    if (!introOpen) return;
+    const scenes = introData?.scenes || [];
+    if (scenes.length === 0) return;
+    const clamped = Math.max(0, Math.min(scenes.length - 1, idx));
+    if (clamped === introSceneIndex) return;
+    introSceneIndex = clamped;
+    const updatedInPlace = renderer.updateIntroScene(introSceneIndex);
+    if (!updatedInPlace) renderAll();
+    scheduleIntroAdvance();
+  },
+
+  nextIntroScene(isAuto = false) {
+    if (!introOpen) return;
+    const scenes = introData?.scenes || [];
+    if (introSceneIndex < scenes.length - 1) {
+      if (!isAuto) audio.playHover();
+      actions.goToIntroScene(introSceneIndex + 1);
+    }
+  },
+
+  prevIntroScene() {
+    if (!introOpen) return;
+    if (introSceneIndex > 0) {
+      audio.playHover();
+      actions.goToIntroScene(introSceneIndex - 1);
+    }
+  },
+
+  skipIntro() {
+    if (!introOpen) return;
+    clearIntroTimer();
+    markIntroSeen();
+    introOpen = false;
+    audio.playHover();
+    renderAll();
+  },
+
+  completeIntroAndStart() {
+    clearIntroTimer();
+    markIntroSeen();
+    introOpen = false;
+    const hasResumable =
+      savedRun &&
+      savedRun.phase !== PHASES.MENU &&
+      savedRun.phase !== PHASES.ENDING;
+    if (hasResumable) {
+      actions.resumeGame();
+      return;
+    }
+    actions.startNewGame();
   },
 
   startNewGame(explicitSeed = null) {
@@ -576,6 +685,7 @@ const renderer = createRenderer({
   records: recordsData,
   endings: endingsData,
   achievements: achievementsData,
+  intro: introData,
   actions,
 });
 
@@ -597,6 +707,30 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   const tag = e.target?.tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+  if (introOpen) {
+    const scenes = introData?.scenes || [];
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      actions.skipIntro();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      actions.prevIntroScene();
+    } else if (e.key === 'ArrowRight' || e.key === ' ') {
+      if (introSceneIndex < scenes.length - 1) {
+        e.preventDefault();
+        actions.nextIntroScene(false);
+      }
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (introSceneIndex < scenes.length - 1) {
+        actions.nextIntroScene(false);
+      } else {
+        actions.completeIntroAndStart();
+      }
+    }
+    return;
+  }
 
   if (activeModal) {
     if (e.key === 'Escape') {
@@ -671,6 +805,9 @@ window.addEventListener('keydown', (e) => {
 });
 
 renderAll();
+if (introOpen) {
+  scheduleIntroAdvance();
+}
 if (pendingMigrationToast) {
   renderer.showToast(pendingMigrationToast);
 }

@@ -1,7 +1,7 @@
 # Antigravity 작업 현황 및 세션 인계서 (BEEKEEPER : HIVE CONTROL)
 
 - **최종 갱신일**: 2026-12-08
-- **현재 버전**: v2.2.3 (아카이브·안내·본문 한국어 줄바꿈·문단 가독성 개편 및 자원 아이콘 기반 관제 안내 가이드)
+- **현재 버전**: v2.2.4 (5장면 세계관 오프닝 인트로 도입 · 아카이브/안내 가독성 & 자원 아이콘 가이드)
 - **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
 - **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 치트: `?debug=1`)
 - **동일 내용 평문 파일**: [WORK_STATUS.txt](./WORK_STATUS.txt)
@@ -33,7 +33,8 @@
 | `de5b239` | v2.2: 통제실 모니터 UX 개편 — 좌상단 LIVE HIVE-017 도시 구역 상태 모니터(`public/images/city-*.jpg` 5종 + 인력 고갈 정전 연출), 상황 가독성 강화, 미니멀 상단 바 & 통합 아카이브 탭, 초슬림 5대 자원 계기판, 호버 전용 수치 토글 |
 | `5ab5d35` | v2.2.1: 배경 전체 관제 연대기 + 하단 보고 열기 바 복원 및 옛 브라운관(CRT) 볼록 유리 사건·납부 선택 팝업 적용 |
 | `fd8cc21` | v2.2.2: 선택 팝업 간헐적 깜빡임 버그 수정(`deltaFlashTimer` 전체 재렌더 제거 -> `clearResourceDeltaBadges()` 부분 갱신 + `lastAnimatedPopupKey` 최초 1회 점등 가드), 눈이 편안한 CRT 미세 노이즈·완만한 형광 스윕 추가(`crt-off`/`prefers-reduced-motion` 존중), 정기 납부 팝업에 트럭 vs 컨테이너 비교 후 선정된 **열린 철제 컨테이너 박스(`CTR-017`)** 실시간 4단계(150%/100%/50%/0%) 크레이트 적재 SVG 뷰포트 적용 |
-| `v2.2.3` | 긴 줄글 가독성 전면 개선(`splitReadableSentences` / `renderReadableLines` / `renderReadableParagraphs` + `word-break: keep-all`): 아카이브 기밀 도감·엔딩(요약+에필로그 문단 구분)·업적, 사건 브리핑, 연대기, 엔딩 화면, 툴팁에 문장부호 기반 줄바꿈 및 문단 구분 적용; 게임 안내(`tutorial`) 모달을 기존 5대 자원 아이콘(`createResourceIcon`) 기반 카드·2단 수입/지출 비교·4단계 납부 칩 그리드로 전면 재구성 |
+| `d340e7d` | v2.2.3: 긴 줄글 가독성 전면 개선(`splitReadableSentences` / `renderReadableLines` / `renderReadableParagraphs` + `word-break: keep-all`): 아카이브 기밀 도감·엔딩(요약+에필로그 문단 구분)·업적, 사건 브리핑, 연대기, 엔딩 화면, 툴팁에 문장부호 기반 줄바꿈 및 문단 구분 적용; 게임 안내(`tutorial`) 모달을 기존 5대 자원 아이콘(`createResourceIcon`) 기반 카드·2단 수입/지출 비교·4단계 납부 칩 그리드로 전면 재구성 |
+| `v2.2.4` | 세계관 오프닝 인트로 도입(`src/data/intro.json` 5장면 + `validate-data.mjs` 검증 + `storage.js` `introSeen` 기록): 최초 방문 자동 재생(약 25~30초), 장면별 산업·관제 시각 연출(외부 위협 레이더 SVG → BEEKEEPER 보호망 도식 SVG → 하이브 전경 → HIVE-017 전임자 배제 → 중앙 관제국 권한 이관 및 `업무 시작`), 클릭/키보드 진행·건너뛰기·메뉴 `오프닝 인트로` 재시청 및 `?intro=1` 지원 |
 
 ---
 

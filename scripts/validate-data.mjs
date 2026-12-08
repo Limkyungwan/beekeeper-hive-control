@@ -79,6 +79,7 @@ const disasters = loadJson('../src/data/disasters.json');
 const records = loadJson('../src/data/records.json');
 const endings = loadJson('../src/data/endings.json');
 const achievements = loadJson('../src/data/achievements.json');
+const intro = loadJson('../src/data/intro.json');
 
 // 1. Validate records.json
 if (!Array.isArray(records) || records.length !== 8) {
@@ -337,6 +338,27 @@ if (!Array.isArray(achievements) || achievements.length === 0) {
   }
 }
 
+// 7. Validate intro.json
+if (!intro || typeof intro !== 'object' || !Array.isArray(intro.scenes) || intro.scenes.length === 0) {
+  fail('intro.json must contain a non-empty scenes array');
+} else {
+  if (!intro.title || !intro.ctaLabel) {
+    fail('intro.json missing title or ctaLabel');
+  }
+  const sceneIds = new Set();
+  for (const sc of intro.scenes) {
+    if (!sc.id || typeof sc.id !== 'string') {
+      fail('intro.json scene missing string id');
+      continue;
+    }
+    if (sceneIds.has(sc.id)) fail(`Duplicate intro scene id: ${sc.id}`);
+    sceneIds.add(sc.id);
+    if (!sc.code || !Array.isArray(sc.lines) || sc.lines.length === 0) {
+      fail(`Intro scene ${sc.id}: missing code or lines`);
+    }
+  }
+}
+
 if (errors.length > 0) {
   console.error(`[VALIDATE FAILED] ${errors.length} error(s):`);
   for (const err of errors) {
@@ -346,5 +368,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[VALIDATE OK] ${events.length} events (${specialEventCount} special), ${disasters.length} disasters, ${records.length} records, ${endings.length} endings, ${achievements.length} achievements verified with 0 errors.`,
+  `[VALIDATE OK] ${events.length} events (${specialEventCount} special), ${disasters.length} disasters, ${records.length} records, ${endings.length} endings, ${achievements.length} achievements, ${intro.scenes.length} intro scenes verified with 0 errors.`,
 );

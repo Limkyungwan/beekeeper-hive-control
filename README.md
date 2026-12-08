@@ -7,7 +7,9 @@
 - **라이브 플레이**: https://limkyungwan.github.io/beekeeper-hive-control/
 - **QA 디버그 모드**: https://limkyungwan.github.io/beekeeper-hive-control/?debug=1
 
-## 주요 특징 (v2.2.3)
+## 주요 특징 (v2.2.4)
+
+- **5장면 세계관 오프닝 인트로 (`src/data/intro.json`)**: 최초 접속 시 외부 위협 → 비키퍼 보호 체계 → 하이브 계약 공동체 → HIVE-017 전임자 배제 → 중앙 관제국 권한 이관 및 `업무 시작`까지 약 25~30초 분량의 산업 관제 브리핑 인트로가 재생됩니다(클릭·`Space` 진행, `Esc` 건너뛰기, 메뉴의 `오프닝 인트로` 버튼 또는 `?intro=1`로 언제든 재시청 가능).
 
 - **상황 가독성 강화 통제실 모니터 + 볼록 CRT 브라운관 선택 팝업**: 배경 메인 화면에 전체 관제 연대기와 하단 도착 보고 바를 유지하고, 사건 선택 팝업에 옛 브라운관 모니터의 볼록한 유리 곡면·반사광·비네팅·눈이 편안한 미세 아날로그 노이즈·완만한 형광 스윕 효과(설정에서 ON/OFF 가능)와 큰 활자(`16.5px`) 상황 브리핑을 적용했습니다(호버 시 수치 표시 모드 지원).
 - **정기 자재 납부 열린 철제 컨테이너 박스 적재 UI**: 납부일(3·6·9·12·14일차) 팝업 상단에 양문이 활짝 열린 철제 보급 컨테이너(`CTR-017`)가 표시되며, 4단계 버튼(**많이 냄 150%** / **평균치 100%** / **적게 냄 50%** / **내지 않음 0%**)에 마우스를 올리거나 포커스하면 컨테이너 내부 크레이트(3단·2단·1단·빈 경고)와 내부 조명·예상 잔여 자재·예상 감시도가 실시간 반영됩니다.
@@ -52,7 +54,7 @@
 │   ├── core/                          # 순수 게임 로직 (constants, prng, state, conditions, disasters, engine, events, achievements)
 │   ├── infra/                         # storage.js (LocalStorage v3 마이그레이션/복구), audio.js (Web Audio 신스)
 │   ├── ui/                            # renderer.js, debugPanel.js, styles/main.css
-│   └── data/                          # events.json (52), disasters.json (6), records.json (8), endings.json (6), achievements.json (12)
+│   └── data/                          # events.json (52), disasters.json (6), records.json (8), endings.json (6), achievements.json (12), intro.json (5)
 ├── scripts/
 │   ├── validate-data.mjs              # JSON 데이터 무결성 검증
 │   └── simulate.mjs                   # 300판 밸런스·재앙·납부·특수사건 시뮬레이터 & 6엔딩 도달 검증

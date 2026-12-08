@@ -1,0 +1,74 @@
+{
+  "title": "BEEKEEPER : HIVE CONTROL",
+  "subtitle": "비키퍼 : 하이브 관제실 — HIVE-017",
+  "ctaLabel": "업무 시작",
+  "menuCtaLabel": "대기 화면",
+  "skipLabel": "건너뛰기",
+  "scenes": [
+    {
+      "id": "S01",
+      "code": "SCENE 01 / 외부 세계",
+      "tag": "EXTERIOR SCAN // PERIMETER",
+      "visual": "exterior",
+      "durationMs": 4800,
+      "lines": [
+        "기술은 발전했다.",
+        "그러나 세상은 더 이상 안전하지 않다."
+      ]
+    },
+    {
+      "id": "S02",
+      "code": "SCENE 02 / 비키퍼",
+      "tag": "CENTRAL AUTHORITY // BEEKEEPER",
+      "visual": "beekeeper",
+      "durationMs": 5600,
+      "accentFirstLine": true,
+      "lines": [
+        "BEEKEEPER.",
+        "그들은 외부의 위협으로부터 사람들을 보호한다.",
+        "그 대가로 자원과 노동을 거두어들인다."
+      ]
+    },
+    {
+      "id": "S03",
+      "code": "SCENE 03 / 하이브",
+      "tag": "CONTRACTED COMMUNITY // HIVE",
+      "visual": "hive",
+      "durationMs": 5600,
+      "emphasisLastLine": true,
+      "lines": [
+        "그들의 보호 아래 살아가는 공동체를",
+        "우리는 HIVE라 부른다.",
+        "보호는 권리가 아닌 계약이다."
+      ]
+    },
+    {
+      "id": "S04",
+      "code": "SCENE 04 / HIVE-017",
+      "tag": "SECTOR HIVE-017 // RELAY & RECOVERY",
+      "visual": "sector017",
+      "durationMs": 5600,
+      "lines": [
+        "외곽 자원 회수 및 중계 거점, HIVE-017.",
+        "기존 관리자는 직무에서 배제되었다.",
+        "사유는 공개되지 않았다."
+      ]
+    },
+    {
+      "id": "S05",
+      "code": "SCENE 05 / 플레이어 임명",
+      "tag": "TERMINAL HANDOVER // AUTH OK",
+      "visual": "terminal",
+      "durationMs": 0,
+      "isFinal": true,
+      "terminalHeader": "[ BEEKEEPER 중앙 관제국 ]",
+      "lines": [
+        "신임 관리자 접속 확인.",
+        "HIVE-017의 관리 권한을 이관합니다.",
+        "정기 평가 기간: 14일.",
+        "보호 계약은 유효합니다.",
+        "할당량을 준수하십시오."
+      ]
+    }
+  ]
+}

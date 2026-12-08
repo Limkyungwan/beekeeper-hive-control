@@ -6,6 +6,7 @@ export const DEFAULT_MANAGER_TITLE = '신임 관리자';
 
 const DEFAULT_META = Object.freeze({
   version: 1,
+  introSeen: false,
   unlockedEndings: [],
   unlockedRecords: [],
   unlockedAchievements: [],
@@ -128,6 +129,7 @@ export function clearSaveState() {
 function createDefaultMeta() {
   return {
     version: DEFAULT_META.version,
+    introSeen: false,
     unlockedEndings: [],
     unlockedRecords: [],
     unlockedAchievements: [],
@@ -145,6 +147,7 @@ export function loadMeta() {
     if (!parsed || typeof parsed !== 'object') return createDefaultMeta();
     return {
       version: 1,
+      introSeen: Boolean(parsed.introSeen),
       unlockedEndings: Array.isArray(parsed.unlockedEndings)
         ? [...new Set(parsed.unlockedEndings)]
         : [],

@@ -464,6 +464,7 @@ export function createRenderer({
   records,
   endings,
   achievements,
+  intro,
   actions,
 }) {
   const eventMap = new Map(events.map((e) => [e.id, e]));
@@ -473,6 +474,15 @@ export function createRenderer({
   let inputLocked = false;
   let toastTimer = null;
   let lastAnimatedPopupKey = null;
+  let activeIntroUpdater = null;
+
+  function updateIntroScene(sceneIndex) {
+    if (typeof activeIntroUpdater === 'function') {
+      activeIntroUpdater(sceneIndex);
+      return true;
+    }
+    return false;
+  }
 
   function clearResourceDeltaBadges() {
     if (!appRoot) return;
@@ -1983,7 +1993,13 @@ export function createRenderer({
       }),
     );
 
-    const subGrid = el('div', { className: 'menu-sub-grid is-3col' }, [
+    const subGrid = el('div', { className: 'menu-sub-grid' }, [
+      el('button', {
+        type: 'button',
+        className: 'btn btn-sm',
+        text: '오프닝 인트로',
+        onClick: () => actions.openIntro(),
+      }),
       el('button', {
         type: 'button',
         className: 'btn btn-sm',
@@ -3479,6 +3495,392 @@ export function createRenderer({
     modalRoot.appendChild(backdrop);
   }
 
+  /**
+   * 오프닝 인트로 장면별 산업·관제 시각 패널 생성 (순수 SVG DOM + 기존 로컬 이미지)
+   */
+  function createIntroVisual(visualKey) {
+    if (visualKey === 'exterior') {
+      const svg = svgEl('svg', {
+        viewBox: '0 0 640 210',
+        class: 'intro-svg',
+        role: 'img',
+        'aria-label': '외부 위협 경계 레이더 스캔',
+      });
+      const defs = svgEl('defs');
+      const sky = svgEl('linearGradient', { id: 'intro-ext-sky', x1: '0', y1: '0', x2: '0', y2: '1' });
+      sky.append(
+        svgEl('stop', { offset: '0%', 'stop-color': '#090e13' }),
+        svgEl('stop', { offset: '68%', 'stop-color': '#111a21' }),
+        svgEl('stop', { offset: '100%', 'stop-color': '#0c1116' }),
+      );
+      defs.append(sky);
+      svg.append(defs);
+
+      svg.append(
+        svgEl('rect', { x: '0', y: '0', width: '640', height: '210', fill: 'url(#intro-ext-sky)' }),
+        // 레이더 그리드 & 동심원
+        svgEl('circle', { cx: '320', cy: '215', r: '90', fill: 'none', stroke: '#233544', 'stroke-width': '1', 'stroke-dasharray': '4 5' }),
+        svgEl('circle', { cx: '320', cy: '215', r: '150', fill: 'none', stroke: '#253949', 'stroke-width': '1', 'stroke-dasharray': '4 6' }),
+        svgEl('circle', { cx: '320', cy: '215', r: '210', fill: 'none', stroke: '#203240', 'stroke-width': '1' }),
+        svgEl('line', { x1: '0', y1: '152', x2: '640', y2: '152', stroke: '#1d2d3a', 'stroke-width': '1' }),
+        svgEl('line', { x1: '320', y1: '10', x2: '320', y2: '210', stroke: '#1b2935', 'stroke-width': '1', 'stroke-dasharray': '3 6' }),
+        // 폐허 및 오염 지평선 실루엣
+        svgEl('polygon', {
+          points: '0,210 0,158 58,154 74,132 94,132 104,152 162,148 184,120 198,120 206,144 268,146 312,138 352,144 410,126 426,126 436,146 492,140 524,114 544,118 556,148 640,142 640,210',
+          fill: '#0b1015',
+          stroke: '#2b3d4c',
+          'stroke-width': '1',
+        }),
+      );
+
+      // 3개 외부 위협 신호 블립
+      const blips = [
+        { x: 148, y: 92, label: 'CONTAMINATION' },
+        { x: 382, y: 66, label: 'BIO-ANOMALY' },
+        { x: 504, y: 102, label: 'ROGUE UNIT' },
+      ];
+      for (const b of blips) {
+        svg.append(
+          svgEl('circle', { cx: b.x, cy: b.y, r: '10', fill: 'none', stroke: 'rgba(217, 83, 79, 0.35)', 'stroke-width': '1' }),
+          svgEl('circle', { cx: b.x, cy: b.y, r: '3.2', fill: '#d9534f' }),
+          svgEl('line', { x1: b.x + 10, y1: b.y, x2: b.x + 22, y2: b.y - 8, stroke: 'rgba(217, 83, 79, 0.45)', 'stroke-width': '1' }),
+        );
+        const t = svgEl('text', {
+          x: b.x + 25,
+          y: b.y - 5,
+          fill: '#c98886',
+          'font-size': '8.5',
+          'font-family': 'monospace',
+          'letter-spacing': '0.8',
+        });
+        t.textContent = b.label;
+        svg.append(t);
+      }
+
+      const status = svgEl('text', {
+        x: '18',
+        y: '24',
+        fill: '#6f8ea1',
+        'font-size': '9',
+        'font-family': 'monospace',
+        'letter-spacing': '1.2',
+      });
+      status.textContent = 'PERIMETER RADAR // EXTERIOR HAZARD DETECTED';
+      svg.append(status);
+
+      return el('div', { className: 'intro-visual-frame' }, [svg]);
+    }
+
+    if (visualKey === 'beekeeper') {
+      const svg = svgEl('svg', {
+        viewBox: '0 0 640 210',
+        class: 'intro-svg',
+        role: 'img',
+        'aria-label': 'BEEKEEPER 중앙 보호망 체계 도식',
+      });
+      svg.append(
+        svgEl('rect', { x: '0', y: '0', width: '640', height: '210', fill: '#0a0f14' }),
+        // 보호 돔 아치
+        svgEl('path', {
+          d: 'M 96 184 A 224 142 0 0 1 544 184',
+          fill: 'rgba(107, 142, 155, 0.08)',
+          stroke: '#6b8e9b',
+          'stroke-width': '1.6',
+        }),
+        svgEl('path', {
+          d: 'M 134 184 A 186 116 0 0 1 506 184',
+          fill: 'none',
+          stroke: 'rgba(229, 169, 59, 0.36)',
+          'stroke-width': '1',
+          'stroke-dasharray': '5 5',
+        }),
+        // 보호 아래 정돈된 거주·시설 도식
+        svgEl('line', { x1: '64', y1: '184', x2: '576', y2: '184', stroke: '#314454', 'stroke-width': '1.4' }),
+        svgEl('rect', { x: '218', y: '148', width: '28', height: '36', fill: '#17222c', stroke: '#4d6a7d', 'stroke-width': '1' }),
+        svgEl('rect', { x: '256', y: '132', width: '36', height: '52', fill: '#1b2833', stroke: '#5f8296', 'stroke-width': '1' }),
+        svgEl('rect', { x: '302', y: '122', width: '36', height: '62', fill: '#1f2e3a', stroke: '#7ca3b8', 'stroke-width': '1.1' }),
+        svgEl('rect', { x: '348', y: '138', width: '32', height: '46', fill: '#1b2833', stroke: '#5f8296', 'stroke-width': '1' }),
+        svgEl('rect', { x: '390', y: '152', width: '32', height: '32', fill: '#17222c', stroke: '#4d6a7d', 'stroke-width': '1' }),
+        // 중앙 육각 BEEKEEPER 심볼
+        svgEl('polygon', {
+          points: '320,24 352,42 352,78 320,96 288,78 288,42',
+          fill: '#141a21',
+          stroke: '#e5a93b',
+          'stroke-width': '2',
+        }),
+        svgEl('polygon', {
+          points: '320,36 341,48 341,72 320,84 299,72 299,48',
+          fill: 'none',
+          stroke: '#6b8e9b',
+          'stroke-width': '1.4',
+        }),
+        svgEl('polygon', {
+          points: '320,48 330,54 330,66 320,72 310,66 310,54',
+          fill: '#e5a93b',
+        }),
+        svgEl('line', { x1: '320', y1: '96', x2: '320', y2: '122', stroke: '#e5a93b', 'stroke-width': '1.2', 'stroke-dasharray': '3 3' }),
+      );
+
+      const leftTag = svgEl('text', { x: '24', y: '30', fill: '#88b4c4', 'font-size': '9', 'font-family': 'monospace', 'letter-spacing': '0.9' });
+      leftTag.textContent = 'SHIELD PROVISION: ACTIVE';
+      const rightTag = svgEl('text', { x: '616', y: '30', 'text-anchor': 'end', fill: '#d8ab55', 'font-size': '9', 'font-family': 'monospace', 'letter-spacing': '0.9' });
+      rightTag.textContent = 'RESOURCE QUOTA: REQUIRED';
+      svg.append(leftTag, rightTag);
+
+      return el('div', { className: 'intro-visual-frame' }, [svg]);
+    }
+
+    if (visualKey === 'hive') {
+      return el('div', { className: 'intro-visual-frame is-photo' }, [
+        el('img', {
+          src: './images/city-normal.jpg',
+          alt: '보호망 아래 유지되는 하이브 공동체',
+          className: 'intro-photo-img is-cool',
+        }),
+        el('div', { className: 'sector-scanlines', 'aria-hidden': 'true' }),
+        el('div', { className: 'intro-photo-hud', 'aria-hidden': 'true' }, [
+          el('span', { text: 'PERIMETER DOME // INTEGRITY 100%' }),
+          el('span', { text: 'STATUS: CONTRACTED HIVE' }),
+        ]),
+      ]);
+    }
+
+    if (visualKey === 'sector017') {
+      return el('div', { className: 'intro-visual-frame is-photo' }, [
+        el('img', {
+          src: './images/city-low-material.jpg',
+          alt: '외곽 자원 회수 및 중계 거점 HIVE-017',
+          className: 'intro-photo-img is-steel',
+        }),
+        el('div', { className: 'sector-scanlines', 'aria-hidden': 'true' }),
+        el('div', { className: 'intro-photo-hud', 'aria-hidden': 'true' }, [
+          el('span', { text: 'SECTOR: HIVE-017 // OUTER RELAY' }),
+          el('span', { className: 'is-redacted-tag', text: 'PREVIOUS MANAGER: REMOVED [REDACTED]' }),
+        ]),
+      ]);
+    }
+
+    // terminal (SCENE 05)
+    return el('div', { className: 'intro-visual-frame is-terminal-panel' }, [
+      el('div', { className: 'intro-term-top' }, [
+        el('span', { className: 'intro-term-id' }, [
+          el('span', { className: 'led-dot is-green' }),
+          'LINK ESTABLISHED // MANAGER 017',
+        ]),
+        el('span', { className: 'intro-term-code', text: 'AUTH: VERIFIED' }),
+      ]),
+      el('div', { className: 'intro-term-grid' }, [
+        el('div', { className: 'intro-term-cell' }, [
+          el('span', { className: 'intro-term-k', text: 'ASSIGNED SECTOR' }),
+          el('span', { className: 'intro-term-v', text: 'HIVE-017' }),
+        ]),
+        el('div', { className: 'intro-term-cell' }, [
+          el('span', { className: 'intro-term-k', text: 'EVALUATION' }),
+          el('span', { className: 'intro-term-v is-accent', text: '14 DAYS' }),
+        ]),
+        el('div', { className: 'intro-term-cell' }, [
+          el('span', { className: 'intro-term-k', text: 'PROTECTION' }),
+          el('span', { className: 'intro-term-v is-good', text: 'CONTRACT VALID' }),
+        ]),
+        el('div', { className: 'intro-term-cell' }, [
+          el('span', { className: 'intro-term-k', text: 'DIRECTIVE' }),
+          el('span', { className: 'intro-term-v', text: 'QUOTA MANDATORY' }),
+        ]),
+      ]),
+    ]);
+  }
+
+  /**
+   * 5장면 오프닝 인트로 화면 (클릭/키보드 진행 · 자동 전환 · 건너뛰기 · 장면 재탐색 지원)
+   */
+  function renderIntroScreen(initialIndex, savedRun) {
+    const scenes = intro?.scenes || [];
+    const hasResumable =
+      savedRun &&
+      savedRun.phase !== PHASES.MENU &&
+      savedRun.phase !== PHASES.ENDING;
+
+    const topMetaEl = el('span', { className: 'intro-scene-code', text: '' });
+    const topTagEl = el('span', { className: 'intro-scene-tag', text: '' });
+    const stageMount = el('div', { className: 'intro-stage-mount' });
+    const progressWrap = el('div', { className: 'intro-progress-bars', role: 'tablist', 'aria-label': '인트로 장면 이동' });
+    const hintTextEl = el('span', { className: 'intro-footer-hint', text: '' });
+    const prevBtn = el('button', {
+      type: 'button',
+      className: 'term-nav-btn',
+      text: '이전',
+      onClick: (e) => {
+        e.stopPropagation();
+        actions.prevIntroScene();
+      },
+    });
+    const nextBtn = el('button', {
+      type: 'button',
+      className: 'term-nav-btn is-accent',
+      text: '다음',
+      onClick: (e) => {
+        e.stopPropagation();
+        if (currentIdx < scenes.length - 1) {
+          actions.nextIntroScene(false);
+        }
+      },
+    });
+
+    let currentIdx = initialIndex;
+
+    function buildSceneContent(idx) {
+      const sc = scenes[idx] || scenes[0];
+      if (!sc) return el('div');
+
+      const lineNodes = sc.lines.map((line, i) => {
+        const cls = [
+          'intro-line',
+          sc.accentFirstLine && i === 0 ? 'is-brand-lead' : '',
+          sc.emphasisLastLine && i === sc.lines.length - 1 ? 'is-emphasis' : '',
+          sc.isFinal ? 'is-terminal-line' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const node = el('p', { className: cls, text: line });
+        node.style.animationDelay = `${140 + i * 180}ms`;
+        return node;
+      });
+
+      const children = [
+        createIntroVisual(sc.visual),
+        el('div', { className: `intro-copy-box${sc.isFinal ? ' is-terminal-copy' : ''}` }, [
+          sc.terminalHeader
+            ? el('div', { className: 'intro-terminal-header', text: sc.terminalHeader })
+            : null,
+          el('div', { className: 'intro-lines' }, lineNodes),
+        ]),
+      ];
+
+      if (sc.isFinal) {
+        children.push(
+          el('div', { className: 'intro-final-cta' }, [
+            el('div', { className: 'intro-final-title-wrap' }, [
+              createHexEmblem('intro-final-emblem'),
+              el('div', { className: 'intro-final-titles' }, [
+                el('h1', { className: 'intro-final-title', text: intro.title || 'BEEKEEPER : HIVE CONTROL' }),
+                intro.subtitle ? el('span', { className: 'intro-final-sub', text: intro.subtitle }) : null,
+              ]),
+            ]),
+            el('div', { className: 'intro-final-actions' }, [
+              el('button', {
+                type: 'button',
+                className: 'btn btn-primary intro-start-btn',
+                text: hasResumable ? '업무 복귀' : intro.ctaLabel || '업무 시작',
+                onClick: (e) => {
+                  e.stopPropagation();
+                  actions.completeIntroAndStart();
+                },
+              }),
+              el('button', {
+                type: 'button',
+                className: 'btn btn-sm intro-menu-btn',
+                text: intro.menuCtaLabel || '대기 화면',
+                onClick: (e) => {
+                  e.stopPropagation();
+                  actions.skipIntro();
+                },
+              }),
+            ]),
+          ]),
+        );
+      }
+
+      return el('div', { className: `intro-scene-inner${sc.isFinal ? ' is-final' : ''}` }, children);
+    }
+
+    function applyScene(idx) {
+      currentIdx = Math.max(0, Math.min(scenes.length - 1, idx));
+      const sc = scenes[currentIdx];
+      if (!sc) return;
+
+      topMetaEl.textContent = sc.code;
+      topTagEl.textContent = sc.tag || '';
+      stageMount.replaceChildren(buildSceneContent(currentIdx));
+
+      progressWrap.replaceChildren(
+        ...scenes.map((item, sIdx) => {
+          const isPast = sIdx < currentIdx;
+          const isActive = sIdx === currentIdx;
+          const fill = el('span', { className: 'intro-step-fill' });
+          if (isActive && item.durationMs > 0) {
+            fill.style.setProperty('--scene-ms', `${item.durationMs}ms`);
+          }
+          return el(
+            'button',
+            {
+              type: 'button',
+              role: 'tab',
+              'aria-selected': isActive ? 'true' : 'false',
+              'aria-label': item.code,
+              className: `intro-step-bar${isPast ? ' is-past' : ''}${isActive ? ' is-active' : ''}${isActive && item.durationMs === 0 ? ' is-static-full' : ''}`,
+              onClick: (e) => {
+                e.stopPropagation();
+                actions.goToIntroScene(sIdx);
+              },
+            },
+            [fill],
+          );
+        }),
+      );
+
+      hintTextEl.textContent = sc.isFinal
+        ? '[Enter] 업무 시작 · [Esc] 대기 화면'
+        : '화면 클릭 또는 [Space] 다음 · [Esc] 건너뛰기';
+      prevBtn.disabled = currentIdx === 0;
+      nextBtn.style.display = sc.isFinal ? 'none' : '';
+    }
+
+    const introCard = el(
+      'section',
+      {
+        className: 'intro-shell',
+        'aria-label': '오프닝 인트로 브리핑',
+        onClick: () => {
+          if (currentIdx < scenes.length - 1) {
+            actions.nextIntroScene(false);
+          }
+        },
+      },
+      [
+        el('div', { className: 'crt-glass-noise intro-crt-noise', 'aria-hidden': 'true' }),
+        el('div', { className: 'crt-glass-sweep intro-crt-sweep', 'aria-hidden': 'true' }),
+        el('header', { className: 'intro-topbar' }, [
+          el('div', { className: 'intro-topbar-left' }, [
+            topMetaEl,
+            topTagEl,
+          ]),
+          el('button', {
+            type: 'button',
+            className: 'term-nav-btn intro-skip-btn',
+            text: `${intro?.skipLabel || '건너뛰기'} (Esc)`,
+            onClick: (e) => {
+              e.stopPropagation();
+              actions.skipIntro();
+            },
+          }),
+        ]),
+        stageMount,
+        el('footer', { className: 'intro-footer' }, [
+          progressWrap,
+          el('div', { className: 'intro-footer-row' }, [
+            hintTextEl,
+            el('div', { className: 'intro-nav-controls' }, [prevBtn, nextBtn]),
+          ]),
+        ]),
+      ],
+    );
+
+    applyScene(initialIndex);
+    activeIntroUpdater = applyScene;
+
+    return el('main', { className: 'main-stage is-centered is-intro-stage' }, [introCard]);
+  }
+
   function render({
     state,
     savedRun,
@@ -3488,15 +3890,20 @@ export function createRenderer({
     archiveTab = 'codex',
     eventPopupOpen = false,
     quotaPopupOpen = false,
+    introOpen = false,
+    introSceneIndex = 0,
     corruptInfo,
     seedInputValue,
     recentResourceDeltas = null,
   }) {
     applyGlobalEffects(state, meta);
+    activeIntroUpdater = null;
     appRoot.replaceChildren();
 
     let screenChildren;
-    if (!state || state.phase === PHASES.MENU) {
+    if (introOpen && intro?.scenes?.length > 0) {
+      screenChildren = [renderIntroScreen(introSceneIndex, savedRun)];
+    } else if (!state || state.phase === PHASES.MENU) {
       screenChildren = [renderMenu(savedRun, meta, memoryMode, seedInputValue)];
     } else {
       let mainView;
@@ -3523,13 +3930,19 @@ export function createRenderer({
     }
 
     appRoot.appendChild(wrapInMonitorFrame(state, screenChildren));
-    renderModal(activeModal, archiveTab, state, meta, corruptInfo, eventPopupOpen, quotaPopupOpen);
+    if (introOpen) {
+      modalRoot.replaceChildren();
+      lastAnimatedPopupKey = null;
+    } else {
+      renderModal(activeModal, archiveTab, state, meta, corruptInfo, eventPopupOpen, quotaPopupOpen);
+    }
   }
 
   return {
     render,
     showToast,
     clearResourceDeltaBadges,
+    updateIntroScene,
     isLocked: () => inputLocked,
   };
 }
