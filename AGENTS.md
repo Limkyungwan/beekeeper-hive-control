@@ -28,9 +28,9 @@
 - 선택 버튼 클릭 즉시 입력을 잠그고(연타 방지), 새로고침 시 `phase`가 `quota`, `result`, `settlement`이면 저장된 스냅샷/로그/`pendingQuota`를 그대로 표시하며 절대 재계산하지 않는다.
 - 세이브 스키마는 `SAVE_SCHEMA_VERSION = 3`을 유지하며, 버전 변경 시 `beekeeper.meta.v1`(도감·엔딩·업적·설정)을 보존하는 마이그레이션 경로를 제공한다.
 
-## 5. 무에셋(Asset-less) 자급 원칙
-- 외부 이미지, 폰트 CDN, MP3/WAV 파일 다운로드에 의존하지 않는다.
-- 아이콘·도장·클립·바코드 등은 인라인 SVG, 배경/CRT/경보/종이 질감 연출은 순수 CSS, 효과음은 Web Audio API(`src/infra/audio.js`)로 구현한다.
+## 5. 외부 의존 없는 자급 원칙 (Self-Contained Assets)
+- 외부 이미지 URL, 폰트 CDN, 외부 MP3/WAV 다운로드에 절대 의존하지 않는다.
+- 사용자 컨펌을 거쳐 최적화·내장한 로컬 구역 상태 이미지(`public/images/city-*.jpg`)만 상대 경로(`./images/...`)로 번들 포함하며, 아이콘·도장·클립·바코드는 인라인 SVG, 연출은 순수 CSS, 효과음은 Web Audio API(`src/infra/audio.js`)로 구현한다.
 
 ## 6. GitHub Pages 호환성
 - 모든 내부 경로는 상대 경로(`./`)를 사용한다.

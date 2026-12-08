@@ -15,6 +15,7 @@ const DEFAULT_META = Object.freeze({
     muted: false,
     volume: 0.65,
     crtEnabled: true,
+    hoverPreviewOnly: false,
   },
 });
 
@@ -171,6 +172,10 @@ export function loadMeta() {
           typeof parsed.settings?.crtEnabled === 'boolean'
             ? parsed.settings.crtEnabled
             : DEFAULT_META.settings.crtEnabled,
+        hoverPreviewOnly:
+          typeof parsed.settings?.hoverPreviewOnly === 'boolean'
+            ? parsed.settings.hoverPreviewOnly
+            : DEFAULT_META.settings.hoverPreviewOnly,
       },
     };
   } catch {

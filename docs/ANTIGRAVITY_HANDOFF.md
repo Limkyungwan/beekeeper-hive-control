@@ -1,7 +1,7 @@
 # Antigravity 작업 현황 및 세션 인계서 (BEEKEEPER : HIVE CONTROL)
 
 - **최종 갱신일**: 2026-12-08
-- **현재 버전**: v2.1 (로컬 구현·검증 완료)
+- **현재 버전**: v2.2 (통제실 모니터 UI 개편 & 좌상단 도시 구역 LIVE 이미지 적용)
 - **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
 - **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 치트: `?debug=1`)
 - **동일 내용 평문 파일**: [WORK_STATUS.txt](./WORK_STATUS.txt)
@@ -29,7 +29,8 @@
 | `ffb208a` | v2.0 핵심 리듬 개편: 하루 3교대(`오전/오후/야간`, `SHIFTS_PER_DAY = 3`) 논스톱 진행, 40개 사건(기존 24 + 교대 운영 사건 16) 및 쿨다운 재등장, 주간 보고서(7일/14일/조기 종료), `SAVE_SCHEMA_VERSION = 2` 마이그레이션, 밸런스 재조정(`QUOTA_TABLE: 3:12, 6:18, 9:24, 12:28, 14:24`, 식량 소비 `-7`) |
 | `43cf024` | 한 화면(Single-Screen) 데스크톱 레이아웃(`100dvh`), 선택지 전용 팝업 모달 + 메인 화면 관제 연대기 로그(선택 지문 + 결과 서술 + 자원 증감), 좌측 자원 실시간 동기화 배지·플래시, 일상 한국어 UI 정리 |
 | `52a7769` | Antigravity 세션 인계 문서(`GEMINI.md`, `ANTIGRAVITY_HANDOFF.md`, `WORK_STATUS.txt`) 및 v2.0 통합 기획서 추가 |
-| `v2.1` | 정기 납부 4단계 수량 선택 시스템(`PHASES.QUOTA`: 많이 냄/평균치/적게 냄/내지 않음), 일일 수입·지출 강화 및 난이도 상향, 확률적 대재앙 6종(`src/core/disasters.js`, `src/data/disasters.json`), 경로·보유 자원·감시도 기반 특수 사건 12종(`E041~E052`, 총 52사건), 신규 업적 2종(총 12업적), `SAVE_SCHEMA_VERSION = 3` 마이그레이션, 단위 테스트 `T01~T13` 확장 |
+| `2e8965b` | v2.1: 정기 납부 4단계 수량 선택 시스템(`PHASES.QUOTA`), 일일 수입·지출 강화 및 난이도 상향, 확률적 대재앙 6종(`disasters.js`/`disasters.json`), 조건부 특수 사건 12종(`E041~E052`, 총 52사건), 신규 업적 2종, `SAVE_SCHEMA_VERSION = 3`, `T01~T13` 확장 |
+| `v2.2` | 통제실 모니터 UX 전면 개편: 좌상단 LIVE HIVE-017 도시 구역 상태 모니터(`public/images/city-*.jpg` 5종 + 인력 고갈 저전력 정전 연출), 팝업 제거 및 상황 브리핑 중심 메인 스크린, 선택지 시각 다이어트(행동 명령 우선 + 우측 절제 수치 지표 + 호버 전용 설정 옵션), 미니멀 상단 바 & 통합 아카이브 탭, 초슬림 5대 자원 계기판 |
 
 ---
 
