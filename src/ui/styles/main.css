@@ -475,16 +475,58 @@ select:focus-visible {
 }
 
 .res-card.res-scrutiny {
-  border-left-color: var(--accent);
+  border-color: rgba(255, 68, 68, 0.52);
+  border-left: 3px solid #ff3b3b;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 50, 50, 0.055),
+      rgba(255, 50, 50, 0.055) 6px,
+      transparent 6px,
+      transparent 12px
+    ),
+    linear-gradient(135deg, rgba(255, 48, 48, 0.14) 0%, rgba(26, 15, 18, 0.96) 72%);
+  box-shadow:
+    inset 0 0 16px rgba(255, 45, 45, 0.12),
+    0 0 12px rgba(255, 45, 45, 0.14);
 }
 
-.res-card.is-warn {
+.res-card.res-scrutiny.is-warn {
+  border-color: rgba(255, 72, 72, 0.85);
+  box-shadow:
+    inset 0 0 20px rgba(255, 45, 45, 0.22),
+    0 0 16px rgba(255, 45, 45, 0.28);
+}
+
+.res-card.res-scrutiny.is-danger {
+  border-color: #ff4747;
+  box-shadow:
+    inset 0 0 24px rgba(255, 45, 45, 0.34),
+    0 0 20px rgba(255, 45, 45, 0.45);
+  animation: scrutinyNeonPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes scrutinyNeonPulse {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 18px rgba(255, 45, 45, 0.25),
+      0 0 14px rgba(255, 45, 45, 0.32);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 28px rgba(255, 45, 45, 0.42),
+      0 0 24px rgba(255, 45, 45, 0.62);
+  }
+}
+
+.res-card.is-warn:not(.res-scrutiny) {
   border-color: rgba(229, 169, 59, 0.7);
   border-left-color: var(--accent);
   background: rgba(229, 169, 59, 0.08);
 }
 
-.res-card.is-danger {
+.res-card.is-danger:not(.res-scrutiny) {
   border-color: rgba(217, 83, 79, 0.85);
   border-left-color: var(--danger);
   background: rgba(217, 83, 79, 0.13);
@@ -504,6 +546,14 @@ select:focus-visible {
   min-width: 0;
 }
 
+.res-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .res-icon-box {
   width: 28px;
   height: 28px;
@@ -515,6 +565,85 @@ select:focus-visible {
   justify-content: center;
   flex-shrink: 0;
   color: var(--secondary);
+  cursor: help;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.res-icon-box:hover,
+.res-icon-box:focus-visible {
+  transform: scale(1.06);
+  border-color: var(--accent);
+}
+
+/* 리소스 아이콘 호버 툴팁 */
+.res-tooltip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  width: 235px;
+  padding: 9px 11px;
+  border-radius: 5px;
+  background: rgba(14, 17, 21, 0.98);
+  border: 1px solid var(--secondary);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72);
+  z-index: 400;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+  text-align: left;
+  line-height: 1.45;
+}
+
+.res-tooltip::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+  width: 9px;
+  height: 9px;
+  background: rgba(14, 17, 21, 0.98);
+  border-left: 1px solid var(--secondary);
+  border-bottom: 1px solid var(--secondary);
+}
+
+.res-icon-wrap:hover .res-tooltip,
+.res-icon-wrap:focus-within .res-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) translateX(0);
+}
+
+.res-tooltip-title {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+
+.res-tooltip-desc {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.res-card.res-scrutiny .res-tooltip {
+  border-color: #ff4747;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75), 0 0 14px rgba(255, 59, 59, 0.3);
+}
+
+.res-card.res-scrutiny .res-tooltip::before {
+  border-left-color: #ff4747;
+  border-bottom-color: #ff4747;
+}
+
+.res-card.res-scrutiny .res-tooltip-title {
+  color: #ff6b6b;
 }
 
 .res-card.res-food .res-icon-box {
@@ -534,12 +663,35 @@ select:focus-visible {
 }
 
 .res-card.res-scrutiny .res-icon-box {
-  color: var(--accent);
+  color: #ff5555;
+  background: #220b0e;
+  border-color: #ff4545;
+  box-shadow:
+    0 0 12px rgba(255, 56, 56, 0.48),
+    inset 0 0 8px rgba(255, 56, 56, 0.25);
+}
+
+.res-card.res-scrutiny .res-svg {
+  filter: drop-shadow(0 0 5px rgba(255, 68, 68, 0.9));
+}
+
+.res-card.res-scrutiny .res-name {
+  color: #ffb8b5;
+}
+
+.res-card.res-scrutiny .res-code {
+  color: #ff6e6b;
+  font-weight: 700;
+}
+
+.res-card.res-scrutiny .res-val {
+  color: #ff6b6b;
+  text-shadow: 0 0 10px rgba(255, 60, 60, 0.6);
 }
 
 .res-card.is-danger .res-icon-box {
-  color: #ff8c89;
-  border-color: rgba(217, 83, 79, 0.6);
+  color: #ff6461;
+  border-color: rgba(255, 74, 70, 0.8);
 }
 
 .res-svg {
@@ -590,20 +742,33 @@ select:focus-visible {
   color: var(--text-dim);
 }
 
-.res-card.is-warn .res-val {
+.res-card.is-warn:not(.res-scrutiny) .res-val {
   color: var(--accent);
 }
 
 .res-card.is-danger .res-val {
-  color: #ff8c89;
+  color: #ff7a77;
 }
 
 .res-bar {
+  position: relative;
   height: 5px;
   background: #0c0e11;
   border-radius: 2px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+/* 감시도 바 60% 보호 지원 중단 임계 마커 */
+.res-card.res-scrutiny .res-bar::after {
+  content: "";
+  position: absolute;
+  left: 60%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 224, 130, 0.85);
+  z-index: 2;
 }
 
 .res-bar-fill {
@@ -625,11 +790,12 @@ select:focus-visible {
 }
 
 .res-card.res-scrutiny .res-bar-fill {
-  background: var(--accent);
+  background: linear-gradient(90deg, #b52424 0%, #ff3b3b 100%);
+  box-shadow: 0 0 8px rgba(255, 59, 59, 0.75);
 }
 
 .res-card.is-danger .res-bar-fill {
-  background: var(--danger);
+  background: linear-gradient(90deg, #c22525 0%, #ff4747 100%);
 }
 
 /* 좌측 하단 하이브 시스템 모니터링 블록 */
@@ -2639,5 +2805,358 @@ select:focus-visible {
   .dossier-seal {
     width: 32px;
     height: 32px;
+  }
+}
+
+/* =========================================================
+   감시도 증가 폴리스라인(붉은 빗금) 경보 태그
+   ========================================================= */
+.choice-delta.is-scrutiny-danger,
+.delta-chip.is-scrutiny-danger {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(224, 38, 34, 0.54),
+    rgba(224, 38, 34, 0.54) 6px,
+    rgba(18, 9, 11, 0.94) 6px,
+    rgba(18, 9, 11, 0.94) 12px
+  );
+  border: 1px solid #ff4d4a;
+  color: #ffe8e7;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  box-shadow: 0 0 9px rgba(255, 59, 59, 0.36);
+}
+
+.paper-chip.is-scrutiny-danger {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(180, 26, 22, 0.88),
+    rgba(180, 26, 22, 0.88) 5px,
+    rgba(28, 22, 20, 0.92) 5px,
+    rgba(28, 22, 20, 0.92) 10px
+  );
+  border: 1px solid #8a1411;
+  color: #fff2f0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* =========================================================
+   종이 기밀 보고서 SECTION 03 — 자원 등락 그래프 (Audit Bar Chart)
+   ========================================================= */
+.dossier-graph-box {
+  background: rgba(244, 238, 224, 0.82);
+  border: 1px solid #7b6c54;
+  border-radius: 2px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dossier-graph-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 6px;
+  border-bottom: 1px dotted rgba(90, 78, 60, 0.45);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #4f4434;
+}
+
+.graph-legend-items {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.graph-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 1px;
+  display: inline-block;
+}
+
+.legend-swatch.sw-base {
+  background: #3d372e;
+}
+
+.legend-swatch.sw-gain {
+  background: #1d7844;
+}
+
+.legend-swatch.sw-loss {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(176, 30, 26, 0.85),
+    rgba(176, 30, 26, 0.85) 3px,
+    rgba(176, 30, 26, 0.22) 3px,
+    rgba(176, 30, 26, 0.22) 6px
+  );
+  border: 1px solid #8f1814;
+}
+
+.dossier-graph-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dossier-graph-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 128px;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+}
+
+.graph-res-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #1f1c18;
+  white-space: nowrap;
+}
+
+.graph-res-label .res-svg {
+  width: 14px;
+  height: 14px;
+  color: #4a4033;
+  flex-shrink: 0;
+}
+
+.dossier-graph-row.is-scrutiny .graph-res-label {
+  color: #8f1814;
+}
+
+.dossier-graph-row.is-scrutiny .graph-res-label .res-svg {
+  color: #b8201c;
+}
+
+.graph-track-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.graph-track {
+  position: relative;
+  height: 15px;
+  background: rgba(58, 49, 36, 0.11);
+  border: 1px solid #7d6e57;
+  border-radius: 2px;
+  overflow: hidden;
+  background-image: linear-gradient(
+    90deg,
+    transparent 24.5%,
+    rgba(74, 63, 48, 0.22) 25%,
+    transparent 25.5%,
+    transparent 49.5%,
+    rgba(74, 63, 48, 0.28) 50%,
+    transparent 50.5%,
+    transparent 74.5%,
+    rgba(74, 63, 48, 0.22) 75%,
+    transparent 75.5%
+  );
+}
+
+/* 감시도 60% 임계선 */
+.dossier-graph-row.is-scrutiny .graph-track::after {
+  content: "";
+  position: absolute;
+  left: 60%;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: #b8201c;
+  opacity: 0.85;
+  z-index: 4;
+}
+
+.graph-bar-base {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: #3d372e;
+  z-index: 1;
+}
+
+.dossier-graph-row.is-scrutiny .graph-bar-base {
+  background: #8a2622;
+}
+
+.graph-bar-delta {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+}
+
+.graph-bar-delta.is-gain {
+  background: #1d7844;
+  box-shadow: inset 0 0 0 1px rgba(15, 72, 39, 0.55);
+}
+
+.graph-bar-delta.is-loss {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(182, 34, 30, 0.72),
+    rgba(182, 34, 30, 0.72) 4px,
+    rgba(244, 238, 224, 0.55) 4px,
+    rgba(244, 238, 224, 0.55) 8px
+  );
+  border-left: 1.5px solid #8f1814;
+  border-right: 1.5px solid #8f1814;
+}
+
+.graph-bar-delta.is-scrutiny-rise {
+  background: repeating-linear-gradient(
+    -45deg,
+    #c6231f,
+    #c6231f 5px,
+    #1f1918 5px,
+    #1f1918 10px
+  );
+  border-left: 1px solid #75110e;
+}
+
+.graph-bar-delta.is-scrutiny-drop {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(29, 120, 68, 0.68),
+    rgba(29, 120, 68, 0.68) 4px,
+    rgba(244, 238, 224, 0.55) 4px,
+    rgba(244, 238, 224, 0.55) 8px
+  );
+  border-left: 1.5px solid #14532d;
+  border-right: 1.5px solid #14532d;
+}
+
+.graph-before-pin {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #151412;
+  z-index: 3;
+}
+
+.graph-scale-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: #6a5d4a;
+  padding-left: 102px;
+  padding-right: 138px;
+}
+
+.graph-readout {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.graph-nums {
+  font-size: 12px;
+  font-weight: 800;
+  color: #1f1c18;
+}
+
+/* 모바일(<= 820px) 툴팁 위치 및 보고서 그래프 반응형 */
+@media (max-width: 820px) {
+  .res-tooltip {
+    left: 0;
+    top: calc(100% + 7px);
+    transform: translateY(-4px);
+    width: 210px;
+  }
+
+  .res-tooltip::before {
+    left: 10px;
+    top: -5px;
+    transform: rotate(135deg);
+  }
+
+  .res-icon-wrap:hover .res-tooltip,
+  .res-icon-wrap:focus-within .res-tooltip {
+    transform: translateY(0);
+  }
+
+  .res-card.res-workforce .res-tooltip {
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px);
+  }
+
+  .res-card.res-workforce .res-icon-wrap:hover .res-tooltip,
+  .res-card.res-workforce .res-icon-wrap:focus-within .res-tooltip {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .res-card.res-workforce .res-tooltip::before {
+    left: 50%;
+    margin-left: -4px;
+  }
+
+  .res-card.res-trust .res-tooltip,
+  .res-card.res-scrutiny .res-tooltip {
+    left: auto;
+    right: 0;
+  }
+
+  .res-card.res-trust .res-tooltip::before,
+  .res-card.res-scrutiny .res-tooltip::before {
+    left: auto;
+    right: 10px;
+  }
+
+  .dossier-graph-row {
+    grid-template-columns: 74px minmax(0, 1fr) 110px;
+    gap: 6px;
+  }
+
+  .graph-scale-ticks {
+    padding-left: 80px;
+    padding-right: 116px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dossier-graph-row {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 4px 8px;
+  }
+
+  .graph-res-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .graph-readout {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .graph-track-wrap {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .graph-scale-ticks {
+    padding-left: 0;
+    padding-right: 0;
   }
 }

@@ -118,14 +118,42 @@ function createResourceIcon(key) {
       svgEl('polyline', { points: '9,12 11.2,14.2 15.5,9.8' }),
     );
   } else if (key === 'scrutiny') {
+    // 감시도: 붉은 네온 감시 렌즈 + 조준 십자 레티클
     svg.append(
-      svgEl('path', { d: 'M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z' }),
-      svgEl('circle', { cx: '12', cy: '12', r: '3' }),
-      svgEl('circle', { cx: '12', cy: '12', r: '1', fill: 'currentColor' }),
+      svgEl('path', { d: 'M2.5 12s3.6-5.8 9.5-5.8S21.5 12 21.5 12s-3.6 5.8-9.5 5.8S2.5 12 2.5 12z' }),
+      svgEl('circle', { cx: '12', cy: '12', r: '3.2' }),
+      svgEl('circle', { cx: '12', cy: '12', r: '1.2', fill: 'currentColor' }),
+      svgEl('line', { x1: '12', y1: '2', x2: '12', y2: '4.3' }),
+      svgEl('line', { x1: '12', y1: '19.7', x2: '12', y2: '22' }),
+      svgEl('line', { x1: '1.5', y1: '12', x2: '3.4', y2: '12' }),
+      svgEl('line', { x1: '20.6', y1: '12', x2: '22.5', y2: '12' }),
     );
   }
   return svg;
 }
+
+const RESOURCE_TOOLTIPS = Object.freeze({
+  food: Object.freeze({
+    title: '식량 (F)',
+    desc: '매일 6씩 자동 소비됩니다. 0에 도달하면 기아 페널티(인력 -10, 신뢰 -8)가 발생합니다.',
+  }),
+  material: Object.freeze({
+    title: '자재 (M)',
+    desc: '정기 할당량 납부(3·6·9·12·14일)와 설비 보수에 쓰입니다. 3회 미납 시 중앙 접수됩니다.',
+  }),
+  workforce: Object.freeze({
+    title: '인력 (W)',
+    desc: '매일 식량(W/14)과 자재(W/9)를 생산합니다. 0에 도달하면 하이브가 붕괴합니다.',
+  }),
+  trust: Object.freeze({
+    title: '주민 신뢰 (T)',
+    desc: '거주민들의 지지와 결속력입니다. 0에 도달하면 내부 봉기가 일어나며, 독자 운용 엔딩에 필수입니다.',
+  }),
+  scrutiny: Object.freeze({
+    title: '감시도 (S) · 위험 지표',
+    desc: '낮을수록 유리! 60 이상이면 중앙 보호 지원이 중단되고, 100 도달 시 즉시 중앙 접수(패배)됩니다.',
+  }),
+});
 
 function formatSigned(num) {
   return num > 0 ? `+${num}` : `${num}`;
@@ -155,10 +183,14 @@ function buildDeltaBadges(deltasObj) {
     const val = deltasObj?.[key];
     if (!val) continue;
     const favorable = isFavorableDelta(key, val);
-    const chip = el('span', {
-      className: `choice-delta ${favorable ? 'is-gain' : 'is-loss'}`,
-      text: formatResourceChangeText(key, val),
-    });
+    const isScrutinyRise = key === 'scrutiny' && val > 0;
+    const cls = isScrutinyRise
+      ? 'choice-delta is-scrutiny-danger'
+      : `choice-delta ${favorable ? 'is-gain' : 'is-loss'}`;
+    const labelText = isScrutinyRise
+      ? `⚠ ${formatResourceChangeText(key, val)}`
+      : formatResourceChangeText(key, val);
+    const chip = el('span', { className: cls, text: labelText });
     if (favorable) gains.push(chip);
     else losses.push(chip);
   }
@@ -433,13 +465,34 @@ export function createRenderer({
       const barFill = el('div', { className: 'res-bar-fill' });
       barFill.style.width = `${Math.max(0, Math.min(100, val))}%`;
 
+      const tip = RESOURCE_TOOLTIPS[key];
+      const tipId = `res-tip-${key}`;
+      const codeText = key === 'scrutiny' ? 'SCRUTINY · 위험 지표' : `${key.toUpperCase()} · ${metaInfo.code}`;
+
       return el('div', { className: cls }, [
         el('div', { className: 'res-card-top' }, [
           el('div', { className: 'res-id-wrap' }, [
-            el('span', { className: 'res-icon-box' }, [createResourceIcon(key)]),
+            el('div', { className: 'res-icon-wrap' }, [
+              el(
+                'span',
+                {
+                  className: 'res-icon-box',
+                  tabindex: '0',
+                  'aria-label': tip ? `${tip.title}: ${tip.desc}` : metaInfo.label,
+                  'aria-describedby': tipId,
+                },
+                [createResourceIcon(key)],
+              ),
+              tip
+                ? el('div', { id: tipId, className: 'res-tooltip', role: 'tooltip' }, [
+                    el('span', { className: 'res-tooltip-title', text: tip.title }),
+                    el('span', { className: 'res-tooltip-desc', text: tip.desc }),
+                  ])
+                : null,
+            ]),
             el('div', { className: 'res-label-stack' }, [
               el('span', { className: 'res-name', text: metaInfo.label }),
-              el('span', { className: 'res-code', text: `${key.toUpperCase()} · ${metaInfo.code}` }),
+              el('span', { className: 'res-code', text: codeText }),
             ]),
           ]),
           el('div', { className: 'res-val-group' }, [
@@ -818,12 +871,14 @@ export function createRenderer({
       const delta = snap.deltas[key];
       if (!delta) continue;
       const isGood = isFavorableDelta(key, delta);
-      deltaNodes.push(
-        el('span', {
-          className: `delta-chip ${isGood ? 'is-good' : 'is-bad'}`,
-          text: formatResourceChangeText(key, delta),
-        }),
-      );
+      const isScrutinyRise = key === 'scrutiny' && delta > 0;
+      const cls = isScrutinyRise
+        ? 'delta-chip is-scrutiny-danger'
+        : `delta-chip ${isGood ? 'is-good' : 'is-bad'}`;
+      const text = isScrutinyRise
+        ? `⚠ ${formatResourceChangeText(key, delta)}`
+        : formatResourceChangeText(key, delta);
+      deltaNodes.push(el('span', { className: cls, text }));
     }
     if (deltaNodes.length === 0) {
       deltaNodes.push(el('span', { className: 'delta-chip is-neutral', text: '자원 변동 없음' }));
@@ -995,7 +1050,14 @@ export function createRenderer({
   }
 
   function paperChip(text, tone = 'neutral') {
-    const cls = tone === 'gain' ? 'is-gain' : tone === 'loss' ? 'is-loss' : 'is-neutral';
+    const cls =
+      tone === 'scrutiny-danger'
+        ? 'is-scrutiny-danger'
+        : tone === 'gain'
+          ? 'is-gain'
+          : tone === 'loss'
+            ? 'is-loss'
+            : 'is-neutral';
     return el('span', { className: `paper-chip ${cls}`, text });
   }
 
@@ -1145,7 +1207,7 @@ export function createRenderer({
                   ]
                 : [
                     paperChip('자재 0', 'loss'),
-                    paperChip(`감시도 + ${log.quota.scrutinyDelta}`, 'loss'),
+                    paperChip(`⚠ 감시도 + ${log.quota.scrutinyDelta}`, 'scrutiny-danger'),
                     paperChip(`신뢰 - ${Math.abs(log.quota.trustDelta)}`, 'loss'),
                   ],
             ),
@@ -1206,23 +1268,89 @@ export function createRenderer({
       );
     }
 
-    const balanceCells = RESOURCE_KEYS.map((key) => {
+    const graphRows = RESOURCE_KEYS.map((key) => {
       const metaInfo = RESOURCE_META[key];
-      const before = log.beforeResources[key];
-      const after = log.afterResources[key];
+      const before = Math.max(0, Math.min(100, log.beforeResources[key]));
+      const after = Math.max(0, Math.min(100, log.afterResources[key]));
       const diff = after - before;
-      const diffCls =
-        diff === 0 ? 'is-flat' : isFavorableDelta(key, diff) ? 'is-good' : 'is-bad';
+      const isScrutiny = key === 'scrutiny';
+      const baseEnd = Math.min(before, after);
+      const deltaStart = baseEnd;
+      const deltaWidth = Math.abs(diff);
 
-      return el('div', { className: 'balance-cell' }, [
-        el('div', { className: 'balance-k', text: `${metaInfo.label} (${metaInfo.code})` }),
-        el('div', { className: 'balance-v', text: `${before}→${after}` }),
-        el('div', {
-          className: `balance-diff ${diffCls}`,
-          text: diff === 0 ? '±0' : `${diff > 0 ? '+' : '-'} ${Math.abs(diff)}`,
-        }),
+      const baseBar = el('div', { className: 'graph-bar-base' });
+      baseBar.style.width = `${baseEnd}%`;
+
+      let deltaBar = null;
+      if (deltaWidth > 0) {
+        let deltaCls = 'graph-bar-delta ';
+        if (isScrutiny) {
+          deltaCls += diff > 0 ? 'is-scrutiny-rise' : 'is-scrutiny-drop';
+        } else {
+          deltaCls += diff > 0 ? 'is-gain' : 'is-loss';
+        }
+        deltaBar = el('div', { className: deltaCls });
+        deltaBar.style.left = `${deltaStart}%`;
+        deltaBar.style.width = `${deltaWidth}%`;
+      }
+
+      let beforePin = null;
+      if (diff !== 0) {
+        beforePin = el('div', { className: 'graph-before-pin', title: `정산 전: ${before}` });
+        beforePin.style.left = `${before}%`;
+      }
+
+      let diffBadge;
+      if (diff === 0) {
+        diffBadge = paperChip('±0', 'neutral');
+      } else if (isScrutiny && diff > 0) {
+        diffBadge = paperChip(`⚠ + ${Math.abs(diff)}`, 'scrutiny-danger');
+      } else {
+        const favorable = isFavorableDelta(key, diff);
+        diffBadge = paperChip(`${diff > 0 ? '+' : '-'} ${Math.abs(diff)}`, favorable ? 'gain' : 'loss');
+      }
+
+      return el('div', { className: `dossier-graph-row${isScrutiny ? ' is-scrutiny' : ''}` }, [
+        el('div', { className: 'graph-res-label' }, [
+          createResourceIcon(key),
+          el('span', { text: `${metaInfo.label} (${metaInfo.code})` }),
+        ]),
+        el('div', { className: 'graph-track-wrap' }, [
+          el(
+            'div',
+            {
+              className: 'graph-track',
+              role: 'img',
+              'aria-label': `${metaInfo.label}: 정산 전 ${before}에서 정산 후 ${after} (${diff === 0 ? '변동 없음' : formatSigned(diff)})`,
+            },
+            [baseBar, deltaBar, beforePin],
+          ),
+        ]),
+        el('div', { className: 'graph-readout' }, [
+          el('span', { className: 'graph-nums', text: `${before}→${after}` }),
+          diffBadge,
+        ]),
       ]);
     });
+
+    const graphBox = el('div', { className: 'dossier-graph-box' }, [
+      el('div', { className: 'dossier-graph-legend' }, [
+        el('span', { text: '0~100 자원 게이지 및 금일 등락폭 (감시도 60선 = 지원 중단)' }),
+        el('div', { className: 'graph-legend-items' }, [
+          el('span', { className: 'graph-legend-item' }, [el('span', { className: 'legend-swatch sw-base' }), '유지']),
+          el('span', { className: 'graph-legend-item' }, [el('span', { className: 'legend-swatch sw-gain' }), '이득']),
+          el('span', { className: 'graph-legend-item' }, [el('span', { className: 'legend-swatch sw-loss' }), '손실/위험']),
+        ]),
+      ]),
+      el('div', { className: 'dossier-graph-rows' }, graphRows),
+      el('div', { className: 'graph-scale-ticks', 'aria-hidden': 'true' }, [
+        el('span', { text: '0' }),
+        el('span', { text: '25' }),
+        el('span', { text: '50' }),
+        el('span', { text: '75' }),
+        el('span', { text: '100' }),
+      ]),
+    ]);
 
     const nextBtnLabel = endingTriggered
       ? '보고서 결재 및 최종 판정서 열람'
@@ -1312,10 +1440,10 @@ export function createRenderer({
 
         el('section', { className: 'dossier-section' }, [
           el('div', { className: 'dossier-sec-heading' }, [
-            el('span', { text: 'SECTION 03 // 정산 전후 보유 자원 감사 스냅샷' }),
-            el('span', { text: 'VERIFIED BALANCES' }),
+            el('span', { text: 'SECTION 03 // 보유 자원 현황 및 일일 등락 그래프' }),
+            el('span', { text: 'AUDIT GRAPH' }),
           ]),
-          el('div', { className: 'dossier-balance-grid' }, balanceCells),
+          graphBox,
         ]),
 
         el('footer', { className: 'dossier-signoff' }, [
