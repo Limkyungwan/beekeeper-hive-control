@@ -1,0 +1,115 @@
+# Antigravity 작업 현황 및 세션 인계서 (BEEKEEPER : HIVE CONTROL)
+
+- **최종 갱신일**: 2026-12-08
+- **현재 버전**: v2.0 (배포 완료)
+- **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
+- **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 치트: `?debug=1`)
+- **동일 내용 평문 파일**: [WORK_STATUS.txt](./WORK_STATUS.txt)
+- **최신 통합 기획서**: [beekeeper_hive_control_spec.txt](./beekeeper_hive_control_spec.txt)
+
+---
+
+## 1. 프로젝트 개요
+`BEEKEEPER : HIVE CONTROL (비키퍼 : 하이브 관제실)`은 설치·로그인 없이 PC와 모바일 브라우저에서 5~10분 내에 즐길 수 있는 14일 생존 관리 정적 웹 게임입니다.
+
+- **핵심 컨셉**: 외곽 중계 하이브(`HIVE-017`)의 관리자가 되어 14일(2주) 동안 매일 3교대(오전·오후·야간) 보고를 처리하며 5개 자원(`식량`, `자재`, `인력`, `주민 신뢰`, `감시도`)을 관리하고 6종 엔딩(생존 3, 실패 3) 중 하나에 도달합니다.
+- **기술 스택**: Vite 6 + Vanilla ES Modules (프레임워크·외부 에셋 없음: 인라인 SVG + 순수 CSS + Web Audio API).
+
+---
+
+## 2. 지금까지 완료된 마일스톤 (커밋 이력)
+
+| 커밋 | 내용 요약 |
+| --- | --- |
+| `4ff0503` | v1.0 초기 구현: 순수 코어 엔진(`src/core/`), 24사건/8도감/6엔딩, 저장소·Web Audio, QA 디버그 패널, `validate`/`test`/`simulate`, GitHub Pages CI |
+| `a8c7fde` | 상황실 물리 모니터 하우징 프레임, 좌측 자원 아이콘 사이드바, 기밀 보고서 카드 UI |
+| `54b0ec5` | 팬게임 "도시의 한 사람으로 태어나" 참고 기능 추가: 녹색/적색 이득·손실 태그(`자재 + 6`/`자재 - 6`), 다시시작 모달(새 시드/같은 시드), 시드 입력·복사, 관제 연대기 로그, 14일 타임라인, 10종 업적·관리자 칭호 |
+| `bb95d5d` | 정산 보고서를 실물 크림색 종이 기밀문서 디자인(마닐라 서류철 탭, 클립, 3공 펀치, 워터마크, 고무 스탬프, 검열 바, 서명·바코드 SVG)으로 개편 |
+| `5924561` | 감시도 붉은 네온 위험 테마, 5개 자원 아이콘 호버/포커스 설명 툴팁, 감시도 증가 시 붉은 폴리스라인 빗금 경고(`⚠ 감시도 + N`), 보고서 SECTION 03 자원 등락 막대 그래프 추가 |
+| `ffb208a` | v2.0 핵심 리듬 개편: 하루 3교대(`오전/오후/야간`, `SHIFTS_PER_DAY = 3`) 논스톱 진행, 40개 사건(기존 24 + 교대 운영 사건 16) 및 쿨다운 재등장, 주간 보고서(7일/14일/조기 종료), `SAVE_SCHEMA_VERSION = 2` 마이그레이션, 밸런스 재조정(`QUOTA_TABLE: 3:12, 6:18, 9:24, 12:28, 14:24`, 식량 소비 `-7`) |
+| `43cf024` | 한 화면(Single-Screen) 데스크톱 레이아웃(`100dvh`), 선택지 전용 팝업 모달 + 메인 화면 관제 연대기 로그(선택 지문 + 결과 서술 + 자원 증감), 좌측 자원 실시간 동기화 배지·플래시, 일상 한국어 UI 정리 |
+
+---
+
+## 3. 현재 코드베이스 구조
+
+```text
+beekeeper-hive-control/
+├── GEMINI.md                          # 새 Antigravity 세션 자동 로드 온보딩 지침
+├── AGENTS.md                          # 아키텍처·보안·멱등성·무에셋 개발 절대 규칙
+├── README.md                          # 프로젝트 소개, 실행·검증·배포 안내
+├── docs/
+│   ├── ANTIGRAVITY_HANDOFF.md         # (현재 파일) 상세 작업 현황 및 세션 인계서
+│   ├── WORK_STATUS.txt                # 평문 작업 현황 요약 로그
+│   └── beekeeper_hive_control_spec.txt # v2.0 현행 반영 + v0.3 원안 통합 기획서
+├── .github/workflows/deploy.yml       # main 푸시 시 자동 validate -> test -> simulate -> build -> Pages 배포
+├── index.html                         # 엔트리 HTML, OG 메타태그, 파비콘
+├── vite.config.js                     # base: './' (GitHub Pages 서브경로 호환)
+├── src/
+│   ├── main.js                        # 상태 관리, 팝업 제어(eventPopupOpen), 실시간 델타 플래시, 키보드 단축키
+│   ├── core/                          # 순수 게임 로직 (브라우저 전역·Math.random 금지)
+│   │   ├── constants.js               # 상수, 3교대, 납부 테이블, 주간 보고서일, 플래그/자원 메타
+│   │   ├── prng.js                    # Mulberry32 결정론적 시드 난수 생성기
+│   │   ├── state.js                   # 초기 상태 생성, 주간 누적기(weeklyAccumulator), clamp
+│   │   ├── conditions.js              # 선언적 조건 평가기 (all/any)
+│   │   ├── events.js                  # 사건 우선순위, 쿨다운, 같은 날 중복 방지 추첨
+│   │   ├── engine.js                  # 선택 적용, 3교대 진행, 일일/주간 정산, 6엔딩 판정
+│   │   └── achievements.js            # 10종 업적 달성 판정
+│   ├── data/
+│   │   ├── events.json                # 40개 사건 (E001~E040)
+│   │   ├── records.json               # 8개 기밀 도감 (L001~L008)
+│   │   ├── endings.json               # 6개 엔딩 (생존 3, 실패 3)
+│   │   └── achievements.json          # 10개 업적 및 관리자 칭호
+│   ├── infra/
+│   │   ├── storage.js                 # LocalStorage 저장/복원, v1->v2 자동 마이그레이션, 오류 복구
+│   │   └── audio.js                   # Web Audio API 5종 신스 효과음
+│   └── ui/
+│       ├── renderer.js                # 상황실 모니터 UI, 한 화면 연대기, 선택지 팝업, 종이 주간 보고서
+│       ├── debugPanel.js              # ?debug=1 QA 디버그 패널
+│       └── styles/main.css            # 모니터 프레임, 한 화면 레이아웃, 종이 문서, 등락 그래프, 반응형
+├── scripts/
+│   ├── validate-data.mjs              # JSON 무결성 검증
+│   └── simulate.mjs                   # 300판 밸런스 + 300시드 실패 경로 자동 시뮬레이터
+└── tests/
+    └── engine.test.mjs                # Node 내장 테스트 러너(node --test) 단위 테스트 (T01~T10)
+```
+
+---
+
+## 4. 다른 PC에서 작업 이어가기 (Quick Start)
+
+```bash
+git clone https://github.com/Limkyungwan/beekeeper-hive-control.git
+cd beekeeper-hive-control
+npm install
+```
+
+> **Windows PowerShell 참고**: 실행 정책으로 `npm.ps1`이 차단되면 `npm` 대신 `npm.cmd`를 사용하세요.
+
+### 변경 후 필수 검증 명령어
+```bash
+npm run validate   # 40사건 / 8도감 / 6엔딩 / 10업적 무결성 검증
+npm test           # T01~T10 단위 테스트 (src/core 순수성 검사 T08 포함)
+npm run simulate   # 300판 밸런스 + 300시드 실패 경로 (크래시 0건, 6엔딩 도달)
+npm run build      # Vite 프로덕션 빌드 (dist/)
+```
+- **보안 체크**: `src/` 내 모든 `.js` 파일에서 `innerHTML`, `eval(`, `new Function`이 0건이어야 합니다.
+- **배포**: `main` 브랜치에 `git push`하면 GitHub Actions `Deploy to GitHub Pages` 워크플로우가 자동 실행되어 https://limkyungwan.github.io/beekeeper-hive-control/ 에 반영됩니다.
+
+---
+
+## 5. 예정된 다음 작업 (Backlog — 사용자 추가 기획서 대기 중)
+
+1. **랜덤 하이브 배정 & 하이브별 고유 업무 시스템 (보류 중)**
+   - 현재 좌측 및 HUD는 `HIVE-017` 단일 구역으로 고정되어 있습니다.
+   - 사용자가 "하이브를 랜덤으로 설정하고 각 하이브별 업무가 다르게 구성되면 좋겠으며, 추가 기획서를 줄 테니 나중에 수정하자"고 요청했습니다.
+   - **주의**: 추가 기획서를 받기 전까지는 `HIVE-017` 구성을 유지합니다.
+2. **선택 아이디어 (사용자가 원할 경우)**
+   - 다른 기기 간 세이브 공유를 위한 세이브 코드 내보내기/불러오기 기능.
+   - 필요 시 신규 하이브 전용 사건/업적/도감 데이터 확장.
+
+---
+
+## 6. 알려진 환경/제약 참고사항
+- `beekeeper.save.v1`과 `beekeeper.meta.v1`은 각 브라우저의 `localStorage`에 저장되므로 PC 간 자동 동기화는 되지 않습니다.
+- 이미지 생성 모델(`image-generator`)의 일시적 서버 과부하(`HTTP 503`) 이력이 있으나, 본 프로젝트는 `AGENTS.md`의 무에셋 원칙에 따라 인라인 SVG + CSS로 모든 그래픽(종이 기밀문서, 아이콘, 그래프 포함)을 완결 구현했습니다.
