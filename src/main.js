@@ -1,4 +1,5 @@
 import eventsData from './data/events.json';
+import disastersData from './data/disasters.json';
 import recordsData from './data/records.json';
 import endingsData from './data/endings.json';
 import achievementsData from './data/achievements.json';
@@ -8,9 +9,11 @@ import { PHASES, RESOURCE_KEYS } from './core/constants.js';
 import {
   applyChoice,
   getChoiceAvailability,
+  getQuotaOptions,
   proceedFromSettlement,
   runSettlement,
   startGame,
+  submitQuota,
 } from './core/engine.js';
 import { normalizeSeed } from './core/prng.js';
 import { createInitialState } from './core/state.js';
@@ -46,6 +49,7 @@ let state = null;
 let savedRun = null;
 let activeModal = null;
 let eventPopupOpen = false;
+let quotaPopupOpen = false;
 let corruptInfo = null;
 let lastCompletionSignature = null;
 let seedInputValue = '';
@@ -65,10 +69,12 @@ if (initialSaveLoad.status === 'ok' && initialSaveLoad.state) {
   if (
     savedRun.phase === PHASES.EVENT ||
     savedRun.phase === PHASES.RESULT ||
+    savedRun.phase === PHASES.QUOTA ||
     savedRun.phase === PHASES.SETTLEMENT
   ) {
     state = savedRun;
     eventPopupOpen = savedRun.phase === PHASES.EVENT && savedRun.history.length === 0;
+    quotaPopupOpen = savedRun.phase === PHASES.QUOTA;
   } else {
     state = createInitialState(savedRun.seed, { phase: PHASES.MENU });
   }
@@ -93,6 +99,7 @@ function renderAll() {
     memoryMode: isMemoryMode(),
     activeModal,
     eventPopupOpen,
+    quotaPopupOpen,
     corruptInfo,
     seedInputValue,
     recentResourceDeltas,
@@ -155,11 +162,59 @@ function checkAlertTrigger(nextState) {
   const badSettlement =
     log &&
     (Boolean(log.starvation) ||
-      (log.quota && !log.quota.paid) ||
+      Boolean(log.upkeepShortage) ||
+      (log.quota && log.quota.missed) ||
       (log.failedQuotas && log.failedQuotas > 0) ||
+      (Array.isArray(log.disasters) && log.disasters.length > 0) ||
       Boolean(log.protectionPenalty));
   const failureEnding = nextState.endingId && endingMap.get(nextState.endingId)?.type === 'failure';
-  return Boolean(dangerStats || badSettlement || failureEnding);
+  return Boolean(dangerStats || badSettlement || failureEnding || nextState.lastDisaster);
+}
+
+function notifyPostSettlement(next, recordUnlocked) {
+  if (next.phase === PHASES.SETTLEMENT) {
+    if (checkAlertTrigger(next)) audio.playAlert();
+    else audio.playSettlement();
+    if (next.lastDisaster) {
+      renderer.showToast(`[대재앙 발생] ${next.lastDisaster.title}! 주간 보고서를 확인하세요.`);
+    }
+    return;
+  }
+
+  if (next.lastDailySummary) {
+    const ds = next.lastDailySummary;
+    const hadDailyIssue =
+      ds.starvation ||
+      ds.upkeepShortage ||
+      ds.protectionDamaged ||
+      Boolean(ds.disaster) ||
+      (ds.quota && (ds.quota.missed || ds.quota.tier === 'underpay'));
+
+    if (hadDailyIssue) audio.playAlert();
+    else if (recordUnlocked) audio.playRecordUnlock();
+    else audio.playSettlement();
+
+    if (ds.disaster) {
+      renderer.showToast(`[대재앙 발생] ${ds.day}일차 · ${ds.disaster.title}!`);
+    } else if (ds.quota) {
+      const q = ds.quota;
+      if (q.tier === 'overpay') {
+        renderer.showToast(`${ds.day}일차 초과 납부 완료 (자재 ${q.amountPaid} 제출 · 감시도 대폭 하락)`);
+      } else if (q.tier === 'standard') {
+        renderer.showToast(`${ds.day}일차 기준 납부 완료 (자재 ${q.amountPaid} 제출)`);
+      } else if (q.tier === 'underpay') {
+        renderer.showToast(`${ds.day}일차 축소 납부 (자재 ${q.amountPaid} 제출 · 감시도 +${q.scrutinyDelta})`);
+      } else {
+        renderer.showToast(`${ds.day}일차 납부 거부 경고! (감시도 +${q.scrutinyDelta} · 미납 ${next.missedQuota}/3)`);
+      }
+    } else if (ds.starvation) {
+      renderer.showToast(`${ds.day}일차 식량 바닥! (인력 -11, 신뢰 -9)`);
+    } else if (ds.upkeepShortage) {
+      renderer.showToast(`${ds.day}일차 시설 유지 자재 부족! (인력 -4, 신뢰 -3)`);
+    } else {
+      renderer.showToast(`${ds.day}일차 마감 완료 · ${next.day}일차 오전 시작`);
+    }
+  }
 }
 
 async function copyTextToClipboard(text) {
@@ -215,6 +270,19 @@ const actions = {
     renderAll();
   },
 
+  openQuotaPopup() {
+    if (!state || state.phase !== PHASES.QUOTA) return;
+    audio.playHover();
+    quotaPopupOpen = true;
+    renderAll();
+  },
+
+  closeQuotaPopup() {
+    if (!quotaPopupOpen) return;
+    quotaPopupOpen = false;
+    renderAll();
+  },
+
   startNewGame(explicitSeed = null) {
     audio.playConfirm();
     let chosenSeed;
@@ -230,6 +298,7 @@ const actions = {
     activeModal = null;
     recentResourceDeltas = null;
     eventPopupOpen = true;
+    quotaPopupOpen = false;
     commitState(fresh);
   },
 
@@ -251,12 +320,14 @@ const actions = {
     state = savedRun;
     recentResourceDeltas = null;
     eventPopupOpen = savedRun.phase === PHASES.EVENT && savedRun.history.length === 0;
+    quotaPopupOpen = savedRun.phase === PHASES.QUOTA;
     renderAll();
   },
 
   goToMenu() {
     audio.playHover();
     eventPopupOpen = false;
+    quotaPopupOpen = false;
     state = createInitialState(state?.seed || generateNewSeed(), { phase: PHASES.MENU });
     renderAll();
   },
@@ -265,10 +336,9 @@ const actions = {
     if (!state || state.phase !== PHASES.EVENT) return;
     const prevResources = { ...state.resources };
     const prevUnlockedCount = state.unlockedRecords.length;
-    const next = applyChoice(state, choiceId, eventsData);
+    const next = applyChoice(state, choiceId, eventsData, disastersData);
     if (next === state) return;
 
-    // 선택 직후 팝업을 닫고 메인 운영 기록 + 좌측 리소스 실시간 변경점을 바로 보여준다
     eventPopupOpen = false;
     triggerResourceDeltaFlash(prevResources, next.resources);
 
@@ -277,27 +347,14 @@ const actions = {
       meta = mergeMetaProgress(meta, { unlockedRecords: next.unlockedRecords });
     }
 
-    if (next.phase === PHASES.SETTLEMENT) {
-      if (checkAlertTrigger(next)) audio.playAlert();
-      else audio.playSettlement();
-    } else if (next.lastDailySummary) {
-      const ds = next.lastDailySummary;
-      const hadDailyIssue = ds.starvation || ds.protectionDamaged || (ds.quota && !ds.quota.paid);
-      if (hadDailyIssue) audio.playAlert();
-      else if (recordUnlocked) audio.playRecordUnlock();
-      else audio.playSettlement();
-
-      if (ds.quota) {
-        renderer.showToast(
-          ds.quota.paid
-            ? `${ds.day}일차 마감 · 자재 ${ds.quota.required} 납부 완료`
-            : `${ds.day}일차 경고 · 자재 ${ds.quota.required} 납부 실패!`,
-        );
-      } else if (ds.starvation) {
-        renderer.showToast(`${ds.day}일차 식량 바닥! (인력 -10, 신뢰 -8)`);
-      } else {
-        renderer.showToast(`${ds.day}일차 마감 완료 · ${next.day}일차 오전 시작`);
-      }
+    if (next.phase === PHASES.QUOTA) {
+      quotaPopupOpen = true;
+      audio.playSettlement();
+      renderer.showToast(
+        `${next.day}일차 정기 납부 도착 · 제출할 자재 수량을 선택하세요 (기준 ${next.pendingQuota?.required ?? 0})`,
+      );
+    } else if (next.phase === PHASES.SETTLEMENT || next.lastDailySummary) {
+      notifyPostSettlement(next, recordUnlocked);
     } else if (recordUnlocked) {
       audio.playRecordUnlock();
       const newIds = next.lastChoiceSnapshot?.newlyUnlockedRecords || [];
@@ -311,16 +368,25 @@ const actions = {
     commitState(next);
   },
 
+  selectQuotaTier(tierId) {
+    if (!state || state.phase !== PHASES.QUOTA) return;
+    const prevResources = { ...state.resources };
+    const next = submitQuota(state, tierId, eventsData, disastersData);
+    if (next === state) return;
+
+    quotaPopupOpen = false;
+    triggerResourceDeltaFlash(prevResources, next.resources);
+    notifyPostSettlement(next, false);
+    commitState(next);
+  },
+
   proceedToSettlement() {
     if (!state || state.phase !== PHASES.RESULT) return;
     const prevResources = { ...state.resources };
-    const next = runSettlement(state, eventsData);
+    const next = runSettlement(state, eventsData, { disasters: disastersData });
     if (next === state) return;
     triggerResourceDeltaFlash(prevResources, next.resources);
-
-    if (checkAlertTrigger(next)) audio.playAlert();
-    else audio.playSettlement();
-
+    notifyPostSettlement(next, false);
     commitState(next);
   },
 
@@ -331,6 +397,7 @@ const actions = {
 
     if (next.phase === PHASES.ENDING && next.endingId) {
       eventPopupOpen = false;
+      quotaPopupOpen = false;
       const sig = `${next.seed}:${next.day}:${next.endingId}`;
       const isNewCompletion = lastCompletionSignature !== sig;
       if (isNewCompletion) {
@@ -346,6 +413,7 @@ const actions = {
     } else {
       audio.playConfirm();
       eventPopupOpen = false;
+      quotaPopupOpen = false;
     }
 
     commitState(next);
@@ -435,6 +503,7 @@ const actions = {
     clearSaveState();
     savedRun = null;
     eventPopupOpen = false;
+    quotaPopupOpen = false;
     recentResourceDeltas = null;
     state = createInitialState(generateNewSeed(), { phase: PHASES.MENU });
     activeModal = null;
@@ -449,6 +518,7 @@ const actions = {
     corruptInfo = null;
     activeModal = null;
     eventPopupOpen = false;
+    quotaPopupOpen = false;
     state = createInitialState(generateNewSeed(), { phase: PHASES.MENU });
     renderer.showToast('손상된 저장 기록을 초기화했습니다.');
     renderAll();
@@ -479,7 +549,7 @@ debugPanel = createDebugPanel({
   onReset: () => actions.resetCurrentSave(),
 });
 
-// PC 키보드 단축키: 팝업 열림 시 [1][2][3] 선택 · [Esc] 닫기 / 닫힘 시 [Enter]/[Space] 보고 팝업 열기 또는 보고서 확인
+// PC 키보드 단축키: 사건/납부 팝업 [1][2][3][4] 선택 · [Esc] 닫기 / [Enter]/[Space] 열기·확인
 window.addEventListener('keydown', (e) => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   const tag = e.target?.tagName;
@@ -494,6 +564,31 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (!state || renderer.isLocked()) return;
+
+  if (state.phase === PHASES.QUOTA) {
+    if (quotaPopupOpen) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        actions.closeQuotaPopup();
+        return;
+      }
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        const opts = getQuotaOptions(state);
+        const opt = opts[Number(e.key) - 1];
+        if (opt && opt.available) {
+          e.preventDefault();
+          actions.selectQuotaTier(opt.id);
+        }
+      }
+      return;
+    }
+
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      actions.openQuotaPopup();
+    }
+    return;
+  }
 
   if (state.phase === PHASES.EVENT) {
     if (eventPopupOpen) {

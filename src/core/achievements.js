@@ -59,6 +59,12 @@ export function evaluateNewAchievements(state, meta, achievements) {
       case 'ACH_ALL_ENDINGS':
         earned = ALL_ENDINGS.every((id) => unlockedEndings.has(id));
         break;
+      case 'ACH_OVERPAY_PATRON':
+        earned = Boolean(state && (state.overpaidCount || 0) >= 2);
+        break;
+      case 'ACH_DISASTER_SURVIVOR':
+        earned = Boolean(isSurvivalEnding && (state.disasterCount || 0) >= 1);
+        break;
       default:
         earned = false;
     }

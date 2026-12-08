@@ -6,6 +6,7 @@ import {
   VALID_CATEGORIES,
   VALID_OPERATORS,
   VALID_STANCES,
+  VALID_STAT_KEYS,
 } from '../src/core/constants.js';
 
 function loadJson(relativePath) {
@@ -60,9 +61,21 @@ function validateConditionTree(node, context) {
       fail(`${context}: flag comparison value must be boolean`);
     }
   }
+  if (node.stat !== undefined) {
+    if (!VALID_STAT_KEYS.includes(node.stat)) {
+      fail(`${context}: invalid stat key "${node.stat}"`);
+    }
+    if (!VALID_OPERATORS.includes(node.op)) {
+      fail(`${context}: invalid stat operator "${node.op}"`);
+    }
+    if (typeof node.value !== 'number') {
+      fail(`${context}: stat comparison value must be number`);
+    }
+  }
 }
 
 const events = loadJson('../src/data/events.json');
+const disasters = loadJson('../src/data/disasters.json');
 const records = loadJson('../src/data/records.json');
 const endings = loadJson('../src/data/endings.json');
 const achievements = loadJson('../src/data/achievements.json');
@@ -127,8 +140,10 @@ for (const ev of events) {
   eventIds.add(ev.id);
 }
 
+let specialEventCount = 0;
 for (const ev of events) {
   const ctx = `Event ${ev.id}`;
+  if (ev.special) specialEventCount += 1;
   if (!ev.title || !ev.body || !ev.sender) {
     fail(`${ctx}: missing title, body, or sender`);
   }
@@ -242,7 +257,52 @@ for (const ev of events) {
   }
 }
 
-// 4. Verify every record is unlockable by at least one event
+// 4. Validate disasters.json
+if (!Array.isArray(disasters) || disasters.length === 0) {
+  fail('disasters.json must be a non-empty array');
+} else {
+  const disIds = new Set();
+  for (const dis of disasters) {
+    const ctx = `Disaster ${dis.id}`;
+    if (!dis.id || typeof dis.id !== 'string') {
+      fail('Disaster missing string id');
+      continue;
+    }
+    if (disIds.has(dis.id)) fail(`Duplicate disaster id: ${dis.id}`);
+    disIds.add(dis.id);
+    if (!dis.code || !dis.title || !dis.severity || !dis.summary) {
+      fail(`${ctx}: missing code, title, severity, or summary`);
+    }
+    if (!Number.isInteger(dis.minDay) || !Number.isInteger(dis.maxDay) || dis.minDay < 1 || dis.maxDay > 14 || dis.minDay > dis.maxDay) {
+      fail(`${ctx}: invalid minDay/maxDay (${dis.minDay}..${dis.maxDay})`);
+    }
+    if (dis.conditions) {
+      validateConditionTree(dis.conditions, `${ctx}.conditions`);
+    }
+    if (dis.effects) {
+      for (const [k, v] of Object.entries(dis.effects)) {
+        if (!RESOURCE_KEYS.includes(k)) {
+          fail(`${ctx}: invalid effect resource key "${k}"`);
+        }
+        if (typeof v !== 'number') {
+          fail(`${ctx}: effect for "${k}" must be number`);
+        }
+      }
+    }
+    if (dis.setFlags) {
+      for (const [k, v] of Object.entries(dis.setFlags)) {
+        if (!FLAG_KEYS.includes(k)) {
+          fail(`${ctx}: invalid flag key "${k}"`);
+        }
+        if (typeof v !== 'boolean') {
+          fail(`${ctx}: flag "${k}" value must be boolean`);
+        }
+      }
+    }
+  }
+}
+
+// 5. Verify every record is unlockable by at least one event
 const referencedRecords = new Set();
 for (const ev of events) {
   for (const ch of ev.choices) {
@@ -257,7 +317,7 @@ for (const recId of recordIds) {
   }
 }
 
-// 5. Validate achievements.json
+// 6. Validate achievements.json
 if (!Array.isArray(achievements) || achievements.length === 0) {
   fail('achievements.json must be a non-empty array');
 } else {
@@ -286,5 +346,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[VALIDATE OK] ${events.length} events, ${records.length} records, ${endings.length} endings, ${achievements.length} achievements verified with 0 errors.`,
+  `[VALIDATE OK] ${events.length} events (${specialEventCount} special), ${disasters.length} disasters, ${records.length} records, ${endings.length} endings, ${achievements.length} achievements verified with 0 errors.`,
 );

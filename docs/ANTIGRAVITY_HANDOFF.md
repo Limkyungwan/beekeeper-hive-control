@@ -1,7 +1,7 @@
 # Antigravity 작업 현황 및 세션 인계서 (BEEKEEPER : HIVE CONTROL)
 
 - **최종 갱신일**: 2026-12-08
-- **현재 버전**: v2.0 (배포 완료)
+- **현재 버전**: v2.1 (로컬 구현·검증 완료)
 - **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
 - **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 치트: `?debug=1`)
 - **동일 내용 평문 파일**: [WORK_STATUS.txt](./WORK_STATUS.txt)
@@ -28,6 +28,8 @@
 | `5924561` | 감시도 붉은 네온 위험 테마, 5개 자원 아이콘 호버/포커스 설명 툴팁, 감시도 증가 시 붉은 폴리스라인 빗금 경고(`⚠ 감시도 + N`), 보고서 SECTION 03 자원 등락 막대 그래프 추가 |
 | `ffb208a` | v2.0 핵심 리듬 개편: 하루 3교대(`오전/오후/야간`, `SHIFTS_PER_DAY = 3`) 논스톱 진행, 40개 사건(기존 24 + 교대 운영 사건 16) 및 쿨다운 재등장, 주간 보고서(7일/14일/조기 종료), `SAVE_SCHEMA_VERSION = 2` 마이그레이션, 밸런스 재조정(`QUOTA_TABLE: 3:12, 6:18, 9:24, 12:28, 14:24`, 식량 소비 `-7`) |
 | `43cf024` | 한 화면(Single-Screen) 데스크톱 레이아웃(`100dvh`), 선택지 전용 팝업 모달 + 메인 화면 관제 연대기 로그(선택 지문 + 결과 서술 + 자원 증감), 좌측 자원 실시간 동기화 배지·플래시, 일상 한국어 UI 정리 |
+| `52a7769` | Antigravity 세션 인계 문서(`GEMINI.md`, `ANTIGRAVITY_HANDOFF.md`, `WORK_STATUS.txt`) 및 v2.0 통합 기획서 추가 |
+| `v2.1` | 정기 납부 4단계 수량 선택 시스템(`PHASES.QUOTA`: 많이 냄/평균치/적게 냄/내지 않음), 일일 수입·지출 강화 및 난이도 상향, 확률적 대재앙 6종(`src/core/disasters.js`, `src/data/disasters.json`), 경로·보유 자원·감시도 기반 특수 사건 12종(`E041~E052`, 총 52사건), 신규 업적 2종(총 12업적), `SAVE_SCHEMA_VERSION = 3` 마이그레이션, 단위 테스트 `T01~T13` 확장 |
 
 ---
 
@@ -48,30 +50,32 @@ beekeeper-hive-control/
 ├── src/
 │   ├── main.js                        # 상태 관리, 팝업 제어(eventPopupOpen), 실시간 델타 플래시, 키보드 단축키
 │   ├── core/                          # 순수 게임 로직 (브라우저 전역·Math.random 금지)
-│   │   ├── constants.js               # 상수, 3교대, 납부 테이블, 주간 보고서일, 플래그/자원 메타
+│   │   ├── constants.js               # 상수, 3교대, 납부 4단계, 수입·지출 공식, 대재앙 설정, 플래그 11종
 │   │   ├── prng.js                    # Mulberry32 결정론적 시드 난수 생성기
-│   │   ├── state.js                   # 초기 상태 생성, 주간 누적기(weeklyAccumulator), clamp
-│   │   ├── conditions.js              # 선언적 조건 평가기 (all/any)
-│   │   ├── events.js                  # 사건 우선순위, 쿨다운, 같은 날 중복 방지 추첨
-│   │   ├── engine.js                  # 선택 적용, 3교대 진행, 일일/주간 정산, 6엔딩 판정
-│   │   └── achievements.js            # 10종 업적 달성 판정
+│   │   ├── state.js                   # 초기 상태 생성(v3), pendingQuota, 주간 누적기, clamp
+│   │   ├── conditions.js              # 선언적 조건 평가기 (all/any, resource/flag/stat)
+│   │   ├── disasters.js               # 확률적 대재앙 발생 확률 계산 및 결정론적 추첨
+│   │   ├── events.js                  # 사건 우선순위, 특수 사건(하루 1건), 쿨다운, 당일 중복 방지
+│   │   ├── engine.js                  # 선택 적용, 4단계 납부(submitQuota), 일일/주간 정산, 6엔딩 판정
+│   │   └── achievements.js            # 12종 업적 달성 판정
 │   ├── data/
-│   │   ├── events.json                # 40개 사건 (E001~E040)
+│   │   ├── events.json                # 52개 사건 (핵심 24 + 교대 16 + 조건부 특수 12)
+│   │   ├── disasters.json             # 6개 확률적 대재앙 (DIS_RAD_STORM 등)
 │   │   ├── records.json               # 8개 기밀 도감 (L001~L008)
 │   │   ├── endings.json               # 6개 엔딩 (생존 3, 실패 3)
-│   │   └── achievements.json          # 10개 업적 및 관리자 칭호
+│   │   └── achievements.json          # 12개 업적 및 관리자 칭호
 │   ├── infra/
-│   │   ├── storage.js                 # LocalStorage 저장/복원, v1->v2 자동 마이그레이션, 오류 복구
+│   │   ├── storage.js                 # LocalStorage 저장/복원, v1/v2->v3 자동 마이그레이션, 오류 복구
 │   │   └── audio.js                   # Web Audio API 5종 신스 효과음
 │   └── ui/
-│       ├── renderer.js                # 상황실 모니터 UI, 한 화면 연대기, 선택지 팝업, 종이 주간 보고서
+│       ├── renderer.js                # 상황실 모니터 UI, 연대기, 사건·납부 팝업, 일일 수지·재앙 위험, 종이 보고서
 │       ├── debugPanel.js              # ?debug=1 QA 디버그 패널
-│       └── styles/main.css            # 모니터 프레임, 한 화면 레이아웃, 종이 문서, 등락 그래프, 반응형
+│       └── styles/main.css            # 모니터 프레임, 한 화면 레이아웃, 납부·대재앙·특수사건 UI, 종이 문서
 ├── scripts/
-│   ├── validate-data.mjs              # JSON 무결성 검증
-│   └── simulate.mjs                   # 300판 밸런스 + 300시드 실패 경로 자동 시뮬레이터
+│   ├── validate-data.mjs              # JSON 무결성 검증 (52사건 / 6재앙 / 8도감 / 6엔딩 / 12업적)
+│   └── simulate.mjs                   # 300판 밸런스 + 초보·실패 경로 + 재앙/납부/특수사건 시뮬레이터
 └── tests/
-    └── engine.test.mjs                # Node 내장 테스트 러너(node --test) 단위 테스트 (T01~T10)
+    └── engine.test.mjs                # Node 내장 테스트 러너(node --test) 단위 테스트 (T01~T13)
 ```
 
 ---

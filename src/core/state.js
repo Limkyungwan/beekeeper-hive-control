@@ -37,13 +37,19 @@ export function createWeeklyAccumulator(startDay, startResources) {
     startResources: { ...startResources },
     production: { food: 0, material: 0 },
     support: { activeDays: 0, suspendedDays: 0, food: 0, material: 0 },
-    consumption: { food: 0 },
+    bonuses: { highTrustDays: 0, food: 0, workforce: 0, lowScrutinyDays: 0, material: 0 },
+    consumption: { food: 0, materialUpkeep: 0, workforceFatigue: 0, auditScrutiny: 0 },
     starvationDays: 0,
     starvationWorkforceDelta: 0,
     starvationTrustDelta: 0,
+    upkeepShortageDays: 0,
+    upkeepWorkforceDelta: 0,
+    upkeepTrustDelta: 0,
     protectionDamagedDays: 0,
     protectionWorkforceDelta: 0,
-    quotas: [], // [{ day, required, paid, materialDelta, scrutinyDelta, trustDelta }]
+    protectionMaterialDelta: 0,
+    quotas: [], // [{ day, required, tier, tierLabel, amountPaid, paid, missed, materialDelta, scrutinyDelta, trustDelta }]
+    disasters: [], // [{ day, id, code, title, severity, summary, deltas }]
   };
 }
 
@@ -54,8 +60,25 @@ function cloneWeeklyAccumulator(acc) {
     startResources: { ...acc.startResources },
     production: { ...acc.production },
     support: { ...acc.support },
-    consumption: { ...acc.consumption },
-    quotas: acc.quotas.map((q) => ({ ...q })),
+    bonuses: {
+      highTrustDays: 0,
+      food: 0,
+      workforce: 0,
+      lowScrutinyDays: 0,
+      material: 0,
+      ...(acc.bonuses || {}),
+    },
+    consumption: {
+      food: 0,
+      materialUpkeep: 0,
+      workforceFatigue: 0,
+      auditScrutiny: 0,
+      ...(acc.consumption || {}),
+    },
+    quotas: Array.isArray(acc.quotas) ? acc.quotas.map((q) => ({ ...q })) : [],
+    disasters: Array.isArray(acc.disasters)
+      ? acc.disasters.map((d) => ({ ...d, deltas: { ...(d.deltas || {}) } }))
+      : [],
   };
 }
 
@@ -67,11 +90,33 @@ function cloneSettlementLog(log) {
     afterResources: { ...log.afterResources },
     production: { ...log.production },
     support: { ...log.support },
+    bonuses: log.bonuses ? { ...log.bonuses } : null,
     consumption: { ...log.consumption },
     starvation: log.starvation ? { ...log.starvation } : null,
+    upkeepShortage: log.upkeepShortage ? { ...log.upkeepShortage } : null,
     quota: log.quota ? { ...log.quota } : null,
     quotas: Array.isArray(log.quotas) ? log.quotas.map((q) => ({ ...q })) : [],
+    disasters: Array.isArray(log.disasters)
+      ? log.disasters.map((d) => ({ ...d, deltas: { ...(d.deltas || {}) } }))
+      : [],
     protectionPenalty: log.protectionPenalty ? { ...log.protectionPenalty } : null,
+  };
+}
+
+function clonePendingQuota(pq) {
+  if (!pq) return null;
+  return {
+    ...pq,
+    beforeResources: pq.beforeResources ? { ...pq.beforeResources } : null,
+    preQuotaSummary: pq.preQuotaSummary
+      ? {
+          ...pq.preQuotaSummary,
+          starvation: pq.preQuotaSummary.starvation ? { ...pq.preQuotaSummary.starvation } : null,
+          upkeepShortage: pq.preQuotaSummary.upkeepShortage
+            ? { ...pq.preQuotaSummary.upkeepShortage }
+            : null,
+        }
+      : null,
   };
 }
 
@@ -83,14 +128,24 @@ export function cloneState(state) {
     seenEvents: [...state.seenEvents],
     eventLastSeenDay: { ...(state.eventLastSeenDay || {}) },
     todayEventIds: [...(state.todayEventIds || [])],
+    seenDisasters: [...(state.seenDisasters || [])],
     queuedEvents: state.queuedEvents.map((q) => ({ ...q })),
     unlockedRecords: [...state.unlockedRecords],
     history: state.history.map((h) => ({
       ...h,
       ...(h.deltas ? { deltas: { ...h.deltas } } : {}),
       ...(h.afterResources ? { afterResources: { ...h.afterResources } } : {}),
+      ...(h.setFlags ? { setFlags: { ...h.setFlags } } : {}),
     })),
     weeklyAccumulator: cloneWeeklyAccumulator(state.weeklyAccumulator),
+    pendingQuota: clonePendingQuota(state.pendingQuota),
+    lastDisaster: state.lastDisaster
+      ? {
+          ...state.lastDisaster,
+          deltas: { ...(state.lastDisaster.deltas || {}) },
+          setFlags: { ...(state.lastDisaster.setFlags || {}) },
+        }
+      : null,
     lastChoiceSnapshot: state.lastChoiceSnapshot
       ? {
           ...state.lastChoiceSnapshot,
@@ -106,6 +161,12 @@ export function cloneState(state) {
       ? {
           ...state.lastDailySummary,
           quota: state.lastDailySummary.quota ? { ...state.lastDailySummary.quota } : null,
+          disaster: state.lastDailySummary.disaster
+            ? {
+                ...state.lastDailySummary.disaster,
+                deltas: { ...(state.lastDailySummary.disaster.deltas || {}) },
+              }
+            : null,
         }
       : null,
     lastSettlementLog: cloneSettlementLog(state.lastSettlementLog),
@@ -129,6 +190,13 @@ export function createInitialState(seed = 20261208, options = {}) {
     flags: { ...INITIAL_FLAGS },
     paidCount: 0,
     missedQuota: 0,
+    overpaidCount: 0,
+    underpaidCount: 0,
+    disasterCount: 0,
+    lastDisasterDay: null,
+    seenDisasters: [],
+    lastDisaster: null,
+    todayHadSpecial: false,
     finalStance: null,
     currentEventId: startsInEvent ? firstEventId : null,
     seenEvents: startsInEvent ? [firstEventId] : [],
@@ -140,6 +208,7 @@ export function createInitialState(seed = 20261208, options = {}) {
     hadCrisis: false,
     everDamaged: false,
     weeklyAccumulator: createWeeklyAccumulator(1, INITIAL_RESOURCES),
+    pendingQuota: null,
     lastChoiceSnapshot: null,
     lastDailySummary: null,
     lastSettlementLog: null,
@@ -155,6 +224,9 @@ export function isValidSaveState(candidate) {
     return false;
   }
   if (!Object.values(PHASES).includes(candidate.phase)) return false;
+  if (candidate.phase === PHASES.QUOTA && (!candidate.pendingQuota || typeof candidate.pendingQuota !== 'object')) {
+    return false;
+  }
   if (typeof candidate.seed !== 'number' || typeof candidate.rngState !== 'number') return false;
   if (!candidate.resources || typeof candidate.resources !== 'object') return false;
   for (const key of RESOURCE_KEYS) {

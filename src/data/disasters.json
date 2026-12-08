@@ -1,0 +1,114 @@
+[
+  {
+    "id": "DIS_RAD_STORM",
+    "code": "DIS-01",
+    "title": "고농도 방사선 폭풍",
+    "severity": "치명",
+    "minDay": 4,
+    "maxDay": 13,
+    "weight": 1.2,
+    "summary": "예고 없는 고농도 방사선 폭풍이 HIVE-017 외벽을 강타해 차폐 설비가 훼손되고 외곽 작업반이 피폭되었다.",
+    "effects": {
+      "workforce": -12,
+      "material": -11,
+      "trust": -5
+    },
+    "setFlags": {
+      "protectionDamaged": true,
+      "disasterSurvived": true
+    }
+  },
+  {
+    "id": "DIS_REACTOR_SURGE",
+    "code": "DIS-02",
+    "title": "주 발전기 역류 폭발",
+    "severity": "치명",
+    "minDay": 4,
+    "maxDay": 13,
+    "weight": 1.0,
+    "summary": "과부하를 견디지 못한 주 발전기 변압 계통이 폭발하며 핵심 부품 창고와 인력에 큰 피해를 남겼다.",
+    "effects": {
+      "material": -16,
+      "workforce": -10,
+      "trust": -6
+    },
+    "setFlags": {
+      "disasterSurvived": true
+    }
+  },
+  {
+    "id": "DIS_STORAGE_BLIGHT",
+    "code": "DIS-03",
+    "title": "비축고 곰팡이 대창궐",
+    "severity": "위험",
+    "minDay": 4,
+    "maxDay": 13,
+    "weight": 1.1,
+    "summary": "제습 장치 고장 틈새로 변이 곰팡이가 퍼져 저장고 식량 상당수가 하룻밤 새 폐기 처분되었다.",
+    "effects": {
+      "food": -20,
+      "trust": -7
+    },
+    "setFlags": {
+      "disasterSurvived": true
+    }
+  },
+  {
+    "id": "DIS_EPIDEMIC",
+    "code": "DIS-04",
+    "title": "거주구 급성 열병 확산",
+    "severity": "치명",
+    "minDay": 5,
+    "maxDay": 13,
+    "weight": 1.0,
+    "summary": "밀집 거주 구역에서 원인 불명의 고열 증세가 번져 교대 인원이 대거 이탈하고 비상 식량이 소모되었다.",
+    "effects": {
+      "workforce": -13,
+      "food": -10,
+      "trust": -8
+    },
+    "setFlags": {
+      "disasterSurvived": true
+    }
+  },
+  {
+    "id": "DIS_DRONE_RAID",
+    "code": "DIS-05",
+    "title": "폭주 채굴 기계군 습격",
+    "severity": "치명",
+    "minDay": 5,
+    "maxDay": 13,
+    "weight": 1.0,
+    "summary": "외곽 폐기 구역에서 통제를 잃은 대형 채굴 기계들이 보호망을 들이받아 자재 보관소가 파손되었다.",
+    "effects": {
+      "material": -14,
+      "workforce": -9,
+      "scrutiny": 5
+    },
+    "setFlags": {
+      "protectionDamaged": true,
+      "disasterSurvived": true
+    }
+  },
+  {
+    "id": "DIS_AUDIT_SWEEP",
+    "code": "DIS-06",
+    "title": "중앙 불시 보안 봉쇄",
+    "severity": "위험",
+    "minDay": 6,
+    "maxDay": 13,
+    "weight": 0.9,
+    "conditions": {
+      "all": [{ "resource": "scrutiny", "op": ">=", "value": 35 }]
+    },
+    "summary": "중앙 감찰대가 사전 통보 없이 게이트를 봉쇄하고 재고를 강제 압수하며 집중 조사를 벌였다.",
+    "effects": {
+      "material": -11,
+      "scrutiny": 16,
+      "trust": -8
+    },
+    "setFlags": {
+      "disasterSurvived": true
+    }
+  }
+]

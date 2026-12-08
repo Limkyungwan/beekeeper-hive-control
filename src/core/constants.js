@@ -1,4 +1,4 @@
-export const SAVE_SCHEMA_VERSION = 2;
+export const SAVE_SCHEMA_VERSION = 3;
 export const MAX_DAYS = 14;
 export const SHIFTS_PER_DAY = 3;
 
@@ -29,12 +29,13 @@ export const RESOURCE_META = Object.freeze({
   scrutiny: Object.freeze({ key: 'scrutiny', code: 'S', label: '감시도', higherIsBetter: false }),
 });
 
+// 난이도 상향 v2.1 초기 자원
 export const INITIAL_RESOURCES = Object.freeze({
-  food: 60,
-  material: 50,
-  workforce: 70,
-  trust: 50,
-  scrutiny: 20,
+  food: 44,
+  material: 38,
+  workforce: 60,
+  trust: 45,
+  scrutiny: 28,
 });
 
 export const FLAG_KEYS = Object.freeze([
@@ -45,6 +46,10 @@ export const FLAG_KEYS = Object.freeze([
   'escapedRefugees',
   'secretSignal',
   'refusedOrder',
+  'overpaidFavor',
+  'underpaidSuspicion',
+  'blackMarketDeal',
+  'disasterSurvived',
 ]);
 
 export const FLAG_LABELS = Object.freeze({
@@ -55,6 +60,10 @@ export const FLAG_LABELS = Object.freeze({
   escapedRefugees: '피난민 수용',
   secretSignal: '외부 신호 보관',
   refusedOrder: '중앙 명령 거부',
+  overpaidFavor: '초과 납부 우수 실적',
+  underpaidSuspicion: '회계 감찰 대상',
+  blackMarketDeal: '비공식 거래 전력',
+  disasterSurvived: '대재앙 피해 잔존',
 });
 
 export const INITIAL_FLAGS = Object.freeze({
@@ -65,18 +74,82 @@ export const INITIAL_FLAGS = Object.freeze({
   escapedRefugees: false,
   secretSignal: false,
   refusedOrder: false,
+  overpaidFavor: false,
+  underpaidSuspicion: false,
+  blackMarketDeal: false,
+  disasterSurvived: false,
 });
 
-// 3교대/일(총 42결정) 리듬에 맞춰 재밸런싱된 정기 할당량 테이블
+export const STAT_LABELS = Object.freeze({
+  paidCount: '정규 납부 횟수',
+  missedQuota: '납부 거부(미납) 횟수',
+  overpaidCount: '초과 납부 횟수',
+  underpaidCount: '축소 납부 횟수',
+  disasterCount: '대재앙 경험 횟수',
+});
+
+export const VALID_STAT_KEYS = Object.freeze(Object.keys(STAT_LABELS));
+
+// 정기 자재 납부 기준 테이블 (v2.1 상향)
 export const QUOTA_TABLE = Object.freeze({
-  3: 12,
-  6: 18,
-  9: 24,
-  12: 28,
-  14: 24,
+  3: 14,
+  6: 22,
+  9: 28,
+  12: 32,
+  14: 28,
 });
 
 export const QUOTA_DAYS = Object.freeze([3, 6, 9, 12, 14]);
+
+// 매 납부일 플레이어가 선택하는 4단계 자재 제출 옵션
+export const QUOTA_TIER_ORDER = Object.freeze(['overpay', 'standard', 'underpay', 'skip']);
+
+export const QUOTA_TIERS = Object.freeze({
+  overpay: Object.freeze({
+    id: 'overpay',
+    label: '많이 냄',
+    sublabel: '초과 납부 (150%)',
+    description: '기준보다 자재를 50% 더 보내 중앙 감시도를 크게 낮춥니다.',
+    multiplier: 1.5,
+    scrutinyDelta: -12,
+    trustDelta: 0,
+    countsAsPaid: true,
+    countsAsMissed: false,
+  }),
+  standard: Object.freeze({
+    id: 'standard',
+    label: '평균치',
+    sublabel: '기준 납부 (100%)',
+    description: '요구된 기준 자재를 정확히 납부해 정규 실적을 인정받습니다.',
+    multiplier: 1.0,
+    scrutinyDelta: -4,
+    trustDelta: 0,
+    countsAsPaid: true,
+    countsAsMissed: false,
+  }),
+  underpay: Object.freeze({
+    id: 'underpay',
+    label: '적게 냄',
+    sublabel: '축소 납부 (50%)',
+    description: '자재 절반만 보내 비축을 아끼지만 감시도가 소폭 오르고 정규 실적은 인정되지 않습니다.',
+    multiplier: 0.5,
+    scrutinyDelta: 9,
+    trustDelta: 0,
+    countsAsPaid: false,
+    countsAsMissed: false,
+  }),
+  skip: Object.freeze({
+    id: 'skip',
+    label: '내지 않음',
+    sublabel: '납부 거부 (0%)',
+    description: '자재를 전혀 보내지 않는 대신 감시도가 크게 치솟고 미납 경고가 1회 누적됩니다.',
+    multiplier: 0,
+    scrutinyDelta: 22,
+    trustDelta: -5,
+    countsAsPaid: false,
+    countsAsMissed: true,
+  }),
+});
 
 // 고정 서사 사건: (일차, 교대) 단위로 배치
 export const FIXED_EVENTS_BY_SLOT = Object.freeze({
@@ -88,37 +161,76 @@ export const FIXED_EVENTS_BY_SLOT = Object.freeze({
 export const LOW_RISK_ONLY_DAYS = Object.freeze([2, 3]);
 export const FALLBACK_EVENT_ID = 'E001';
 
+// 얻는 자원 (일일 수입)
 export const PRODUCTION_DIVISORS = Object.freeze({
-  food: 14,
-  material: 9,
+  food: 15,
+  material: 10,
 });
 
 export const PROTECTION_SUPPORT = Object.freeze({
   scrutinyLimit: 60,
-  food: 3,
+  food: 2,
   material: 2,
 });
 
-export const DAILY_FOOD_CONSUMPTION = -7;
+export const DAILY_BONUSES = Object.freeze({
+  highTrustThreshold: 76,
+  highTrustWorkforce: 2,
+  highTrustFood: 2,
+  lowScrutinyThreshold: 20,
+  lowScrutinyMaterial: 3,
+});
+
+// 쓰는 자원 (일일 지출 · 유지비)
+export const DAILY_FOOD_CONSUMPTION = -11;
+
+export const DAILY_EXPENSES = Object.freeze({
+  foodConsumption: DAILY_FOOD_CONSUMPTION,
+  materialUpkeep: -4,
+  workforceFatigue: -2,
+  auditPressureStartDay: 5,
+  auditScrutinyDrift: 3,
+});
 
 export const STARVATION_PENALTY = Object.freeze({
-  workforce: -10,
-  trust: -8,
+  workforce: -11,
+  trust: -9,
+});
+
+export const UPKEEP_SHORTAGE_PENALTY = Object.freeze({
+  workforce: -4,
+  trust: -3,
 });
 
 export const QUOTA_EFFECTS = Object.freeze({
   successScrutinyDelta: -4,
-  failScrutinyDelta: 20,
-  failTrustDelta: -4,
+  failScrutinyDelta: 22,
+  failTrustDelta: -5,
   maxMissedBeforeTakeover: 3,
 });
 
-export const PROTECTION_DAMAGED_WORKFORCE_DELTA = -3;
+export const PROTECTION_DAMAGED_WORKFORCE_DELTA = -4;
+export const PROTECTION_DAMAGED_MATERIAL_DELTA = -2;
+
+// 확률적 대재앙 설정 (Mulberry32 결정론적 PRNG 사용)
+export const DISASTER_CONFIG = Object.freeze({
+  minDay: 4,
+  maxDay: 13,
+  baseChance: 0.24,
+  damagedBonus: 0.14,
+  highScrutinyBonus: 0.09,
+  pityStepDays: 4,
+  pityBonus: 0.10,
+  maxChance: 0.48,
+  cooldownDays: 3,
+  maxPerRun: 3,
+});
 
 export const PHASES = Object.freeze({
   MENU: 'menu',
   EVENT: 'event',
   RESULT: 'result',
+  QUOTA: 'quota',
   SETTLEMENT: 'settlement',
   ENDING: 'ending',
 });

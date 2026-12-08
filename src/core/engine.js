@@ -1,20 +1,26 @@
 import {
-  DAILY_FOOD_CONSUMPTION,
+  DAILY_BONUSES,
+  DAILY_EXPENSES,
   ENDING_IDS,
   MAX_DAYS,
   PHASES,
   PRODUCTION_DIVISORS,
+  PROTECTION_DAMAGED_MATERIAL_DELTA,
   PROTECTION_DAMAGED_WORKFORCE_DELTA,
   PROTECTION_SUPPORT,
   QUOTA_EFFECTS,
   QUOTA_TABLE,
+  QUOTA_TIER_ORDER,
+  QUOTA_TIERS,
   RESOURCE_KEYS,
   RESOURCE_META,
   SHIFTS_PER_DAY,
   STARVATION_PENALTY,
+  UPKEEP_SHORTAGE_PENALTY,
   WEEKLY_REPORT_DAYS,
 } from './constants.js';
 import { describeUnmetConditions, evaluateConditions } from './conditions.js';
+import { computeDisasterChance, rollDailyDisaster } from './disasters.js';
 import { buildEventMap, selectNextEvent } from './events.js';
 import { clampResource, cloneState, createWeeklyAccumulator } from './state.js';
 
@@ -26,6 +32,8 @@ export function startGame(state, events) {
   next.day = 1;
   next.shift = 1;
   next.todayEventIds = [];
+  next.todayHadSpecial = false;
+  next.pendingQuota = null;
   next.weeklyAccumulator = createWeeklyAccumulator(1, next.resources);
   const selection = selectNextEvent(next, events);
   next.currentEventId = selection.eventId;
@@ -34,6 +42,7 @@ export function startGame(state, events) {
   next.seenEvents = selection.seenEvents;
   next.eventLastSeenDay = selection.eventLastSeenDay;
   next.todayEventIds = selection.todayEventIds;
+  next.todayHadSpecial = selection.todayHadSpecial;
   next.phase = PHASES.EVENT;
   return next;
 }
@@ -62,6 +71,84 @@ export function getChoiceAvailability(state, choice) {
     available: reasons.length === 0,
     reasons,
   };
+}
+
+/**
+ * 현재 상태 기준 일일 예상 수입(얻는 자원) / 지출(쓰는 자원) 내역을 계산한다 (UI 표시용).
+ */
+export function estimateDailyBalance(state) {
+  const r = state.resources;
+  const foodProd = Math.floor(r.workforce / PRODUCTION_DIVISORS.food);
+  const matProd = Math.floor(r.workforce / PRODUCTION_DIVISORS.material);
+  const supportActive = r.scrutiny < PROTECTION_SUPPORT.scrutinyLimit;
+  const foodSup = supportActive ? PROTECTION_SUPPORT.food : 0;
+  const matSup = supportActive ? PROTECTION_SUPPORT.material : 0;
+
+  const highTrustActive = r.trust >= DAILY_BONUSES.highTrustThreshold;
+  const lowScrutinyActive = r.scrutiny <= DAILY_BONUSES.lowScrutinyThreshold;
+  const bonusFood = highTrustActive ? DAILY_BONUSES.highTrustFood : 0;
+  const bonusWorkforce = highTrustActive ? DAILY_BONUSES.highTrustWorkforce : 0;
+  const bonusMaterial = lowScrutinyActive ? DAILY_BONUSES.lowScrutinyMaterial : 0;
+
+  const foodCons = DAILY_EXPENSES.foodConsumption;
+  const matUpkeep = DAILY_EXPENSES.materialUpkeep;
+  const fatigue = DAILY_EXPENSES.workforceFatigue;
+  const auditDrift = state.day >= DAILY_EXPENSES.auditPressureStartDay ? DAILY_EXPENSES.auditScrutinyDrift : 0;
+  const damagedW = state.flags?.protectionDamaged ? PROTECTION_DAMAGED_WORKFORCE_DELTA : 0;
+  const damagedM = state.flags?.protectionDamaged ? PROTECTION_DAMAGED_MATERIAL_DELTA : 0;
+
+  return {
+    income: {
+      food: foodProd + foodSup + bonusFood,
+      material: matProd + matSup + bonusMaterial,
+      workforce: bonusWorkforce,
+    },
+    expense: {
+      food: foodCons,
+      material: matUpkeep + damagedM,
+      workforce: fatigue + damagedW,
+      scrutiny: auditDrift,
+    },
+    net: {
+      food: foodProd + foodSup + bonusFood + foodCons,
+      material: matProd + matSup + bonusMaterial + matUpkeep + damagedM,
+      workforce: bonusWorkforce + fatigue + damagedW,
+      scrutiny: auditDrift,
+    },
+    disasterChance: computeDisasterChance(state),
+    supportActive,
+    highTrustActive,
+    lowScrutinyActive,
+  };
+}
+
+/**
+ * 정기 납부일 4단계 제출 옵션 목록과 현재 자재 기준 선택 가능 여부를 계산한다.
+ */
+export function getQuotaOptions(state) {
+  const required = state.pendingQuota?.required ?? QUOTA_TABLE[state.day];
+  if (typeof required !== 'number') return [];
+  const currentMaterial = state.resources.material ?? 0;
+
+  return QUOTA_TIER_ORDER.map((tierId) => {
+    const tier = QUOTA_TIERS[tierId];
+    const amount = tier.multiplier === 0 ? 0 : Math.ceil(required * tier.multiplier);
+    const available = currentMaterial >= amount;
+    return {
+      id: tier.id,
+      label: tier.label,
+      sublabel: tier.sublabel,
+      description: tier.description,
+      required,
+      amount,
+      scrutinyDelta: tier.scrutinyDelta,
+      trustDelta: tier.trustDelta,
+      countsAsPaid: tier.countsAsPaid,
+      countsAsMissed: tier.countsAsMissed,
+      available,
+      reason: available ? null : `자재 ${amount} 필요 (현재 ${currentMaterial})`,
+    };
+  });
 }
 
 export function evaluateEnding(state) {
@@ -106,11 +193,10 @@ export function evaluateEnding(state) {
 }
 
 /**
- * 일일 정산 내부 실행 (매일 3교대 종료 시 호출).
- * 누적 주간 보고서(weeklyAccumulator)에 집계하고,
- * 7일차/14일차 또는 조기 종료 시에만 phase='settlement'로 주간 기밀 보고서를 연다.
+ * 일일 정산 전반부 (납부 전):
+ * 얻는 자원(생산·중앙 지원·운영 보너스) + 쓰는 자원(식량 소비·시설 유지비·교대 피로·감시 압박) + 기아/유지 부족 페널티.
  */
-function settleDayOnState(next, events) {
+function applyPreQuotaDailyStep(next) {
   const settledDay = next.day;
   const beforeResources = { ...next.resources };
 
@@ -119,17 +205,41 @@ function settleDayOnState(next, events) {
   }
   const acc = next.weeklyAccumulator;
 
-  // Step 2: 생산 · 보호 지원 · 식량 소비 합산
+  // 1) 얻는 자원: 생산 · 보호 지원 · 운영 보너스
   const foodProd = Math.floor(next.resources.workforce / PRODUCTION_DIVISORS.food);
   const matProd = Math.floor(next.resources.workforce / PRODUCTION_DIVISORS.material);
 
   const supportActive = next.resources.scrutiny < PROTECTION_SUPPORT.scrutinyLimit;
   const foodSup = supportActive ? PROTECTION_SUPPORT.food : 0;
   const matSup = supportActive ? PROTECTION_SUPPORT.material : 0;
-  const foodCons = DAILY_FOOD_CONSUMPTION;
 
-  next.resources.food = clampResource(next.resources.food + foodProd + foodSup + foodCons);
-  next.resources.material = clampResource(next.resources.material + matProd + matSup);
+  const highTrustActive = next.resources.trust >= DAILY_BONUSES.highTrustThreshold;
+  const bonusFood = highTrustActive ? DAILY_BONUSES.highTrustFood : 0;
+  const bonusWorkforce = highTrustActive ? DAILY_BONUSES.highTrustWorkforce : 0;
+
+  const lowScrutinyActive = next.resources.scrutiny <= DAILY_BONUSES.lowScrutinyThreshold;
+  const bonusMaterial = lowScrutinyActive ? DAILY_BONUSES.lowScrutinyMaterial : 0;
+
+  // 2) 쓰는 자원: 식량 소비 · 시설 유지비 · 3교대 피로 · 중앙 감시 압박
+  const foodCons = DAILY_EXPENSES.foodConsumption;
+  const matUpkeep = DAILY_EXPENSES.materialUpkeep;
+  const fatigue = DAILY_EXPENSES.workforceFatigue;
+  const auditDrift =
+    settledDay >= DAILY_EXPENSES.auditPressureStartDay ? DAILY_EXPENSES.auditScrutinyDrift : 0;
+
+  // 식량 합산 및 기아 판정
+  next.resources.food = clampResource(next.resources.food + foodProd + foodSup + bonusFood + foodCons);
+
+  // 자재 합산 및 시설 유지비 부족 판정
+  const rawMaterialAfter = next.resources.material + matProd + matSup + bonusMaterial + matUpkeep;
+  const hadUpkeepShortage = rawMaterialAfter < 0;
+  next.resources.material = clampResource(rawMaterialAfter);
+
+  // 인력(보너스 - 교대 피로) 및 자연 감시 압박 적용
+  next.resources.workforce = clampResource(next.resources.workforce + bonusWorkforce + fatigue);
+  if (auditDrift !== 0) {
+    next.resources.scrutiny = clampResource(next.resources.scrutiny + auditDrift);
+  }
 
   acc.daysSettled += 1;
   acc.endDay = settledDay;
@@ -142,7 +252,21 @@ function settleDayOnState(next, events) {
   } else {
     acc.support.suspendedDays += 1;
   }
+
+  if (highTrustActive) {
+    acc.bonuses.highTrustDays += 1;
+    acc.bonuses.food += bonusFood;
+    acc.bonuses.workforce += bonusWorkforce;
+  }
+  if (lowScrutinyActive) {
+    acc.bonuses.lowScrutinyDays += 1;
+    acc.bonuses.material += bonusMaterial;
+  }
+
   acc.consumption.food += foodCons;
+  acc.consumption.materialUpkeep += matUpkeep;
+  acc.consumption.workforceFatigue += fatigue;
+  acc.consumption.auditScrutiny += auditDrift;
 
   // 기아 페널티: 합산 직후 F === 0이면 W -10, T -8
   let starvation = null;
@@ -158,45 +282,123 @@ function settleDayOnState(next, events) {
     acc.starvationTrustDelta += STARVATION_PENALTY.trust;
   }
 
-  // Step 3: 할당량 납부 (3, 6, 9, 12, 14일)
-  let quota = null;
-  const quotaRequired = QUOTA_TABLE[settledDay];
-  if (typeof quotaRequired === 'number') {
-    if (next.resources.material >= quotaRequired) {
-      next.resources.material = clampResource(next.resources.material - quotaRequired);
-      next.resources.scrutiny = clampResource(
-        next.resources.scrutiny + QUOTA_EFFECTS.successScrutinyDelta,
-      );
-      next.paidCount += 1;
-      quota = {
-        day: settledDay,
-        required: quotaRequired,
-        paid: true,
-        materialDelta: -quotaRequired,
-        scrutinyDelta: QUOTA_EFFECTS.successScrutinyDelta,
-        trustDelta: 0,
-      };
-    } else {
-      const materialLost = -next.resources.material;
-      next.resources.material = 0;
-      next.resources.scrutiny = clampResource(
-        next.resources.scrutiny + QUOTA_EFFECTS.failScrutinyDelta,
-      );
-      next.resources.trust = clampResource(
-        next.resources.trust + QUOTA_EFFECTS.failTrustDelta,
-      );
-      next.missedQuota += 1;
-      quota = {
-        day: settledDay,
-        required: quotaRequired,
-        paid: false,
-        materialDelta: materialLost,
-        scrutinyDelta: QUOTA_EFFECTS.failScrutinyDelta,
-        trustDelta: QUOTA_EFFECTS.failTrustDelta,
-      };
-    }
-    acc.quotas.push({ ...quota });
+  // 시설 유지 자재 부족 페널티: 자재가 0 미만으로 떨어졌을 때
+  let upkeepShortage = null;
+  if (hadUpkeepShortage) {
+    next.resources.workforce = clampResource(
+      next.resources.workforce + UPKEEP_SHORTAGE_PENALTY.workforce,
+    );
+    next.resources.trust = clampResource(next.resources.trust + UPKEEP_SHORTAGE_PENALTY.trust);
+    upkeepShortage = {
+      workforceDelta: UPKEEP_SHORTAGE_PENALTY.workforce,
+      trustDelta: UPKEEP_SHORTAGE_PENALTY.trust,
+    };
+    acc.upkeepShortageDays += 1;
+    acc.upkeepWorkforceDelta += UPKEEP_SHORTAGE_PENALTY.workforce;
+    acc.upkeepTrustDelta += UPKEEP_SHORTAGE_PENALTY.trust;
   }
+
+  return {
+    beforeResources,
+    foodProd,
+    matProd,
+    supportActive,
+    foodSup,
+    matSup,
+    highTrustActive,
+    lowScrutinyActive,
+    bonusFood,
+    bonusWorkforce,
+    bonusMaterial,
+    foodCons,
+    matUpkeep,
+    fatigue,
+    auditDrift,
+    starvation,
+    upkeepShortage,
+  };
+}
+
+/**
+ * 선택한 납부 단계(overpay / standard / underpay / skip)를 적용하고 결과 객체를 반환한다.
+ */
+function applyQuotaChoiceOnState(next, required, tierId) {
+  const tier = QUOTA_TIERS[tierId];
+  if (!tier) return null;
+
+  const amount = tier.multiplier === 0 ? 0 : Math.ceil(required * tier.multiplier);
+  if (next.resources.material < amount) return null;
+
+  const beforeM = next.resources.material;
+  const beforeS = next.resources.scrutiny;
+  const beforeT = next.resources.trust;
+
+  next.resources.material = clampResource(next.resources.material - amount);
+  next.resources.scrutiny = clampResource(next.resources.scrutiny + tier.scrutinyDelta);
+  next.resources.trust = clampResource(next.resources.trust + tier.trustDelta);
+
+  const actualMDelta = next.resources.material - beforeM;
+  const actualSDelta = next.resources.scrutiny - beforeS;
+  const actualTDelta = next.resources.trust - beforeT;
+
+  if (tier.countsAsPaid) {
+    next.paidCount += 1;
+  }
+  if (tier.countsAsMissed) {
+    next.missedQuota += 1;
+  }
+  if (tier.id === 'overpay') {
+    next.overpaidCount = (next.overpaidCount || 0) + 1;
+    next.flags.overpaidFavor = true;
+    next.flags.underpaidSuspicion = false;
+  } else if (tier.id === 'underpay') {
+    next.underpaidCount = (next.underpaidCount || 0) + 1;
+    next.flags.underpaidSuspicion = true;
+  } else if (tier.id === 'skip') {
+    next.flags.underpaidSuspicion = true;
+  }
+
+  const quota = {
+    day: next.day,
+    required,
+    tier: tier.id,
+    tierLabel: tier.label,
+    tierSublabel: tier.sublabel,
+    amountPaid: amount,
+    paid: tier.countsAsPaid,
+    missed: tier.countsAsMissed,
+    materialDelta: actualMDelta,
+    scrutinyDelta: actualSDelta,
+    trustDelta: actualTDelta,
+  };
+
+  next.weeklyAccumulator.quotas.push({ ...quota });
+  next.history.push({
+    type: 'quota',
+    day: next.day,
+    required,
+    tier: tier.id,
+    tierLabel: tier.label,
+    amountPaid: amount,
+    paid: tier.countsAsPaid,
+    missed: tier.countsAsMissed,
+    deltas: {
+      material: actualMDelta,
+      scrutiny: actualSDelta,
+      trust: actualTDelta,
+    },
+  });
+
+  return quota;
+}
+
+/**
+ * 일일 정산 후반부 (납부 이후):
+ * 보호망 손상 페널티 -> 확률적 대재앙 추첨 -> 종료 판정 -> 연대기 기록 -> 다음 날 또는 주간 보고서 전이.
+ */
+function finalizeDailySettlement(next, events, disasters, { preQuotaSummary, quota }) {
+  const settledDay = next.day;
+  const acc = next.weeklyAccumulator;
 
   // Step 4: 보호망 손상 페널티
   let protectionPenalty = null;
@@ -205,11 +407,87 @@ function settleDayOnState(next, events) {
     next.resources.workforce = clampResource(
       next.resources.workforce + PROTECTION_DAMAGED_WORKFORCE_DELTA,
     );
+    next.resources.material = clampResource(
+      next.resources.material + PROTECTION_DAMAGED_MATERIAL_DELTA,
+    );
     protectionPenalty = {
       workforceDelta: PROTECTION_DAMAGED_WORKFORCE_DELTA,
+      materialDelta: PROTECTION_DAMAGED_MATERIAL_DELTA,
     };
     acc.protectionDamagedDays += 1;
     acc.protectionWorkforceDelta += PROTECTION_DAMAGED_WORKFORCE_DELTA;
+    acc.protectionMaterialDelta += PROTECTION_DAMAGED_MATERIAL_DELTA;
+  }
+
+  // Step 4.5: 확률적 대재앙 발생 판정 (4~13일차, 이미 실패한 상태가 아닐 때)
+  let triggeredDisaster = null;
+  const preDisasterFailure = evaluateEnding(next);
+  if (!preDisasterFailure && Array.isArray(disasters) && disasters.length > 0) {
+    const roll = rollDailyDisaster(next, disasters);
+    next.rngState = roll.rngState;
+    if (roll.disaster) {
+      const dis = roll.disaster;
+      const beforeDis = { ...next.resources };
+      if (dis.effects && typeof dis.effects === 'object') {
+        for (const [key, delta] of Object.entries(dis.effects)) {
+          if (typeof delta === 'number' && key in next.resources) {
+            next.resources[key] = clampResource(next.resources[key] + delta);
+          }
+        }
+      }
+      const appliedFlags = {};
+      if (dis.setFlags && typeof dis.setFlags === 'object') {
+        for (const [flagKey, flagVal] of Object.entries(dis.setFlags)) {
+          if (flagKey in next.flags) {
+            next.flags[flagKey] = Boolean(flagVal);
+            appliedFlags[flagKey] = Boolean(flagVal);
+          }
+        }
+      }
+      if (next.flags.protectionDamaged) {
+        next.everDamaged = true;
+      }
+
+      const disDeltas = {};
+      for (const key of RESOURCE_KEYS) {
+        const d = next.resources[key] - beforeDis[key];
+        if (d !== 0) disDeltas[key] = d;
+      }
+
+      next.disasterCount = (next.disasterCount || 0) + 1;
+      next.lastDisasterDay = settledDay;
+      if (!next.seenDisasters.includes(dis.id)) {
+        next.seenDisasters.push(dis.id);
+      }
+
+      triggeredDisaster = {
+        day: settledDay,
+        id: dis.id,
+        code: dis.code,
+        title: dis.title,
+        severity: dis.severity,
+        summary: dis.summary,
+        deltas: disDeltas,
+        setFlags: appliedFlags,
+      };
+      next.lastDisaster = triggeredDisaster;
+      acc.disasters.push({ ...triggeredDisaster, deltas: { ...disDeltas } });
+      next.history.push({
+        type: 'disaster',
+        day: settledDay,
+        disasterId: dis.id,
+        code: dis.code,
+        title: dis.title,
+        severity: dis.severity,
+        summary: dis.summary,
+        deltas: { ...disDeltas },
+        setFlags: appliedFlags,
+      });
+    } else {
+      next.lastDisaster = null;
+    }
+  } else {
+    next.lastDisaster = null;
   }
 
   if (
@@ -228,12 +506,14 @@ function settleDayOnState(next, events) {
 
   next.lastDailySummary = {
     day: settledDay,
-    foodProd,
-    matProd,
-    supportActive,
+    foodProd: preQuotaSummary.foodProd,
+    matProd: preQuotaSummary.matProd,
+    supportActive: preQuotaSummary.supportActive,
     quota,
-    starvation: Boolean(starvation),
+    starvation: Boolean(preQuotaSummary.starvation),
+    upkeepShortage: Boolean(preQuotaSummary.upkeepShortage),
     protectionDamaged: Boolean(protectionPenalty),
+    disaster: triggeredDisaster,
     endingId,
   };
 
@@ -241,10 +521,15 @@ function settleDayOnState(next, events) {
     type: 'settlement',
     day: settledDay,
     quotaPaid: quota ? quota.paid : null,
+    quotaTier: quota ? quota.tier : null,
+    quotaTierLabel: quota ? quota.tierLabel : null,
     quotaRequired: quota ? quota.required : null,
-    starvation: Boolean(starvation),
+    quotaAmountPaid: quota ? quota.amountPaid : null,
+    starvation: Boolean(preQuotaSummary.starvation),
+    upkeepShortage: Boolean(preQuotaSummary.upkeepShortage),
     protectionDamaged: Boolean(protectionPenalty),
-    supportActive,
+    supportActive: preQuotaSummary.supportActive,
+    disasterTitle: triggeredDisaster ? triggeredDisaster.title : null,
     endingId,
     afterResources: { ...afterResources },
   });
@@ -256,6 +541,7 @@ function settleDayOnState(next, events) {
     next.day = nextDay;
     next.shift = 1;
     next.todayEventIds = [];
+    next.todayHadSpecial = false;
     const selection = selectNextEvent(next, events);
     next.currentEventId = selection.eventId;
     next.rngState = selection.rngState;
@@ -263,6 +549,7 @@ function settleDayOnState(next, events) {
     next.seenEvents = selection.seenEvents;
     next.eventLastSeenDay = selection.eventLastSeenDay;
     next.todayEventIds = selection.todayEventIds;
+    next.todayHadSpecial = selection.todayHadSpecial;
   } else {
     next.currentEventId = null;
   }
@@ -271,7 +558,7 @@ function settleDayOnState(next, events) {
   const shouldOpenReport = Boolean(endingId) || isWeeklyReportDay;
 
   if (shouldOpenReport) {
-    const failedQuotas = acc.quotas.filter((q) => !q.paid).length;
+    const failedQuotas = acc.quotas.filter((q) => q.missed).length;
     next.lastSettlementLog = {
       isWeekly: true,
       weekNumber: acc.weekNumber,
@@ -284,6 +571,7 @@ function settleDayOnState(next, events) {
       afterResources: { ...afterResources },
       production: { ...acc.production },
       support: { ...acc.support },
+      bonuses: { ...acc.bonuses },
       consumption: { ...acc.consumption },
       starvation:
         acc.starvationDays > 0
@@ -293,38 +581,43 @@ function settleDayOnState(next, events) {
               trustDelta: acc.starvationTrustDelta,
             }
           : null,
+      upkeepShortage:
+        acc.upkeepShortageDays > 0
+          ? {
+              days: acc.upkeepShortageDays,
+              workforceDelta: acc.upkeepWorkforceDelta,
+              trustDelta: acc.upkeepTrustDelta,
+            }
+          : null,
       quota: quota ? { ...quota } : null,
       quotas: acc.quotas.map((q) => ({ ...q })),
       failedQuotas,
+      disasters: acc.disasters.map((d) => ({ ...d, deltas: { ...(d.deltas || {}) } })),
       protectionPenalty:
         acc.protectionDamagedDays > 0
           ? {
               days: acc.protectionDamagedDays,
               workforceDelta: acc.protectionWorkforceDelta,
+              materialDelta: acc.protectionMaterialDelta,
             }
           : null,
       endingId,
     };
 
-    // 다음 주차를 위해 누적기 초기화
     if (!endingId) {
       next.weeklyAccumulator = createWeeklyAccumulator(nextDay, afterResources);
     }
 
     next.phase = PHASES.SETTLEMENT;
   } else {
-    // 주중 평일 정산은 논스톱으로 다음 날 오전 사건으로 바로 이어짐
     next.phase = PHASES.EVENT;
   }
 }
 
 /**
- * 사건 선택 처리 (논스톱 3교대 진행 + 주간 보고서).
- * - 선택 즉시 비용/효과/플래그/예약/도감 반영 및 lastChoiceSnapshot 기록
- * - 1·2교대: 결과 화면 중단 없이 즉시 다음 교대 사건으로 이동
- * - 3교대: 일일 자동 정산 수행 -> 7/14일차 또는 조기 종료 시에만 주간 기밀 보고서(settlement) 진입
+ * 사건 선택 처리 (논스톱 3교대 진행 + 납부일 수량 선택 + 주간 보고서).
  */
-export function applyChoice(state, choiceId, events) {
+export function applyChoice(state, choiceId, events, disasters = []) {
   if (state.phase !== PHASES.EVENT) {
     return state;
   }
@@ -437,6 +730,8 @@ export function applyChoice(state, choiceId, events) {
     eventId: currentEvent.id,
     eventTitle: currentEvent.title,
     sender: currentEvent.sender,
+    special: Boolean(currentEvent.special),
+    triggerHint: currentEvent.triggerHint || null,
     choiceId: choice.id,
     choiceLabel: choice.label,
     resultText: choice.result,
@@ -456,6 +751,8 @@ export function applyChoice(state, choiceId, events) {
     eventId: currentEvent.id,
     eventTitle: currentEvent.title,
     sender: currentEvent.sender,
+    special: Boolean(currentEvent.special),
+    triggerHint: currentEvent.triggerHint || null,
     choiceId: choice.id,
     choiceLabel: choice.label,
     resultText: choice.result,
@@ -473,24 +770,91 @@ export function applyChoice(state, choiceId, events) {
     next.seenEvents = selection.seenEvents;
     next.eventLastSeenDay = selection.eventLastSeenDay;
     next.todayEventIds = selection.todayEventIds;
+    next.todayHadSpecial = selection.todayHadSpecial;
     next.phase = PHASES.EVENT;
     return next;
   }
 
-  // 3교대(야간) 완료 -> 일일 정산 실행 (7/14일차 또는 조기 종료 시 주간 기밀 보고서 표시)
-  settleDayOnState(next, events);
+  // 3교대(야간) 완료 -> 일일 수입/지출 정산
+  const preQuotaSummary = applyPreQuotaDailyStep(next);
+  const quotaRequired = QUOTA_TABLE[next.day];
+
+  // 정기 납부일(3/6/9/12/14일차)이면 납부 수량 4단계 선택(phase='quota')으로 진입
+  if (typeof quotaRequired === 'number') {
+    next.pendingQuota = {
+      day: next.day,
+      required: quotaRequired,
+      beforeResources: preQuotaSummary.beforeResources,
+      preQuotaSummary,
+    };
+    next.phase = PHASES.QUOTA;
+    return next;
+  }
+
+  // 평일 -> 일일 정산 마무리 (보호망 손상, 대재앙 추첨, 종료 판정)
+  finalizeDailySettlement(next, events, disasters, { preQuotaSummary, quota: null });
   return next;
 }
 
 /**
- * 단위 테스트/직접 정산 호출 호환용 엔트리포인트 (phase === 'result'일 때 일일 정산 실행)
+ * 정기 납부일 수량 선택 처리 (overpay | standard | underpay | skip).
+ * phase === 'quota' 에서 단 1회만 실행된다 (멱등성 보장).
  */
-export function runSettlement(state, events) {
+export function submitQuota(state, tierId, events, disasters = []) {
+  if (state.phase !== PHASES.QUOTA || !state.pendingQuota) {
+    return state;
+  }
+  const tier = QUOTA_TIERS[tierId];
+  if (!tier) {
+    return state;
+  }
+
+  const required = state.pendingQuota.required;
+  const amount = tier.multiplier === 0 ? 0 : Math.ceil(required * tier.multiplier);
+  if (state.resources.material < amount) {
+    return state;
+  }
+
+  const next = cloneState(state);
+  const preQuotaSummary = next.pendingQuota.preQuotaSummary;
+  const quota = applyQuotaChoiceOnState(next, required, tierId);
+  if (!quota) {
+    return state;
+  }
+  next.pendingQuota = null;
+
+  finalizeDailySettlement(next, events, disasters, { preQuotaSummary, quota });
+  return next;
+}
+
+/**
+ * 단위 테스트/직접 정산 호출 호환용 엔트리포인트 (phase === 'result'일 때 일일 정산 실행).
+ * options: { disasters = [], quotaTier = 'auto' }
+ */
+export function runSettlement(state, events, options = {}) {
   if (state.phase !== PHASES.RESULT) {
     return state;
   }
+  const disasters = Array.isArray(options.disasters) ? options.disasters : [];
+  const requestedTier = options.quotaTier || 'auto';
+
   const next = cloneState(state);
-  settleDayOnState(next, events);
+  const preQuotaSummary = applyPreQuotaDailyStep(next);
+  const quotaRequired = QUOTA_TABLE[next.day];
+
+  let quota = null;
+  if (typeof quotaRequired === 'number') {
+    let resolvedTier = requestedTier;
+    if (resolvedTier === 'auto') {
+      resolvedTier = next.resources.material >= quotaRequired ? 'standard' : 'skip';
+    }
+    quota = applyQuotaChoiceOnState(next, quotaRequired, resolvedTier);
+    if (!quota) {
+      quota = applyQuotaChoiceOnState(next, quotaRequired, 'skip');
+    }
+  }
+
+  finalizeDailySettlement(next, events, disasters, { preQuotaSummary, quota });
   return next;
 }
 

@@ -3747,3 +3747,231 @@ select:focus-visible {
     display: none;
   }
 }
+
+
+/* =========================================================
+   v2.1: 납부 수량 4단계 선택 · 대재앙 경보 · 조건부 특수 사건 · 일일 수지
+   ========================================================= */
+.badge.badge-good {
+  background: rgba(111, 184, 138, 0.16);
+  border-color: rgba(111, 184, 138, 0.55);
+  color: #a6ecc0;
+}
+
+.sidebar-balance-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 4px;
+  background: rgba(18, 22, 27, 0.92);
+  border: 1px solid var(--border);
+}
+
+.balance-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.balance-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+}
+
+.balance-pill.is-gain {
+  background: rgba(111, 184, 138, 0.18);
+  color: #a6ecc0;
+}
+
+.balance-pill.is-loss {
+  background: rgba(217, 83, 79, 0.2);
+  color: #ffa5a2;
+}
+
+.balance-pill.is-flat {
+  color: var(--text-dim);
+}
+
+/* 특수 사건 배지 및 강조 */
+.special-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: linear-gradient(90deg, rgba(229, 122, 59, 0.28), rgba(217, 83, 79, 0.28));
+  border: 1px solid rgba(255, 138, 76, 0.8);
+  color: #ffd0a6;
+}
+
+.special-pill.is-mini {
+  padding: 0 5px;
+  font-size: 9.5px;
+}
+
+.trigger-hint-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(107, 142, 155, 0.16);
+  border: 1px solid rgba(107, 142, 155, 0.55);
+  color: #bfe0ec;
+}
+
+.event-action-dock.is-special {
+  border-color: rgba(255, 138, 76, 0.78);
+  border-left-color: #ff7b47;
+  background: linear-gradient(135deg, rgba(44, 24, 20, 0.96) 0%, rgba(22, 20, 24, 0.98) 100%);
+}
+
+.event-popup-box.is-special {
+  border-color: rgba(255, 138, 76, 0.8);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.84),
+    0 0 0 1px rgba(255, 123, 71, 0.28);
+}
+
+.event-popup-box.is-special .event-popup-header {
+  background: linear-gradient(90deg, rgba(255, 118, 66, 0.22) 0%, var(--bg-elevated) 62%);
+}
+
+.chronicle-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chronicle-entry.is-special {
+  border-left: 3px solid #ff8a4c;
+  background: linear-gradient(90deg, rgba(255, 123, 71, 0.1) 0%, rgba(22, 25, 30, 0.95) 40%);
+}
+
+/* 대재앙 경보 연대기 카드 */
+.chronicle-entry.is-disaster {
+  border: 1px solid rgba(255, 68, 68, 0.72);
+  border-left: 4px solid #ff3b3b;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 45, 45, 0.08),
+      rgba(255, 45, 45, 0.08) 7px,
+      transparent 7px,
+      transparent 14px
+    ),
+    linear-gradient(135deg, rgba(54, 14, 18, 0.96) 0%, rgba(24, 15, 18, 0.98) 100%);
+  box-shadow: inset 0 0 18px rgba(255, 45, 45, 0.16);
+}
+
+.chronicle-day.is-disaster-title {
+  color: #ff9c99;
+  font-weight: 800;
+}
+
+.disaster-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(255, 59, 59, 0.25);
+  border: 1px solid #ff524f;
+  color: #ffd2d0;
+}
+
+.chronicle-result.is-disaster-body {
+  border-color: rgba(255, 82, 79, 0.35);
+  background: rgba(28, 10, 12, 0.7);
+  color: #ffe0de;
+}
+
+/* 정기 납부 수량 4단계 선택 UI */
+.event-action-dock.is-quota {
+  border-color: rgba(229, 169, 59, 0.85);
+  border-left: 4px solid #f0b94b;
+  background: linear-gradient(135deg, rgba(40, 32, 16, 0.96) 0%, rgba(22, 24, 28, 0.98) 100%);
+}
+
+.chronicle-entry.is-quota {
+  border-left: 3px solid var(--accent);
+  background: linear-gradient(90deg, rgba(229, 169, 59, 0.1) 0%, rgba(22, 26, 31, 0.95) 45%);
+}
+
+.quota-popup-box {
+  max-width: 700px;
+}
+
+.quota-summary-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 12px;
+  border-radius: 5px;
+  background: rgba(14, 17, 21, 0.92);
+  border: 1px solid var(--border-strong);
+}
+
+.quota-summary-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.quota-summary-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.quota-tier-btn {
+  gap: 5px;
+}
+
+.quota-tier-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: left;
+  line-height: 1.45;
+  padding-left: 28px;
+}
+
+.quota-tier-btn.is-tier-overpay:not(:disabled) {
+  border-left: 3px solid #6fb88a;
+}
+
+.quota-tier-btn.is-tier-standard:not(:disabled) {
+  border-left: 3px solid #7ca5b8;
+}
+
+.quota-tier-btn.is-tier-underpay:not(:disabled) {
+  border-left: 3px solid #e5a93b;
+}
+
+.quota-tier-btn.is-tier-skip:not(:disabled) {
+  border-left: 3px solid #ff4747;
+}
+
+.choice-delta.is-neutral-tag {
+  background: rgba(152, 162, 174, 0.14);
+  border: 1px solid rgba(152, 162, 174, 0.4);
+  color: #cbd3dc;
+}

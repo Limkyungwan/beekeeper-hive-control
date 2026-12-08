@@ -7,13 +7,15 @@
 - **라이브 플레이**: https://limkyungwan.github.io/beekeeper-hive-control/
 - **QA 디버그 모드**: https://limkyungwan.github.io/beekeeper-hive-control/?debug=1
 
-## 주요 특징 (v2.0)
+## 주요 특징 (v2.1)
 
-- **14일 × 하루 3교대(오전·오후·야간) 생존 관리**: 5개 자원(`식량`, `자재`, `인력`, `주민 신뢰`, `감시도`) 관리 및 정기 자재 납부(`3/6/9/12/14일`)
-- **한 화면 관제 UI + 선택지 전용 팝업**: 데스크톱에서 바깥 스크롤 없이 관제 연대기(선택 지문 + 결과 서술 + 자원 변동)와 하단 보고 바가 한 화면에 표시되며, 선택 즉시 좌측 보유 자원이 실시간 동기화됩니다.
-- **종이 기밀문서 주간 보고서**: 1주차(7일차)와 2주차(14일차) 마감 시 실물 종이 스타일 보고서와 자원 등락 막대 그래프를 제공합니다.
-- **직관적인 위험/손익 피드백**: 녹색 이득(`자재 + 6`), 적색 손실(`자재 - 6`), 감시도 붉은 네온 테마 & 붉은 폴리스라인 빗금 경고(`⚠ 감시도 + 8`), 자원 아이콘 호버 설명 툴팁 지원.
-- **데이터 주도 콘텐츠**: 40개 사건(`events.json`), 8개 도감(`records.json`), 6종 엔딩(`endings.json`, 생존 3 + 실패 3), 10종 업적·관리자 칭호(`achievements.json`).
+- **14일 × 하루 3교대(오전·오후·야간) 고난도 생존 관리**: 5개 자원(`식량`, `자재`, `인력`, `주민 신뢰`, `감시도`)의 매일 얻는 자원(인력 생산·중앙 지원·자발 협력·모범 배당)과 쓰는 자원(식량 -11·시설 유지비 -4·교대 피로 -2·5일차 이후 감시 압박 +3)을 균형 있게 관리합니다.
+- **정기 자재 납부 4단계 수량 선택 (3·6·9·12·14일차)**: 납부일마다 **많이 냄(150%, 감시도 -12)** / **평균치(100%, 감시도 -4)** / **적게 냄(50%, 감시도 +9, 미납 회피)** / **내지 않음(0%, 감시도 +22, 신뢰 -5, 미납 +1)** 중 전략적으로 선택합니다.
+- **확률적 대재앙 시스템**: 4~13일차 마감 시 시드 기반 PRNG 확률(24%~48%, 보호망 손상·고감시도 시 증가)로 6종 대재앙(`disasters.json`)이 발생합니다.
+- **경로·보유 자원·감시도 조건부 특수 사건**: 초과/축소 납부, 암시장 거래, 명령 거부, 대재앙 직후, 자원 과잉·위기, 감시도 경계(55+/75+)에 반응하는 12종 특수 사건(`E041~E052`)이 발동합니다.
+- **한 화면 관제 UI + 선택지·납부 전용 팝업**: 데스크톱에서 바깥 스크롤 없이 관제 연대기와 일일 수지·재앙 위험도가 한 화면에 표시되며, 선택 즉시 좌측 보유 자원이 실시간 동기화됩니다.
+- **종이 기밀문서 주간 보고서**: 1주차(7일차)와 2주차(14일차) 마감 시 수입/지출·납부 선택·대재앙 내역과 자원 등락 막대 그래프를 제공합니다.
+- **데이터 주도 콘텐츠**: 52개 사건(`events.json`, 특수 12 포함), 6종 대재앙(`disasters.json`), 8개 도감(`records.json`), 6종 엔딩(`endings.json`), 12종 업적·칭호(`achievements.json`).
 - **순수 코어 엔진 + 결정론적 시드**: `src/core/*`는 브라우저 전역·`Math.random()` 없이 Mulberry32 시드 PRNG로 동작하며, 같은 시드로 재도전할 수 있습니다.
 - **무에셋(Asset-less) 자급 구조**: 인라인 SVG + 순수 CSS + Web Audio API 5종 효과음.
 
@@ -44,15 +46,15 @@
 ├── public/favicon.svg                 # 육각형 심볼 파비콘
 ├── src/
 │   ├── main.js                        # 부트스트랩, 팝업 제어, 실시간 동기화, 단축키
-│   ├── core/                          # 순수 게임 로직 (constants, prng, state, conditions, engine, events, achievements)
-│   ├── infra/                         # storage.js (LocalStorage v2 마이그레이션/복구), audio.js (Web Audio 신스)
+│   ├── core/                          # 순수 게임 로직 (constants, prng, state, conditions, disasters, engine, events, achievements)
+│   ├── infra/                         # storage.js (LocalStorage v3 마이그레이션/복구), audio.js (Web Audio 신스)
 │   ├── ui/                            # renderer.js, debugPanel.js, styles/main.css
-│   └── data/                          # events.json (40), records.json (8), endings.json (6), achievements.json (10)
+│   └── data/                          # events.json (52), disasters.json (6), records.json (8), endings.json (6), achievements.json (12)
 ├── scripts/
 │   ├── validate-data.mjs              # JSON 데이터 무결성 검증
-│   └── simulate.mjs                   # 300판 밸런스 시뮬레이터 & 6엔딩 도달 검증
+│   └── simulate.mjs                   # 300판 밸런스·재앙·납부·특수사건 시뮬레이터 & 6엔딩 도달 검증
 └── tests/
-    └── engine.test.mjs                # Node 내장 테스트 러너(node --test) 단위 테스트 (T01~T10)
+    └── engine.test.mjs                # Node 내장 테스트 러너(node --test) 단위 테스트 (T01~T13)
 ```
 
 ## 로컬 실행 및 검증 방법

@@ -4,12 +4,15 @@ import test from 'node:test';
 
 import { evaluateNewAchievements } from '../src/core/achievements.js';
 import { ENDING_IDS, PHASES, QUOTA_TABLE } from '../src/core/constants.js';
+import { computeDisasterChance, rollDailyDisaster } from '../src/core/disasters.js';
 import {
   applyChoice,
   getChoiceAvailability,
+  getQuotaOptions,
   proceedFromSettlement,
   runSettlement,
   startGame,
+  submitQuota,
 } from '../src/core/engine.js';
 import { selectNextEvent } from '../src/core/events.js';
 import { createInitialState } from '../src/core/state.js';
@@ -17,11 +20,14 @@ import { createInitialState } from '../src/core/state.js';
 const events = JSON.parse(
   readFileSync(new URL('../src/data/events.json', import.meta.url), 'utf8'),
 );
+const disasters = JSON.parse(
+  readFileSync(new URL('../src/data/disasters.json', import.meta.url), 'utf8'),
+);
 const achievements = JSON.parse(
   readFileSync(new URL('../src/data/achievements.json', import.meta.url), 'utf8'),
 );
 
-test('T01: 1일차 1교대 E019 A 선택 시 즉시 2교대 진입 및 1일차 정산 공식 검증', () => {
+test('T01: 1일차 1교대 E019 A 선택 시 즉시 2교대 진입 및 v2.1 수입·지출 정산 공식 검증', () => {
   let state = createInitialState(12345, { phase: PHASES.MENU });
   state = startGame(state, events);
 
@@ -29,59 +35,62 @@ test('T01: 1일차 1교대 E019 A 선택 시 즉시 2교대 진입 및 1일차 �
   assert.equal(state.shift, 1);
   assert.equal(state.currentEventId, 'E019');
 
-  // 1교대 선택 -> 결과 화면 중단 없이 즉시 2교대(phase='event') 진입
+  // 초기 자원 44/38/60/45/28 -> E019 A (scrutiny -5, trust -2) => 44/38/60/43/23
   state = applyChoice(state, 'A', events);
   assert.equal(state.phase, PHASES.EVENT);
   assert.equal(state.day, 1);
   assert.equal(state.shift, 2);
   assert.deepEqual(state.resources, {
-    food: 60,
-    material: 50,
-    workforce: 70,
-    trust: 48,
-    scrutiny: 15,
+    food: 44,
+    material: 38,
+    workforce: 60,
+    trust: 43,
+    scrutiny: 23,
   });
   assert.ok(state.unlockedRecords.includes('L001'));
 
-  // 직접 정산 검증 (F: 60 + 5 + 3 - 7 = 61, M: 50 + 7 + 2 = 59)
+  // 직접 정산 검증 (W=60, S=23 -> foodProd=4, matProd=6, sup=+2/+2, foodCons=-11, matUpkeep=-4, fatigue=-2)
+  // F: 44 + 4 + 2 - 11 = 39 | M: 38 + 6 + 2 - 4 = 42 | W: 60 - 2 = 58 | T: 43 | S: 23
   const settleTest = { ...state, phase: PHASES.RESULT };
   const afterDay1 = runSettlement(settleTest, events);
-  assert.equal(afterDay1.phase, PHASES.EVENT); // 주중(1일차)이므로 보고서 없이 바로 2일차 오전 진입
+  assert.equal(afterDay1.phase, PHASES.EVENT);
   assert.equal(afterDay1.day, 2);
   assert.equal(afterDay1.shift, 1);
   assert.deepEqual(afterDay1.resources, {
-    food: 61,
-    material: 59,
-    workforce: 70,
-    trust: 48,
-    scrutiny: 15,
+    food: 39,
+    material: 42,
+    workforce: 58,
+    trust: 43,
+    scrutiny: 23,
   });
 });
 
-test('T02: S=59 지원 O / S=60 지원 X / S>=100 TAKEOVER 실패 및 긴급 보고서', () => {
-  // Case 1: S = 59 -> 보호 지원 O (F+3, M+2)
+test('T02: S=59 지원 O / S=60 지원 X / 5일차+ 감시 압박(+3) / S>=100 TAKEOVER', () => {
+  // Case 1: Day 2, S = 59 -> 보호 지원 O (F+2, M+2)
   let s59 = createInitialState(100, { phase: PHASES.RESULT });
   s59.day = 2;
-  s59.resources = { food: 50, material: 50, workforce: 70, trust: 50, scrutiny: 59 };
+  s59.resources = { food: 50, material: 50, workforce: 75, trust: 50, scrutiny: 59 };
   s59 = runSettlement(s59, events);
   assert.equal(s59.lastDailySummary.supportActive, true);
-  // F: 50 + 5(prod) + 3(sup) - 7(cons) = 51, M: 50 + 7(prod) + 2(sup) = 59
-  assert.equal(s59.resources.food, 51);
-  assert.equal(s59.resources.material, 59);
+  // F: 50 + 5 + 2 - 11 = 46, M: 50 + 7 + 2 - 4 = 55, W: 75 - 2 = 73
+  assert.equal(s59.resources.food, 46);
+  assert.equal(s59.resources.material, 55);
+  assert.equal(s59.resources.workforce, 73);
   assert.equal(s59.endingId, null);
 
-  // Case 2: S = 60 -> 보호 지원 X (F+0, M+0)
+  // Case 2: Day 5, S = 60 -> 보호 지원 X + 5일차 감시 압박(+3 -> S=63)
   let s60 = createInitialState(100, { phase: PHASES.RESULT });
-  s60.day = 2;
-  s60.resources = { food: 50, material: 50, workforce: 70, trust: 50, scrutiny: 60 };
+  s60.day = 5;
+  s60.resources = { food: 50, material: 50, workforce: 75, trust: 50, scrutiny: 60 };
   s60 = runSettlement(s60, events);
   assert.equal(s60.lastDailySummary.supportActive, false);
-  // F: 50 + 5 - 7 = 48, M: 50 + 7 = 57
-  assert.equal(s60.resources.food, 48);
-  assert.equal(s60.resources.material, 57);
+  // F: 50 + 5 - 11 = 44, M: 50 + 7 - 4 = 53, S: 60 + 3 = 63
+  assert.equal(s60.resources.food, 44);
+  assert.equal(s60.resources.material, 53);
+  assert.equal(s60.resources.scrutiny, 63);
   assert.equal(s60.endingId, null);
 
-  // Case 3: S >= 100 -> TAKEOVER 실패 및 긴급 감사 보고서(settlement) 진입
+  // Case 3: S >= 100 -> TAKEOVER 실패 및 긴급 보고서 진입
   let s100 = createInitialState(100, { phase: PHASES.RESULT });
   s100.day = 4;
   s100.resources = { food: 50, material: 50, workforce: 70, trust: 50, scrutiny: 100 };
@@ -92,36 +101,38 @@ test('T02: S=59 지원 O / S=60 지원 X / S>=100 TAKEOVER 실패 및 긴급 보
   assert.equal(s100.phase, PHASES.ENDING);
 });
 
-test('T03: 납부 자재 일치 시 성공(paidCount+1), 1 부족 시 실패(M=0, missedQuota+1)', () => {
-  const req3 = QUOTA_TABLE[3]; // 12
-  // W=9(matProd=1), S=60(sup=0) -> 정산 전 M = req3 - 1이면 생산 후 정확히 req3
+test('T03: 납부 기준치 일치 시 standard 성공(paidCount+1), 부족 시 skip 처리(missedQuota+1, S+22)', () => {
+  const req3 = QUOTA_TABLE[3]; // 14
+  // W=40(matProd=4), S=60(sup=0), matUpkeep=-4 -> 자재 순변동 0!
   let passState = createInitialState(200, { phase: PHASES.RESULT });
   passState.day = 3;
-  passState.resources = { food: 50, material: req3 - 1, workforce: 9, trust: 50, scrutiny: 60 };
+  passState.resources = { food: 50, material: req3, workforce: 40, trust: 50, scrutiny: 60 };
   passState = runSettlement(passState, events);
+  assert.equal(passState.lastDailySummary.quota.tier, 'standard');
   assert.equal(passState.lastDailySummary.quota.paid, true);
   assert.equal(passState.resources.material, 0);
   assert.equal(passState.resources.scrutiny, 56);
   assert.equal(passState.paidCount, 1);
   assert.equal(passState.missedQuota, 0);
 
-  // 1 부족 실패 케이스
+  // 1 부족 -> auto에서 skip 처리 (자재 보존, S+22, T-5, missedQuota+1)
   let failState = createInitialState(200, { phase: PHASES.RESULT });
   failState.day = 3;
-  failState.resources = { food: 50, material: req3 - 2, workforce: 9, trust: 50, scrutiny: 60 };
+  failState.resources = { food: 50, material: req3 - 1, workforce: 40, trust: 50, scrutiny: 60 };
   failState = runSettlement(failState, events);
-  assert.equal(failState.lastDailySummary.quota.paid, false);
-  assert.equal(failState.resources.material, 0);
-  assert.equal(failState.resources.scrutiny, 80);
-  assert.equal(failState.resources.trust, 46);
+  assert.equal(failState.lastDailySummary.quota.tier, 'skip');
+  assert.equal(failState.lastDailySummary.quota.missed, true);
+  assert.equal(failState.resources.material, req3 - 1);
+  assert.equal(failState.resources.scrutiny, 82);
+  assert.equal(failState.resources.trust, 45);
   assert.equal(failState.paidCount, 0);
   assert.equal(failState.missedQuota, 1);
 });
 
-test('T04: 식량 0 기아 페널티(W-10, T-8) 적용 후 실패 우선순위(COLLAPSE > UPRISING > TAKEOVER)', () => {
+test('T04: 식량 0 기아 페널티(W-11, T-9) 적용 후 실패 우선순위(COLLAPSE > UPRISING > TAKEOVER)', () => {
   let collapseState = createInitialState(300, { phase: PHASES.RESULT });
   collapseState.day = 5;
-  collapseState.resources = { food: 0, material: 30, workforce: 10, trust: 8, scrutiny: 100 };
+  collapseState.resources = { food: 0, material: 30, workforce: 10, trust: 9, scrutiny: 100 };
   collapseState = runSettlement(collapseState, events);
   assert.equal(collapseState.lastDailySummary.starvation, true);
   assert.equal(collapseState.resources.workforce, 0);
@@ -130,9 +141,9 @@ test('T04: 식량 0 기아 페널티(W-10, T-8) 적용 후 실패 우선순위(C
 
   let uprisingState = createInitialState(300, { phase: PHASES.RESULT });
   uprisingState.day = 5;
-  uprisingState.resources = { food: 0, material: 30, workforce: 25, trust: 8, scrutiny: 100 };
+  uprisingState.resources = { food: 0, material: 30, workforce: 25, trust: 9, scrutiny: 100 };
   uprisingState = runSettlement(uprisingState, events);
-  assert.equal(uprisingState.resources.workforce, 15);
+  assert.equal(uprisingState.resources.workforce, 12); // 25 - 2(fatigue) - 11(starvation)
   assert.equal(uprisingState.resources.trust, 0);
   assert.equal(uprisingState.endingId, ENDING_IDS.UPRISING);
 
@@ -140,8 +151,8 @@ test('T04: 식량 0 기아 페널티(W-10, T-8) 적용 후 실패 우선순위(C
   takeoverState.day = 5;
   takeoverState.resources = { food: 0, material: 30, workforce: 25, trust: 20, scrutiny: 100 };
   takeoverState = runSettlement(takeoverState, events);
-  assert.equal(takeoverState.resources.workforce, 15);
-  assert.equal(takeoverState.resources.trust, 12);
+  assert.equal(takeoverState.resources.workforce, 12);
+  assert.equal(takeoverState.resources.trust, 11);
   assert.equal(takeoverState.endingId, ENDING_IDS.TAKEOVER);
 });
 
@@ -151,7 +162,6 @@ test('T05: 7일차 주간 보고서 진입 및 동일 단계 중복 액션 멱�
   const started2 = startGame(started1, events);
   assert.deepEqual(started2, started1);
 
-  // 7일차 3교대(E022) 선택 -> 주간 기밀 보고서(settlement) 진입
   const day7 = createInitialState(400, { phase: PHASES.EVENT });
   day7.day = 7;
   day7.shift = 3;
@@ -162,7 +172,6 @@ test('T05: 7일차 주간 보고서 진입 및 동일 단계 중복 액션 멱�
   assert.equal(afterWeek1.day, 8);
   assert.equal(afterWeek1.shift, 1);
 
-  // settlement 단계에서 중복 applyChoice / runSettlement 호출 무시
   assert.deepEqual(applyChoice(afterWeek1, 'A', events), afterWeek1);
   assert.deepEqual(runSettlement(afterWeek1, events), afterWeek1);
 
@@ -173,7 +182,6 @@ test('T05: 7일차 주간 보고서 진입 및 동일 단계 중복 액션 멱�
 });
 
 test('T06: 고정 서사 슬롯(1:1, 7:3, 14:3)과 예약 사건 충돌 시 이월 처리 검증', () => {
-  // 1:1 충돌: E002 예약 -> 1:1은 E019 고정, 1:2에서 E002 출현
   let s1 = createInitialState(500, { phase: PHASES.EVENT });
   s1.day = 1;
   s1.shift = 1;
@@ -192,7 +200,6 @@ test('T06: 고정 서사 슬롯(1:1, 7:3, 14:3)과 예약 사건 충돌 시 이�
   assert.equal(pick2.eventId, 'E002');
   assert.deepEqual(pick2.queuedEvents, []);
 
-  // 7:3 충돌: E005가 7일 예약 -> 7:3은 E022 고정, 8:1로 이월
   let s7 = createInitialState(500, { phase: PHASES.EVENT });
   s7.day = 7;
   s7.shift = 3;
@@ -213,7 +220,6 @@ test('T06: 고정 서사 슬롯(1:1, 7:3, 14:3)과 예약 사건 충돌 시 이�
   assert.equal(pick8.eventId, 'E005');
   assert.deepEqual(pick8.queuedEvents, []);
 
-  // 14:3 충돌: E024 고정 및 잔여 큐 폐기
   let s14 = createInitialState(500, { phase: PHASES.EVENT });
   s14.day = 14;
   s14.shift = 3;
@@ -224,7 +230,7 @@ test('T06: 고정 서사 슬롯(1:1, 7:3, 14:3)과 예약 사건 충돌 시 이�
   assert.deepEqual(pick14.queuedEvents, []);
 });
 
-test('T07: E023 조건 충족 시 10~13일 우선 등장 및 E024 C 해금 연계', () => {
+test('T07: E023 조건 충족 시 10~13일 우선 등장 및 14일 E024 C -> 납부 선택 -> INDEPENDENT_HIVE', () => {
   let state = createInitialState(600, { phase: PHASES.EVENT });
   state.day = 10;
   state.shift = 1;
@@ -243,7 +249,7 @@ test('T07: E023 조건 충족 시 10~13일 우선 등장 및 E024 C 해금 연�
   assert.equal(state.resources.material, 22);
   assert.equal(state.resources.trust, 70);
 
-  // 14일차 3교대 E024 C 선택 -> 즉시 정산 및 INDEPENDENT_HIVE 엔딩 판정
+  // 14일차 3교대 E024 C 선택 -> 14일 정기 납부 단계(PHASES.QUOTA) 진입 -> underpay 선택 후 INDEPENDENT_HIVE
   const e024 = events.find((e) => e.id === 'E024');
   const choiceC = e024.choices.find((c) => c.id === 'C');
 
@@ -251,13 +257,16 @@ test('T07: E023 조건 충족 시 10~13일 우선 등장 및 E024 C 해금 연�
   state.shift = 3;
   state.phase = PHASES.EVENT;
   state.currentEventId = 'E024';
-  state.resources = { food: 30, material: 45, workforce: 55, trust: 60, scrutiny: 35 };
+  state.resources = { food: 35, material: 45, workforce: 55, trust: 65, scrutiny: 35 };
 
   const avail = getChoiceAvailability(state, choiceC);
   assert.equal(avail.available, true);
 
   state = applyChoice(state, 'C', events);
   assert.equal(state.finalStance, 'independent');
+  assert.equal(state.phase, PHASES.QUOTA);
+
+  state = submitQuota(state, 'underpay', events);
   assert.equal(state.phase, PHASES.SETTLEMENT);
   assert.equal(state.endingId, ENDING_IDS.INDEPENDENT_HIVE);
 });
@@ -265,7 +274,7 @@ test('T07: E023 조건 충족 시 10~13일 우선 등장 및 E024 C 해금 연�
 test('T08: src/core 순수성 검사 (브라우저 전역·Math.random 미사용)', () => {
   const coreDir = new URL('../src/core/', import.meta.url);
   const files = readdirSync(coreDir).filter((f) => f.endsWith('.js'));
-  assert.ok(files.length >= 6);
+  assert.ok(files.length >= 7);
   const forbidden = [/\bwindow\b/, /\bdocument\b/, /\blocalStorage\b/, /Math\.random\s*\(/];
   for (const file of files) {
     const content = readFileSync(new URL(file, coreDir), 'utf8');
@@ -276,15 +285,17 @@ test('T08: src/core 순수성 검사 (브라우저 전역·Math.random 미사용
   }
 });
 
-test('T09: 보호망 손상(W-3), 할당량 3회 미납 TAKEOVER, 생존 엔딩 분기 및 2~3일 lowRisk 강제', () => {
+test('T09: 보호망 손상(W-4, M-2), 할당량 3회 미납 TAKEOVER, 생존 엔딩 분기 및 2~3일 lowRisk 강제', () => {
   let s = createInitialState(700, { phase: PHASES.RESULT });
   s.day = 9;
   s.missedQuota = 2;
   s.flags.protectionDamaged = true;
-  s.resources = { food: 40, material: 0, workforce: 30, trust: 40, scrutiny: 20 };
+  s.resources = { food: 40, material: 5, workforce: 30, trust: 40, scrutiny: 20 };
   s = runSettlement(s, events);
-  assert.equal(s.lastSettlementLog.protectionPenalty.workforceDelta, -3);
-  assert.equal(s.resources.workforce, 27);
+  assert.equal(s.lastSettlementLog.protectionPenalty.workforceDelta, -4);
+  assert.equal(s.lastSettlementLog.protectionPenalty.materialDelta, -2);
+  // W: 30 - 2(fatigue) - 4(protectionDamaged) = 24
+  assert.equal(s.resources.workforce, 24);
   assert.equal(s.missedQuota, 3);
   assert.equal(s.endingId, ENDING_IDS.TAKEOVER);
 
@@ -316,9 +327,8 @@ test('T09: 보호망 손상(W-3), 할당량 3회 미납 TAKEOVER, 생존 엔딩 
   assert.equal(pickedEvent.lowRisk, true);
 });
 
-test('T10: 3교대 관제 연대기 기록 및 업적 해금 평가 검증', () => {
+test('T10: 3교대 관제 연대기 기록 및 업적 해금 평가 검증 (신규 업적 포함)', () => {
   let s = startGame(createInitialState(888, { phase: PHASES.MENU }), events);
-  // 1일차 3교대 완료 -> choice 3건 + settlement 1건 = 4건 기록
   for (let i = 0; i < 3; i += 1) {
     const ev = events.find((e) => e.id === s.currentEventId);
     const ch = ev.choices.find((c) => getChoiceAvailability(s, c).available);
@@ -334,6 +344,8 @@ test('T10: 3교대 관제 연대기 기록 및 업적 해금 평가 검증', () 
   mockEnd.endingId = ENDING_IDS.INDEPENDENT_HIVE;
   mockEnd.paidCount = 5;
   mockEnd.missedQuota = 0;
+  mockEnd.overpaidCount = 2;
+  mockEnd.disasterCount = 1;
   mockEnd.everDamaged = false;
   mockEnd.hadCrisis = true;
   mockEnd.resources = { food: 40, material: 30, workforce: 60, trust: 92, scrutiny: 40 };
@@ -349,4 +361,139 @@ test('T10: 3교대 관제 연대기 기록 및 업적 해금 평가 검증', () 
   assert.ok(earned.includes('ACH_INDEPENDENT'));
   assert.ok(earned.includes('ACH_ZERO_DAMAGE_CLEAR'));
   assert.ok(earned.includes('ACH_IRON_NERVE'));
+  assert.ok(earned.includes('ACH_OVERPAY_PATRON'));
+  assert.ok(earned.includes('ACH_DISASTER_SURVIVOR'));
+});
+
+test('T11: 매 납부일 자재 제출 4단계 선택(많이 냄/평균치/적게 냄/내지 않음) 및 멱등성 검증', () => {
+  const base = createInitialState(1100, { phase: PHASES.EVENT });
+  base.day = 3;
+  base.shift = 3;
+  base.currentEventId = 'E001';
+  base.resources = { food: 50, material: 40, workforce: 60, trust: 50, scrutiny: 30 };
+
+  // 3일차 야간 선택 -> PHASES.QUOTA 진입
+  const quotaState = applyChoice(base, 'C', events);
+  assert.equal(quotaState.phase, PHASES.QUOTA);
+  assert.equal(quotaState.pendingQuota.required, QUOTA_TABLE[3]); // 14
+
+  const opts = getQuotaOptions(quotaState);
+  assert.deepEqual(
+    opts.map((o) => [o.id, o.amount, o.available]),
+    [
+      ['overpay', 21, true],
+      ['standard', 14, true],
+      ['underpay', 7, true],
+      ['skip', 0, true],
+    ],
+  );
+
+  // 1) 많이 냄 (overpay): 자재 -21, 감시도 -12, paidCount +1, overpaidFavor=true
+  const afterOver = submitQuota(quotaState, 'overpay', events);
+  assert.equal(afterOver.phase, PHASES.EVENT);
+  assert.equal(afterOver.day, 4);
+  assert.equal(afterOver.resources.material, quotaState.resources.material - 21);
+  assert.equal(afterOver.resources.scrutiny, quotaState.resources.scrutiny - 12);
+  assert.equal(afterOver.paidCount, 1);
+  assert.equal(afterOver.overpaidCount, 1);
+  assert.equal(afterOver.flags.overpaidFavor, true);
+  // 멱등성: 이미 완료된 상태에 submitQuota 재호출 무시
+  assert.deepEqual(submitQuota(afterOver, 'overpay', events), afterOver);
+
+  // 2) 적게 냄 (underpay): 자재 -7, 감시도 +9, paidCount 변화 X, missedQuota 변화 X, underpaidSuspicion=true
+  const afterUnder = submitQuota(quotaState, 'underpay', events);
+  assert.equal(afterUnder.resources.material, quotaState.resources.material - 7);
+  assert.equal(afterUnder.resources.scrutiny, quotaState.resources.scrutiny + 9);
+  assert.equal(afterUnder.paidCount, 0);
+  assert.equal(afterUnder.missedQuota, 0);
+  assert.equal(afterUnder.underpaidCount, 1);
+  assert.equal(afterUnder.flags.underpaidSuspicion, true);
+
+  // 3) 내지 않음 (skip): 자재 0 소모, 감시도 +22, 신뢰 -5, missedQuota +1
+  const afterSkip = submitQuota(quotaState, 'skip', events);
+  assert.equal(afterSkip.resources.material, quotaState.resources.material);
+  assert.equal(afterSkip.resources.scrutiny, quotaState.resources.scrutiny + 22);
+  assert.equal(afterSkip.resources.trust, quotaState.resources.trust - 5);
+  assert.equal(afterSkip.missedQuota, 1);
+});
+
+test('T12: 확률적 대재앙 시스템 — 결정론성, 위험도 상승, 쿨다운, 피해 적용 검증', () => {
+  const s = createInitialState(777, { phase: PHASES.EVENT });
+  s.day = 3;
+  assert.equal(computeDisasterChance(s), 0); // 1~3일차 대재앙 없음
+
+  s.day = 4;
+  const baseChance = computeDisasterChance(s);
+  assert.ok(baseChance > 0);
+  s.flags.protectionDamaged = true;
+  assert.ok(computeDisasterChance(s) > baseChance);
+
+  // 결정론적 시드 재현성: 같은 상태 -> 같은 재앙 추첨 결과
+  let hitSeed = null;
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const probe = createInitialState(seed, { phase: PHASES.RESULT });
+    probe.day = 8;
+    probe.flags.protectionDamaged = true;
+    const r1 = rollDailyDisaster(probe, disasters);
+    const r2 = rollDailyDisaster(probe, disasters);
+    assert.deepEqual(r1, r2);
+    if (r1.disaster) {
+      hitSeed = seed;
+      break;
+    }
+  }
+  assert.ok(hitSeed !== null, '200시드 내 최소 1회 대재앙 발생 확인');
+
+  // 실제 정산 중 대재앙 적용 및 쿨다운 확인
+  const run = createInitialState(hitSeed, { phase: PHASES.RESULT });
+  run.day = 8;
+  run.flags.protectionDamaged = true;
+  run.resources = { food: 60, material: 60, workforce: 70, trust: 60, scrutiny: 40 };
+  const after = runSettlement(run, events, { disasters });
+  assert.equal(after.disasterCount, 1);
+  assert.equal(after.lastDisasterDay, 8);
+  assert.equal(after.flags.disasterSurvived, true);
+  assert.ok(after.history.some((h) => h.type === 'disaster'));
+  // 9일차(쿨다운 3일 미경과)에는 대재앙 확률 0
+  assert.equal(computeDisasterChance(after), 0);
+});
+
+test('T13: 경로·보유 자원·감시도 기반 특수 사건(E041~E052) 우선 출현 및 하루 1건 제한 검증', () => {
+  // 1) 감시도 75+ -> E051 우선 출현
+  const highScrutiny = createInitialState(901, { phase: PHASES.EVENT });
+  highScrutiny.day = 6;
+  highScrutiny.shift = 1;
+  highScrutiny.todayEventIds = [];
+  highScrutiny.resources = { food: 40, material: 30, workforce: 55, trust: 50, scrutiny: 78 };
+  const pick1 = selectNextEvent(highScrutiny, events);
+  assert.equal(pick1.eventId, 'E051');
+  assert.equal(pick1.todayHadSpecial, true);
+
+  // 같은 날 2교대에는 todayHadSpecial=true이므로 특수 사건 연속 출현 방지
+  highScrutiny.shift = 2;
+  highScrutiny.seenEvents = pick1.seenEvents;
+  highScrutiny.todayEventIds = pick1.todayEventIds;
+  highScrutiny.todayHadSpecial = pick1.todayHadSpecial;
+  const pick2 = selectNextEvent(highScrutiny, events);
+  const ev2 = events.find((e) => e.id === pick2.eventId);
+  assert.notEqual(ev2.special, true);
+
+  // 2) 초과 납부 경로(overpaidFavor) -> E042 출현
+  const overPath = createInitialState(902, { phase: PHASES.EVENT });
+  overPath.day = 5;
+  overPath.shift = 1;
+  overPath.todayEventIds = [];
+  overPath.flags.overpaidFavor = true;
+  overPath.resources = { food: 40, material: 30, workforce: 55, trust: 50, scrutiny: 25 };
+  const pickOver = selectNextEvent(overPath, events);
+  assert.equal(pickOver.eventId, 'E042');
+
+  // 3) 보유 식량 부족(food <= 20) -> E048 출현
+  const lowFood = createInitialState(903, { phase: PHASES.EVENT });
+  lowFood.day = 5;
+  lowFood.shift = 1;
+  lowFood.todayEventIds = [];
+  lowFood.resources = { food: 15, material: 30, workforce: 55, trust: 50, scrutiny: 30 };
+  const pickFood = selectNextEvent(lowFood, events);
+  assert.equal(pickFood.eventId, 'E048');
 });

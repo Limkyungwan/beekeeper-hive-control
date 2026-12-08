@@ -3,6 +3,7 @@ import {
   FLAG_LABELS,
   MAX_DAYS,
   PHASES,
+  QUOTA_EFFECTS,
   QUOTA_TABLE,
   RESOURCE_KEYS,
   RESOURCE_META,
@@ -10,7 +11,12 @@ import {
   SHIFTS_PER_DAY,
   WEEKLY_REPORT_DAYS,
 } from '../core/constants.js';
-import { getChoiceAvailability, getNextQuotaInfo } from '../core/engine.js';
+import {
+  estimateDailyBalance,
+  getChoiceAvailability,
+  getNextQuotaInfo,
+  getQuotaOptions,
+} from '../core/engine.js';
 import { DEFAULT_MANAGER_TITLE } from '../infra/storage.js';
 
 const CATEGORY_LABELS = {
@@ -26,6 +32,7 @@ const PHASE_LABELS = {
   [PHASES.MENU]: '대기 중',
   [PHASES.EVENT]: '보고 대기',
   [PHASES.RESULT]: '처리 완료',
+  [PHASES.QUOTA]: '자재 납부',
   [PHASES.SETTLEMENT]: '주간 보고서',
   [PHASES.ENDING]: '최종 결과',
 };
@@ -138,23 +145,23 @@ function createResourceIcon(key) {
 const RESOURCE_TOOLTIPS = Object.freeze({
   food: Object.freeze({
     title: '식량',
-    desc: '매일 7씩 자동으로 줄어듭니다. 0이 되면 굶주림 피해(인력 -10, 신뢰 -8)가 생깁니다.',
+    desc: '매일 11씩 줄어듭니다. 0이 되면 굶주림 피해(인력 -11, 신뢰 -9)가 생깁니다.',
   }),
   material: Object.freeze({
     title: '자재',
-    desc: '정기 납부일(3·6·9·12·14일)에 내거나 시설을 고칠 때 씁니다. 3번 못 내면 중앙에 넘겨집니다.',
+    desc: '매일 시설 유지비 4씩 소모되며, 납부일(3·6·9·12·14일)에 4단계 제출량을 직접 선택합니다.',
   }),
   workforce: Object.freeze({
     title: '인력',
-    desc: '매일 식량(인력÷14)과 자재(인력÷9)를 만듭니다. 0이 되면 하이브가 무너집니다.',
+    desc: '매일 식량(인력÷15)과 자재(인력÷10)를 생산하고 교대 피로로 -2 소모됩니다. 0이면 붕괴합니다.',
   }),
   trust: Object.freeze({
     title: '주민 신뢰',
-    desc: '주민들이 관리자를 믿는 정도입니다. 0이 되면 주민 반발로 실패하며, 자립 엔딩에 꼭 필요합니다.',
+    desc: '76 이상이면 자발 협력(인력 +2, 식량 +2) 보너스가 켜집니다. 0이 되면 내부 봉기로 실패합니다.',
   }),
   scrutiny: Object.freeze({
     title: '감시도 · 위험 수치',
-    desc: '낮을수록 안전합니다! 60 이상이면 중앙 지원이 끊기고, 100이 되면 즉시 관리권을 뺏깁니다.',
+    desc: '20 이하면 모범 배당(자재 +3)! 5일차부터 매일 +3씩 압박하며, 60 이상은 지원 중단, 100은 즉시 접수입니다.',
   }),
 });
 
@@ -552,6 +559,8 @@ export function createRenderer({
 
     const supportActive = state.resources.scrutiny < 60;
     const shieldDamaged = Boolean(state.flags.protectionDamaged);
+    const balance = estimateDailyBalance(state);
+    const disasterPct = Math.round(balance.disasterChance * 100);
 
     const badges = [];
     if (memoryMode) {
@@ -560,14 +569,20 @@ export function createRenderer({
     if (!supportActive) {
       badges.push(el('span', { className: 'badge badge-amber', text: '중앙 지원 중단' }));
     }
+    if (balance.highTrustActive) {
+      badges.push(el('span', { className: 'badge badge-good', text: '자발 협력 (+2인력/+2식량)' }));
+    }
+    if (balance.lowScrutinyActive) {
+      badges.push(el('span', { className: 'badge badge-good', text: '모범 배당 (+3자재)' }));
+    }
     if (shieldDamaged) {
-      badges.push(el('span', { className: 'badge badge-danger', text: '보호망 손상 (인력 -3)' }));
+      badges.push(el('span', { className: 'badge badge-danger', text: '보호망 손상 (인력 -4/자재 -2)' }));
     }
     if (state.missedQuota > 0) {
       badges.push(
         el('span', {
           className: 'badge badge-danger',
-          text: `납부 실패 ${state.missedQuota}/3`,
+          text: `납부 거부 ${state.missedQuota}/${QUOTA_EFFECTS.maxMissedBeforeTakeover}`,
         }),
       );
     }
@@ -575,12 +590,36 @@ export function createRenderer({
     const activeFlags = FLAG_KEYS.filter((k) => Boolean(state.flags?.[k]));
     const traitNodes = activeFlags.map((flagKey) => {
       const cls =
-        flagKey === 'protectionDamaged'
+        flagKey === 'protectionDamaged' ||
+        flagKey === 'underpaidSuspicion' ||
+        flagKey === 'disasterSurvived'
           ? 'trait-pill is-danger'
-          : flagKey === 'independenceReady' || flagKey === 'unionSupport' || flagKey === 'archiveFound'
+          : flagKey === 'independenceReady' ||
+              flagKey === 'unionSupport' ||
+              flagKey === 'archiveFound' ||
+              flagKey === 'overpaidFavor'
             ? 'trait-pill is-good'
             : 'trait-pill';
       return el('span', { className: cls, text: FLAG_LABELS[flagKey] || flagKey });
+    });
+
+    const netPills = [
+      { key: 'food', label: '식', val: balance.net.food },
+      { key: 'material', label: '자', val: balance.net.material },
+      { key: 'workforce', label: '인', val: balance.net.workforce },
+      { key: 'scrutiny', label: '감', val: balance.net.scrutiny },
+    ].map((item) => {
+      const favorable = item.val === 0 ? null : isFavorableDelta(item.key, item.val);
+      const cls =
+        item.val === 0
+          ? 'balance-pill is-flat'
+          : favorable
+            ? 'balance-pill is-gain'
+            : 'balance-pill is-loss';
+      return el('span', {
+        className: cls,
+        text: `${item.label}${item.val > 0 ? `+${item.val}` : item.val}`,
+      });
     });
 
     const telemetrySection = el('div', { className: 'sidebar-telemetry' }, [
@@ -589,16 +628,20 @@ export function createRenderer({
           el('div', { className: 'tele-k', text: '정기 납부' }),
           el('div', {
             className: `tele-v ${state.missedQuota > 0 ? 'is-danger' : 'is-good'}`,
-            text: `성공 ${state.paidCount} / 실패 ${state.missedQuota}`,
+            text: `인정 ${state.paidCount} / 거부 ${state.missedQuota}`,
           }),
         ]),
         el('div', { className: 'tele-box' }, [
-          el('div', { className: 'tele-k', text: '중앙 지원' }),
+          el('div', { className: 'tele-k', text: '재앙 위험' }),
           el('div', {
-            className: `tele-v ${supportActive ? 'is-good' : 'is-warn'}`,
-            text: supportActive ? '지원 중 (+3/+2)' : '지원 중단',
+            className: `tele-v ${disasterPct >= 30 ? 'is-danger' : disasterPct > 0 ? 'is-warn' : 'is-good'}`,
+            text: disasterPct > 0 ? `발생 ${disasterPct}%` : '안정 (0%)',
           }),
         ]),
+      ]),
+      el('div', { className: 'sidebar-balance-box', title: '매일 3교대 마감 시 자동 계산되는 수입·지출 합계' }, [
+        el('span', { className: 'sidebar-sublabel', text: '일일 수지' }),
+        el('div', { className: 'balance-pills' }, netPills),
       ]),
       badges.length > 0 ? el('div', { className: 'status-badges' }, badges) : null,
       el('div', { className: 'sidebar-traits' }, [
@@ -663,16 +706,72 @@ export function createRenderer({
       const isLatest = highlightLatest && newestFirst && idx === 0;
       const dayTag = `${item.day}일차`;
 
+      if (item.type === 'disaster') {
+        const deltaBadges = item.deltas ? buildDeltaBadges(item.deltas) : [];
+        if (item.setFlags?.protectionDamaged) {
+          deltaBadges.push(el('span', { className: 'choice-delta is-loss', text: '보호망 손상' }));
+        }
+        return el(
+          'div',
+          { className: `chronicle-entry is-disaster${isLatest ? ' is-latest' : ''}` },
+          [
+            el('div', { className: 'chronicle-entry-top' }, [
+              el('span', { className: 'chronicle-day is-disaster-title', text: `${dayTag} 대재앙 · ${item.title}` }),
+              el('span', { className: 'disaster-tag', text: `${item.code || 'DIS'} · ${item.severity || '긴급'}` }),
+            ]),
+            item.summary ? el('p', { className: 'chronicle-result is-disaster-body', text: item.summary }) : null,
+            deltaBadges.length > 0 ? el('div', { className: 'chronicle-deltas' }, deltaBadges) : null,
+          ],
+        );
+      }
+
+      if (item.type === 'quota') {
+        const deltaBadges = item.deltas ? buildDeltaBadges(item.deltas) : [];
+        const isWarnQuota = item.tier === 'skip' || item.tier === 'underpay';
+        return el(
+          'div',
+          {
+            className: `chronicle-entry is-quota${isWarnQuota ? ' is-alert' : ''}${isLatest ? ' is-latest' : ''}`,
+          },
+          [
+            el('div', { className: 'chronicle-entry-top' }, [
+              el('span', {
+                className: 'chronicle-day',
+                text: `${dayTag} 정기 납부 · ${item.tierLabel || item.tier}`,
+              }),
+              el('span', {
+                className: 'chronicle-sub',
+                text: `제출 자재 ${item.amountPaid} / 기준 ${item.required}`,
+              }),
+            ]),
+            deltaBadges.length > 0 ? el('div', { className: 'chronicle-deltas' }, deltaBadges) : null,
+          ],
+        );
+      }
+
       if (item.type === 'settlement') {
         const notes = [];
-        if (item.quotaPaid === true) notes.push(`정기 납부 완료 (자재 ${item.quotaRequired})`);
-        else if (item.quotaPaid === false) notes.push(`정기 납부 실패 (필요 자재 ${item.quotaRequired})`);
-        if (item.starvation) notes.push('식량 바닥 피해 (인력 - 10, 신뢰 - 8)');
-        if (item.protectionDamaged) notes.push('보호망 손상 피해 (인력 - 3)');
+        if (item.quotaTierLabel) {
+          notes.push(`정기 납부: ${item.quotaTierLabel} (자재 ${item.quotaAmountPaid ?? 0}/${item.quotaRequired})`);
+        } else if (item.quotaPaid === true) {
+          notes.push(`정기 납부 완료 (자재 ${item.quotaRequired})`);
+        } else if (item.quotaPaid === false) {
+          notes.push(`정기 납부 실패 (필요 자재 ${item.quotaRequired})`);
+        }
+        if (item.disasterTitle) notes.push(`대재앙: ${item.disasterTitle}`);
+        if (item.starvation) notes.push('식량 바닥 피해 (인력 - 11, 신뢰 - 9)');
+        if (item.upkeepShortage) notes.push('시설 유지 자재 부족 (인력 - 4, 신뢰 - 3)');
+        if (item.protectionDamaged) notes.push('보호망 손상 피해 (인력 - 4, 자재 - 2)');
         if (!item.supportActive) notes.push('중앙 지원 중단');
-        if (notes.length === 0) notes.push('별일 없이 하루를 마감했습니다.');
+        if (notes.length === 0) notes.push('일일 수입·지출 정산을 마쳤습니다.');
 
-        const isAlert = item.quotaPaid === false || item.starvation || item.protectionDamaged;
+        const isAlert =
+          item.quotaTier === 'skip' ||
+          item.quotaPaid === false ||
+          item.starvation ||
+          item.upkeepShortage ||
+          item.protectionDamaged ||
+          Boolean(item.disasterTitle);
         const r = item.afterResources;
         const snapStr = r
           ? `마감 자원 · 식량 ${r.food} · 자재 ${r.material} · 인력 ${r.workforce} · 신뢰 ${r.trust} · 감시도 ${r.scrutiny}`
@@ -697,9 +796,12 @@ export function createRenderer({
       const shiftStr = item.shift && SHIFT_LABELS[item.shift] ? ` ${SHIFT_LABELS[item.shift]}` : '';
       const resultBody = showResult && item.resultText ? item.resultText : null;
 
-      return el('div', { className: `chronicle-entry${isLatest ? ' is-latest' : ''}` }, [
+      return el('div', { className: `chronicle-entry${item.special ? ' is-special' : ''}${isLatest ? ' is-latest' : ''}` }, [
         el('div', { className: 'chronicle-entry-top' }, [
-          el('span', { className: 'chronicle-day', text: `${dayTag}${shiftStr} · ${item.eventTitle}` }),
+          el('div', { className: 'chronicle-title-wrap' }, [
+            item.special ? el('span', { className: 'special-pill is-mini', text: '특수' }) : null,
+            el('span', { className: 'chronicle-day', text: `${dayTag}${shiftStr} · ${item.eventTitle}` }),
+          ]),
           item.sender ? el('span', { className: 'chronicle-sub', text: item.sender }) : null,
         ]),
         el('div', { className: 'chronicle-choice-line' }, [
@@ -914,31 +1016,268 @@ export function createRenderer({
       ),
     ]);
 
-    const actionDock = el('section', { className: 'event-action-dock', 'aria-label': '도착한 보고 확인' }, [
-      el('div', { className: 'event-dock-info' }, [
-        el('div', { className: 'event-dock-meta' }, [
-          el('span', { className: 'led-dot is-amber' }),
-          el('span', {
-            className: 'event-dock-slot',
-            text: `${weekNum}주차 · ${state.day}일차 ${shiftLabel} (${shiftNum}/${SHIFTS_PER_DAY})`,
-          }),
-          el('span', { className: 'cat-pill', text: CATEGORY_LABELS[ev.category] || ev.category }),
-          el('span', { className: 'event-dock-sender', text: `보낸 곳: ${ev.sender}` }),
+    const actionDock = el(
+      'section',
+      {
+        className: `event-action-dock${ev.special ? ' is-special' : ''}`,
+        'aria-label': '도착한 보고 확인',
+      },
+      [
+        el('div', { className: 'event-dock-info' }, [
+          el('div', { className: 'event-dock-meta' }, [
+            el('span', { className: ev.special ? 'led-dot is-red' : 'led-dot is-amber' }),
+            el('span', {
+              className: 'event-dock-slot',
+              text: `${weekNum}주차 · ${state.day}일차 ${shiftLabel} (${shiftNum}/${SHIFTS_PER_DAY})`,
+            }),
+            ev.special ? el('span', { className: 'special-pill', text: '특수 사건' }) : null,
+            ev.special && ev.triggerHint
+              ? el('span', { className: 'trigger-hint-pill', text: ev.triggerHint })
+              : null,
+            el('span', { className: 'cat-pill', text: CATEGORY_LABELS[ev.category] || ev.category }),
+            el('span', { className: 'event-dock-sender', text: `보낸 곳: ${ev.sender}` }),
+          ]),
+          el('div', { className: 'event-dock-title', text: ev.title }),
         ]),
-        el('div', { className: 'event-dock-title', text: ev.title }),
-      ]),
-      el('div', { className: 'event-dock-cta' }, [
-        el('button', {
-          type: 'button',
-          className: 'btn btn-primary event-open-btn',
-          text: '보고 확인 · 선택하기',
-          onClick: () => actions.openEventPopup(),
-        }),
-        el('span', { className: 'event-dock-hint', text: '단축키 [Enter]' }),
-      ]),
-    ]);
+        el('div', { className: 'event-dock-cta' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn btn-primary event-open-btn',
+            text: ev.special ? '특수 보고 확인하기' : '보고 확인 · 선택하기',
+            onClick: () => actions.openEventPopup(),
+          }),
+          el('span', { className: 'event-dock-hint', text: '단축키 [Enter]' }),
+        ]),
+      ],
+    );
 
     return el('main', { className: 'main-stage is-event-mode' }, [mainLogBoard, actionDock]);
+  }
+
+  /**
+   * 정기 납부일(3·6·9·12·14일차) 메인 화면:
+   * 연대기 보드 + 하단 납부 수량 선택 바
+   */
+  function renderQuotaView(state) {
+    const pq = state.pendingQuota;
+    if (!pq) return renderEventView(state);
+    const weekNum = pq.day <= 7 ? 1 : 2;
+
+    const mainLogBoard = el('section', { className: 'main-log-board', 'aria-label': '관제 연대기 기록' }, [
+      el('div', { className: 'chronicle-head' }, [
+        el('span', { text: `관제 연대기 · 선택 및 결과 기록 (${state.history.length}건)` }),
+        el('button', {
+          type: 'button',
+          className: 'sidebar-seed-copy',
+          text: '전체 보기',
+          onClick: () => actions.openModal('chronicle'),
+        }),
+      ]),
+      el(
+        'div',
+        { className: 'main-log-list', 'aria-live': 'polite' },
+        buildChronicleEntries(state.history, {
+          newestFirst: true,
+          showResult: true,
+          highlightLatest: true,
+        }),
+      ),
+    ]);
+
+    const quotaDock = el(
+      'section',
+      { className: 'event-action-dock is-quota', 'aria-label': '정기 자재 납부 선택' },
+      [
+        el('div', { className: 'event-dock-info' }, [
+          el('div', { className: 'event-dock-meta' }, [
+            el('span', { className: 'led-dot is-amber' }),
+            el('span', {
+              className: 'event-dock-slot',
+              text: `${weekNum}주차 · ${pq.day}일차 정기 납부 수송선 도킹`,
+            }),
+            el('span', { className: 'cat-pill', text: `보유 자재 ${state.resources.material}` }),
+          ]),
+          el('div', {
+            className: 'event-dock-title',
+            text: `정기 자재 납부 수량 결정 (기준 요구량: 자재 ${pq.required})`,
+          }),
+        ]),
+        el('div', { className: 'event-dock-cta' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn btn-primary event-open-btn',
+            text: '납부 수량 선택하기',
+            onClick: () => actions.openQuotaPopup(),
+          }),
+          el('span', { className: 'event-dock-hint', text: '단축키 [Enter]' }),
+        ]),
+      ],
+    );
+
+    return el('main', { className: 'main-stage is-event-mode' }, [mainLogBoard, quotaDock]);
+  }
+
+  /**
+   * 정기 납부 수량 4단계 선택 팝업 (많이 냄 / 평균치 / 적게 냄 / 내지 않음)
+   */
+  function renderQuotaPopup(state) {
+    const pq = state.pendingQuota;
+    if (!pq) return;
+
+    const weekNum = pq.day <= 7 ? 1 : 2;
+    const options = getQuotaOptions(state);
+    const pre = pq.preQuotaSummary;
+
+    const preSummaryParts = [];
+    if (pre) {
+      preSummaryParts.push(`오늘 생산: 식량 +${pre.foodProd}, 자재 +${pre.matProd}`);
+      if (pre.supportActive) {
+        preSummaryParts.push(`중앙 지원: 식량 +${pre.foodSup}, 자재 +${pre.matSup}`);
+      } else {
+        preSummaryParts.push('중앙 지원 중단');
+      }
+      preSummaryParts.push(`유지·소비 반영 완료 (현재 보유 자재 ${state.resources.material})`);
+    }
+
+    const optionButtons = options.map((opt, idx) => {
+      const chips = [];
+      if (opt.amount > 0) {
+        chips.push(el('span', { className: 'choice-delta is-loss', text: `자재 - ${opt.amount}` }));
+      } else {
+        chips.push(el('span', { className: 'choice-delta is-gain', text: '자재 보존 (0 소모)' }));
+      }
+
+      if (opt.scrutinyDelta < 0) {
+        chips.push(
+          el('span', {
+            className: 'choice-delta is-gain',
+            text: `감시도 - ${Math.abs(opt.scrutinyDelta)}`,
+          }),
+        );
+      } else if (opt.scrutinyDelta > 0) {
+        chips.push(
+          el('span', {
+            className: 'choice-delta is-scrutiny-danger',
+            text: `⚠ 감시도 + ${opt.scrutinyDelta}`,
+          }),
+        );
+      }
+
+      if (opt.trustDelta < 0) {
+        chips.push(
+          el('span', {
+            className: 'choice-delta is-loss',
+            text: `주민 신뢰 - ${Math.abs(opt.trustDelta)}`,
+          }),
+        );
+      }
+
+      if (opt.countsAsPaid) {
+        chips.push(el('span', { className: 'choice-delta is-gain', text: '정규 납부 인정' }));
+      } else if (opt.countsAsMissed) {
+        chips.push(
+          el('span', {
+            className: 'choice-delta is-loss',
+            text: `미납 경고 +1 (${state.missedQuota + 1}/${QUOTA_EFFECTS.maxMissedBeforeTakeover})`,
+          }),
+        );
+      } else {
+        chips.push(el('span', { className: 'choice-delta is-neutral-tag', text: '미납 경고 회피 · 실적 미인정' }));
+      }
+
+      if (!opt.available && opt.reason) {
+        chips.push(el('span', { className: 'lock-reason', text: `선택 불가: ${opt.reason}` }));
+      }
+
+      return el(
+        'button',
+        {
+          type: 'button',
+          className: `choice-btn quota-tier-btn is-tier-${opt.id}`,
+          disabled: !opt.available,
+          'data-quota-tier': opt.id,
+          onMouseEnter: () => {
+            if (opt.available) actions.onHover();
+          },
+          onClick: () => {
+            if (!opt.available) return;
+            withInputLock(() => actions.selectQuotaTier(opt.id));
+          },
+        },
+        [
+          el('div', { className: 'choice-top' }, [
+            el('span', { className: 'key-cap', text: String(idx + 1) }),
+            el('span', { className: 'choice-label', text: `${opt.label} — ${opt.sublabel}` }),
+          ]),
+          el('div', { className: 'quota-tier-desc', text: opt.description }),
+          el('div', { className: 'choice-delta-group' }, chips),
+        ],
+      );
+    });
+
+    const backdrop = el(
+      'div',
+      {
+        className: 'modal-backdrop is-event-popup',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': `${pq.day}일차 정기 자재 납부 수량 선택`,
+        onClick: (e) => {
+          if (e.target === backdrop) actions.closeQuotaPopup();
+        },
+      },
+      [
+        el('div', { className: 'modal-box event-popup-box quota-popup-box' }, [
+          el('div', { className: 'modal-header event-popup-header' }, [
+            el('div', { className: 'event-popup-slot-wrap' }, [
+              el('span', { className: 'led-dot is-amber' }),
+              el('h3', {
+                className: 'modal-title',
+                text: `${weekNum}주차 · ${pq.day}일차 정기 자재 납부`,
+              }),
+            ]),
+            el('button', {
+              type: 'button',
+              className: 'icon-btn',
+              text: '기록 보기 (Esc)',
+              onClick: () => actions.closeQuotaPopup(),
+            }),
+          ]),
+          el('div', { className: 'modal-body event-popup-body' }, [
+            el('div', { className: 'quota-summary-bar' }, [
+              el('div', { className: 'quota-summary-metrics' }, [
+                el('span', { text: `기준 요구량: 자재 ${pq.required}` }),
+                el('span', { text: `현재 보유 자재: ${state.resources.material}` }),
+                el('span', { text: `현재 감시도: ${state.resources.scrutiny}/100` }),
+                el('span', { text: `누적 납부 거부: ${state.missedQuota}/${QUOTA_EFFECTS.maxMissedBeforeTakeover}` }),
+              ]),
+              preSummaryParts.length > 0
+                ? el('div', { className: 'quota-summary-sub', text: preSummaryParts.join(' · ') })
+                : null,
+            ]),
+            el('p', {
+              className: 'event-body',
+              text: '중앙 수송선이 도킹했습니다. 이번 정기 납부에서 제출할 자재 수량을 결정하십시오. 자재를 더 내면 감시도를 크게 낮출 수 있고, 아끼면 감시도가 상승합니다.',
+            }),
+            el('div', { className: 'choice-list' }, optionButtons),
+          ]),
+          el('div', { className: 'modal-footer event-popup-footer' }, [
+            el('span', {
+              className: 'event-popup-hint',
+              text: '단축키: [1] 많이 냄 · [2] 평균치 · [3] 적게 냄 · [4] 내지 않음 · [Esc] 닫기',
+            }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-sm',
+              text: '잠시 닫기',
+              onClick: () => actions.closeQuotaPopup(),
+            }),
+          ]),
+        ]),
+      ],
+    );
+
+    modalRoot.appendChild(backdrop);
   }
 
   /**
@@ -1010,14 +1349,15 @@ export function createRenderer({
         },
       },
       [
-        el('div', { className: 'modal-box event-popup-box' }, [
+        el('div', { className: `modal-box event-popup-box${ev.special ? ' is-special' : ''}` }, [
           el('div', { className: 'modal-header event-popup-header' }, [
             el('div', { className: 'event-popup-slot-wrap' }, [
-              el('span', { className: 'led-dot is-amber' }),
+              el('span', { className: ev.special ? 'led-dot is-red' : 'led-dot is-amber' }),
               el('h3', {
                 className: 'modal-title',
                 text: `${weekNum}주차 · ${state.day}일차 ${shiftLabel} (${shiftNum}/${SHIFTS_PER_DAY})`,
               }),
+              ev.special ? el('span', { className: 'special-pill', text: '특수 사건' }) : null,
             ]),
             el('button', {
               type: 'button',
@@ -1030,6 +1370,9 @@ export function createRenderer({
             el('div', { className: 'event-meta' }, [
               el('span', { className: 'sender-tag', text: `보낸 곳: ${ev.sender}` }),
               el('div', { className: 'event-code-group' }, [
+                ev.special && ev.triggerHint
+                  ? el('span', { className: 'trigger-hint-pill', text: `발생 조건: ${ev.triggerHint}` })
+                  : null,
                 el('span', { className: 'cat-pill', text: CATEGORY_LABELS[ev.category] || ev.category }),
               ]),
             ]),
@@ -1278,10 +1621,16 @@ export function createRenderer({
         : log.quota
           ? [log.quota]
           : [];
-    const failedQuotaCount = weekQuotas.filter((q) => !q.paid).length;
+    const failedQuotaCount = weekQuotas.filter((q) => q.missed || !q.paid).length;
     const allQuotasPaid = weekQuotas.length > 0 && failedQuotaCount === 0;
+    const weekDisasters = Array.isArray(log.disasters) ? log.disasters : [];
     const hasAlert = Boolean(
-      isFailure || log.starvation || failedQuotaCount > 0 || log.protectionPenalty,
+      isFailure ||
+        log.starvation ||
+        log.upkeepShortage ||
+        failedQuotaCount > 0 ||
+        weekDisasters.length > 0 ||
+        log.protectionPenalty,
     );
 
     let stampMain = `${weekNum}주차 통과`;
@@ -1319,14 +1668,30 @@ export function createRenderer({
 
     const supportActiveDays = log.support?.activeDays ?? (log.support?.active ? 1 : 0);
     const supportSuspendedDays = log.support?.suspendedDays ?? (log.support?.active ? 0 : 1);
+    const bonuses = log.bonuses || { highTrustDays: 0, food: 0, workforce: 0, lowScrutinyDays: 0, material: 0 };
+    const bonusChips = [];
+    if (bonuses.food > 0) bonusChips.push(paperChip(`식량 + ${bonuses.food}`, 'gain'));
+    if (bonuses.material > 0) bonusChips.push(paperChip(`자재 + ${bonuses.material}`, 'gain'));
+    if (bonuses.workforce > 0) bonusChips.push(paperChip(`인력 + ${bonuses.workforce}`, 'gain'));
+
+    const expenseChips = [paperChip(`식량 - ${Math.abs(log.consumption.food || 0)}`, 'loss')];
+    if (log.consumption.materialUpkeep) {
+      expenseChips.push(paperChip(`자재 - ${Math.abs(log.consumption.materialUpkeep)}`, 'loss'));
+    }
+    if (log.consumption.workforceFatigue) {
+      expenseChips.push(paperChip(`인력 - ${Math.abs(log.consumption.workforceFatigue)}`, 'loss'));
+    }
+    if (log.consumption.auditScrutiny > 0) {
+      expenseChips.push(paperChip(`⚠ 감시도 + ${log.consumption.auditScrutiny}`, 'scrutiny-danger'));
+    }
 
     const section1Rows = [
       el('tr', {}, [
         el('td', {}, [
-          el('span', { className: 'dossier-item-title', text: `주간 생산 합계 (${daysSpan}일간)` }),
+          el('span', { className: 'dossier-item-title', text: `[얻는 자원] 주간 생산 합계 (${daysSpan}일간)` }),
           el('span', {
             className: 'dossier-item-sub',
-            text: `${rangeStr} 동안 인력이 만든 식량과 자재 합계`,
+            text: `${rangeStr} 동안 작업 인력이 생산한 식량(÷15)·자재(÷10) 합계`,
           }),
         ]),
         el('td', { className: 'col-val' }, [
@@ -1338,37 +1703,39 @@ export function createRenderer({
       ]),
       el('tr', { className: supportSuspendedDays > 0 ? 'row-warn' : '' }, [
         el('td', {}, [
-          el('span', { className: 'dossier-item-title', text: '중앙 지원 물자 합계' }),
+          el('span', { className: 'dossier-item-title', text: '[얻는 자원] 중앙 지원 & 운영 보너스' }),
           el('span', {
             className: 'dossier-item-sub',
             text:
               supportSuspendedDays === 0
-                ? `${supportActiveDays}일 모두 정상 지원 (감시도 60 미만 유지)`
-                : `지원 ${supportActiveDays}일 / 중단 ${supportSuspendedDays}일 (감시도 60 이상 구간 있음)`,
+                ? `중앙 지원 ${supportActiveDays}일 · 자발 협력 ${bonuses.highTrustDays}일 · 모범 배당 ${bonuses.lowScrutinyDays}일`
+                : `지원 ${supportActiveDays}일 / 중단 ${supportSuspendedDays}일 · 자발 협력 ${bonuses.highTrustDays}일 · 모범 배당 ${bonuses.lowScrutinyDays}일`,
           }),
         ]),
         el('td', { className: 'col-val' }, [
           el(
             'div',
             { className: 'paper-chip-wrap' },
-            log.support.food > 0 || log.support.material > 0
+            log.support.food > 0 || log.support.material > 0 || bonusChips.length > 0
               ? [
-                  paperChip(`식량 + ${log.support.food}`, 'gain'),
-                  paperChip(`자재 + ${log.support.material}`, 'gain'),
+                  ...(log.support.food > 0 ? [paperChip(`지원 식량 + ${log.support.food}`, 'gain')] : []),
+                  ...(log.support.material > 0 ? [paperChip(`지원 자재 + ${log.support.material}`, 'gain')] : []),
+                  ...bonusChips,
                 ]
-              : [paperChip('지원 중단 (0)', 'loss')],
+              : [paperChip('지원·보너스 없음 (0)', 'loss')],
           ),
         ]),
       ]),
       el('tr', {}, [
         el('td', {}, [
-          el('span', { className: 'dossier-item-title', text: `주민 식량 사용 (${daysSpan}일간)` }),
-          el('span', { className: 'dossier-item-sub', text: '매일 기본 식량 - 7씩 차감된 합계' }),
+          el('span', { className: 'dossier-item-title', text: `[쓰는 자원] 주간 고정 지출 (${daysSpan}일간)` }),
+          el('span', {
+            className: 'dossier-item-sub',
+            text: '매일 식량(-11) · 시설 유지비(-4) · 교대 피로(-2) · 5일차 이후 감시 압박(+3) 합계',
+          }),
         ]),
         el('td', { className: 'col-val' }, [
-          el('div', { className: 'paper-chip-wrap' }, [
-            paperChip(`식량 - ${Math.abs(log.consumption.food)}`, 'loss'),
-          ]),
+          el('div', { className: 'paper-chip-wrap' }, expenseChips),
         ]),
       ]),
     ];
@@ -1376,38 +1743,77 @@ export function createRenderer({
     const section2Rows = [];
     for (const q of weekQuotas) {
       const qDayText = q.day ? `${q.day}일차 ` : '';
+      const tierLabel = q.tierLabel || (q.paid ? '평균치' : '내지 않음');
+      const isGoodTier = q.tier === 'overpay' || q.tier === 'standard' || (q.paid && !q.tier);
+      const isWarnTier = q.tier === 'underpay';
+      const rowCls = isGoodTier ? 'row-success' : isWarnTier ? 'row-warn' : 'row-alert';
+
+      const qChips = [];
+      if (q.materialDelta < 0) {
+        qChips.push(paperChip(`자재 - ${Math.abs(q.materialDelta)}`, 'loss'));
+      } else {
+        qChips.push(paperChip('자재 0 소모', 'neutral'));
+      }
+      if (q.scrutinyDelta < 0) {
+        qChips.push(paperChip(`감시도 - ${Math.abs(q.scrutinyDelta)}`, 'gain'));
+      } else if (q.scrutinyDelta > 0) {
+        qChips.push(paperChip(`⚠ 감시도 + ${q.scrutinyDelta}`, 'scrutiny-danger'));
+      }
+      if (q.trustDelta < 0) {
+        qChips.push(paperChip(`신뢰 - ${Math.abs(q.trustDelta)}`, 'loss'));
+      }
+
+      const subDesc =
+        q.tier === 'overpay'
+          ? '초과 납부 우수 실적 인정 · 감시도 대폭 하락'
+          : q.tier === 'standard' || (q.paid && !q.tier)
+            ? '정규 납부 통과 · 감시도 하락'
+            : q.tier === 'underpay'
+              ? '자재 절약 축소 납부 · 미납 경고는 회피했으나 회계 감찰 대상'
+              : `납부 거부 · 누적 거부 ${state.missedQuota}/${QUOTA_EFFECTS.maxMissedBeforeTakeover}회`;
+
       section2Rows.push(
-        el('tr', { className: q.paid ? 'row-success' : 'row-alert' }, [
+        el('tr', { className: rowCls }, [
           el('td', {}, [
             el('span', {
               className: 'dossier-item-title',
-              text: q.paid
-                ? `[통과] ${qDayText}정기 자재 납부 완료 (요구 자재 ${q.required})`
-                : `[실패] ${qDayText}정기 자재 납부 미달 (요구 자재 ${q.required})`,
+              text: `[${tierLabel}] ${qDayText}정기 자재 납부 (제출 ${q.amountPaid ?? 0} / 기준 ${q.required})`,
             }),
             el('span', {
               className: 'dossier-item-sub',
-              text: q.paid
-                ? '정기 납부 통과 · 감시도가 낮아졌습니다'
-                : `남은 자재 전량 회수 · 누적 실패 ${state.missedQuota}/3회`,
+              text: subDesc,
             }),
           ]),
-          el('td', { className: 'col-val' }, [
-            el(
-              'div',
-              { className: 'paper-chip-wrap' },
-              q.paid
-                ? [
-                    paperChip(`자재 - ${Math.abs(q.materialDelta)}`, 'loss'),
-                    paperChip(`감시도 - ${Math.abs(q.scrutinyDelta)}`, 'gain'),
-                  ]
-                : [
-                    paperChip('자재 0', 'loss'),
-                    paperChip(`⚠ 감시도 + ${q.scrutinyDelta}`, 'scrutiny-danger'),
-                    paperChip(`신뢰 - ${Math.abs(q.trustDelta)}`, 'loss'),
-                  ],
-            ),
+          el('td', { className: 'col-val' }, [el('div', { className: 'paper-chip-wrap' }, qChips)]),
+        ]),
+      );
+    }
+
+    for (const dis of weekDisasters) {
+      const disChips = [];
+      for (const key of RESOURCE_KEYS) {
+        const val = dis.deltas?.[key];
+        if (!val) continue;
+        if (key === 'scrutiny' && val > 0) {
+          disChips.push(paperChip(`⚠ 감시도 + ${val}`, 'scrutiny-danger'));
+        } else {
+          const fav = isFavorableDelta(key, val);
+          disChips.push(paperChip(formatResourceChangeText(key, val), fav ? 'gain' : 'loss'));
+        }
+      }
+      section2Rows.push(
+        el('tr', { className: 'row-alert' }, [
+          el('td', {}, [
+            el('span', {
+              className: 'dossier-item-title',
+              text: `[대재앙 · ${dis.code || 'DIS'}] ${dis.day}일차 ${dis.title}`,
+            }),
+            el('span', {
+              className: 'dossier-item-sub',
+              text: dis.summary || '예기치 못한 대규모 재앙이 하이브를 강타했습니다.',
+            }),
           ]),
+          el('td', { className: 'col-val' }, [el('div', { className: 'paper-chip-wrap' }, disChips)]),
         ]),
       );
     }
@@ -1430,19 +1836,37 @@ export function createRenderer({
       );
     }
 
+    if (log.upkeepShortage) {
+      const upDays = log.upkeepShortage.days || 1;
+      section2Rows.push(
+        el('tr', { className: 'row-alert' }, [
+          el('td', {}, [
+            el('span', { className: 'dossier-item-title', text: `[설비 정비 부족] 유지 자재 고갈 (${upDays}일 발생)` }),
+            el('span', { className: 'dossier-item-sub', text: '일일 유지 자재(-4)를 대지 못해 작업 효율과 신뢰가 하락했습니다' }),
+          ]),
+          el('td', { className: 'col-val' }, [
+            el('div', { className: 'paper-chip-wrap' }, [
+              paperChip(`인력 - ${Math.abs(log.upkeepShortage.workforceDelta)}`, 'loss'),
+              paperChip(`신뢰 - ${Math.abs(log.upkeepShortage.trustDelta)}`, 'loss'),
+            ]),
+          ]),
+        ]),
+      );
+    }
+
     if (log.protectionPenalty) {
       const dmgDays = log.protectionPenalty.days || 1;
+      const protChips = [paperChip(`인력 - ${Math.abs(log.protectionPenalty.workforceDelta)}`, 'loss')];
+      if (log.protectionPenalty.materialDelta) {
+        protChips.push(paperChip(`자재 - ${Math.abs(log.protectionPenalty.materialDelta)}`, 'loss'));
+      }
       section2Rows.push(
         el('tr', { className: 'row-alert' }, [
           el('td', {}, [
             el('span', { className: 'dossier-item-title', text: `[시설 피해] 보호망 손상 (${dmgDays}일 누적)` }),
-            el('span', { className: 'dossier-item-sub', text: '손상된 보호망을 고치지 않아 인력 피해가 쌓였습니다' }),
+            el('span', { className: 'dossier-item-sub', text: '손상된 보호망을 고치지 않아 인력과 자재 피해가 쌓였습니다' }),
           ]),
-          el('td', { className: 'col-val' }, [
-            el('div', { className: 'paper-chip-wrap' }, [
-              paperChip(`인력 - ${Math.abs(log.protectionPenalty.workforceDelta)}`, 'loss'),
-            ]),
-          ]),
+          el('td', { className: 'col-val' }, [el('div', { className: 'paper-chip-wrap' }, protChips)]),
         ]),
       );
     }
@@ -1635,7 +2059,7 @@ export function createRenderer({
 
         el('section', { className: 'dossier-section' }, [
           el('div', { className: 'dossier-sec-heading' }, [
-            el('span', { text: '01 · 주간 생산 · 지원 · 식량 사용' }),
+            el('span', { text: '01 · 주간 수입(얻는 자원) 및 지출(쓰는 자원)' }),
             el('span', { text: '주간 합계' }),
           ]),
           el('table', { className: 'dossier-table' }, [
@@ -1651,8 +2075,8 @@ export function createRenderer({
 
         el('section', { className: 'dossier-section' }, [
           el('div', { className: 'dossier-sec-heading' }, [
-            el('span', { text: '02 · 정기 납부 및 주요 사건' }),
-            el('span', { text: `누적 성공 ${state.paidCount} · 실패 ${state.missedQuota}` }),
+            el('span', { text: '02 · 정기 납부 · 대재앙 · 주요 사건' }),
+            el('span', { text: `정규 납부 ${state.paidCount} · 거부 ${state.missedQuota} · 재앙 ${state.disasterCount || 0}` }),
           ]),
           el('table', { className: 'dossier-table' }, [
             el('tbody', {}, section2Rows),
@@ -1808,12 +2232,14 @@ export function createRenderer({
     ]);
   }
 
-  function renderModal(activeModal, state, meta, corruptInfo, eventPopupOpen) {
+  function renderModal(activeModal, state, meta, corruptInfo, eventPopupOpen, quotaPopupOpen) {
     modalRoot.replaceChildren();
 
-    // 일반 모달이 열려 있지 않고 사건 팝업이 켜져 있으면 선택지 팝업 표시
+    // 일반 모달이 열려 있지 않고 납부 팝업 또는 사건 팝업이 켜져 있으면 표시
     if (!activeModal) {
-      if (state?.phase === PHASES.EVENT && eventPopupOpen) {
+      if (state?.phase === PHASES.QUOTA && quotaPopupOpen) {
+        renderQuotaPopup(state);
+      } else if (state?.phase === PHASES.EVENT && eventPopupOpen) {
         renderEventPopup(state);
       }
       return;
@@ -1954,14 +2380,18 @@ export function createRenderer({
           }),
         ]),
         el('div', { className: 'record-item' }, [
-          el('div', { className: 'record-title', text: '5가지 자원 (0~100)' }),
+          el('div', { className: 'record-title', text: '얻는 자원 vs 쓰는 자원 (매일 자동 정산)' }),
           el('p', {
             className: 'record-body',
-            text: '식량: 매일 7씩 줄어들고, 0이 되면 인력 -10, 신뢰 -8 피해. 자재: 정기 납부와 시설 수리에 사용. 인력: 매일 식량(인력÷14)과 자재(인력÷9)를 생산하며 0이 되면 붕괴. 주민 신뢰: 0이 되면 주민 반발로 실패. 감시도: 낮을수록 안전! 60 이상이면 중앙 지원이 끊기고, 100이 되면 운영권을 뺏깁니다.',
+            text: '얻는 자원: 인력 생산(식량 인력÷15, 자재 인력÷10), 중앙 지원(감시도 60 미만 시 식량 +2/자재 +2), 신뢰 76↑ 자발 협력(인력 +2/식량 +2), 감시도 20↓ 모범 배당(자재 +3). 쓰는 자원: 식량 -11, 시설 유지 자재 -4, 교대 피로 인력 -2, 5일차 이후 감시도 압박 +3. (보호망 손상 시 매일 인력 -4, 자재 -2 추가)',
           }),
         ]),
         el('div', { className: 'record-item' }, [
-          el('div', { className: 'record-title', text: '정기 자재 납부 일정 (3번 실패 시 종료)' }),
+          el('div', { className: 'record-title', text: '정기 자재 납부 4단계 선택 (3·6·9·12·14일차)' }),
+          el('p', {
+            className: 'record-body',
+            text: '납부일 야간 교대가 끝나면 제출량을 직접 고릅니다. [많이 냄(150%)] 감시도 -12 · 정규 인정 / [평균치(100%)] 감시도 -4 · 정규 인정 / [적게 냄(50%)] 감시도 +9 · 미납 경고 회피 / [내지 않음(0%)] 감시도 +22 · 신뢰 -5 · 미납 누적(3회 시 즉시 접수).',
+          }),
           el('table', { className: 'quota-table-mini' }, [
             el('thead', {}, [
               el('tr', {}, [
@@ -1971,11 +2401,18 @@ export function createRenderer({
             ]),
             el('tbody', {}, [
               el('tr', {}, [
-                el('td', { text: '필요 자재' }),
+                el('td', { text: '기준 자재' }),
                 ...Object.values(QUOTA_TABLE).map((amt) => el('td', { text: String(amt) })),
               ]),
             ]),
           ]),
+        ]),
+        el('div', { className: 'record-item' }, [
+          el('div', { className: 'record-title', text: '확률적 대재앙 & 조건부 특수 사건' }),
+          el('p', {
+            className: 'record-body',
+            text: '4~13일차 사이 하루 마감 시 확률적으로 큰 재앙(방사선 폭풍, 발전기 폭발, 곰팡이 대창궐 등)이 닥칠 수 있으며, 보호망 손상·높은 감시도일수록 확률이 올라갑니다. 또한 앞서 선택한 경로(초과·축소 납부, 암시장 거래, 명령 거부 등), 보유 자원 과잉/부족, 감시도 구간에 따라 [특수 사건]이 발동합니다.',
+          }),
         ]),
         el('div', { className: 'record-item' }, [
           el('div', { className: 'record-title', text: '편의 기능 & 단축키' }),
@@ -2179,6 +2616,7 @@ export function createRenderer({
     memoryMode,
     activeModal,
     eventPopupOpen = false,
+    quotaPopupOpen = false,
     corruptInfo,
     seedInputValue,
     recentResourceDeltas = null,
@@ -2193,6 +2631,8 @@ export function createRenderer({
       let mainView;
       if (state.phase === PHASES.EVENT) {
         mainView = renderEventView(state);
+      } else if (state.phase === PHASES.QUOTA) {
+        mainView = renderQuotaView(state);
       } else if (state.phase === PHASES.RESULT) {
         mainView = renderResultView(state);
       } else if (state.phase === PHASES.SETTLEMENT) {
@@ -2212,7 +2652,7 @@ export function createRenderer({
     }
 
     appRoot.appendChild(wrapInMonitorFrame(state, screenChildren));
-    renderModal(activeModal, state, meta, corruptInfo, eventPopupOpen);
+    renderModal(activeModal, state, meta, corruptInfo, eventPopupOpen, quotaPopupOpen);
   }
 
   return {

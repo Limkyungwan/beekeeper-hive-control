@@ -1,4 +1,5 @@
 import { FLAG_KEYS, FLAG_LABELS, PHASES, RESOURCE_KEYS, RESOURCE_META } from '../core/constants.js';
+import { computeDisasterChance } from '../core/disasters.js';
 import { clampResource, cloneState } from '../core/state.js';
 
 function el(tag, props = {}, children = []) {
@@ -70,10 +71,10 @@ export function createDebugPanel({ root, events, getState, onMutateState, onRese
         text: `phase: ${state.phase} | day: ${state.day} (shift ${state.shift || 1}/3) | seed: ${state.seed}`,
       }),
       el('div', {
-        text: `event: ${state.currentEventId || '-'} | paid: ${state.paidCount} | missed: ${state.missedQuota}`,
+        text: `event: ${state.currentEventId || '-'} | paid: ${state.paidCount} | missed: ${state.missedQuota} | over: ${state.overpaidCount || 0} | under: ${state.underpaidCount || 0}`,
       }),
       el('div', {
-        text: `queue: ${state.queuedEvents.map((q) => `${q.eventId}@D${q.dueDay}`).join(', ') || '없음'}`,
+        text: `disasters: ${state.disasterCount || 0} | risk: ${Math.round(computeDisasterChance(state) * 100)}% | queue: ${state.queuedEvents.map((q) => `${q.eventId}@D${q.dueDay}`).join(', ') || '없음'}`,
       }),
     ]);
     drawer.appendChild(infoSec);
@@ -189,7 +190,7 @@ export function createDebugPanel({ root, events, getState, onMutateState, onRese
       );
     }
     drawer.appendChild(
-      el('div', {}, [el('div', { className: 'debug-section-title', text: '플래그 토글 (7종)' }), flagGrid]),
+      el('div', {}, [el('div', { className: 'debug-section-title', text: `플래그 토글 (${FLAG_KEYS.length}종)` }), flagGrid]),
     );
 
     // 5. 특정 사건 강제 출현

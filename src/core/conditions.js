@@ -1,4 +1,4 @@
-import { FLAG_LABELS, RESOURCE_META } from './constants.js';
+import { FLAG_LABELS, RESOURCE_META, STAT_LABELS } from './constants.js';
 
 export function compareOp(actual, op, expected) {
   switch (op) {
@@ -143,6 +143,15 @@ export function describeUnmetConditions(conditions, state) {
     if (actual !== expected) {
       const label = FLAG_LABELS[conditions.flag] || conditions.flag;
       reasons.push(expected ? `${label} 필요` : `${label} 해제 필요`);
+    }
+  }
+
+  if (typeof conditions.stat === 'string') {
+    const actual = state[conditions.stat];
+    const op = conditions.op || '===';
+    if (typeof actual !== 'number' || !compareOp(actual, op, conditions.value)) {
+      const label = STAT_LABELS[conditions.stat] || conditions.stat;
+      reasons.push(`${label} ${formatOpKorean(op, conditions.value)}`);
     }
   }
 

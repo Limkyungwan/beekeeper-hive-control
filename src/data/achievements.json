@@ -78,5 +78,21 @@
     "title": "관제실의 전설",
     "rewardTitle": "HIVE-017 전설",
     "description": "생존 3종과 실패 3종, 총 6종 엔딩을 모두 수집했습니다."
+  },
+  {
+    "id": "ACH_OVERPAY_PATRON",
+    "tier": "rare",
+    "tierLabel": "희귀",
+    "title": "초과 납부의 대가",
+    "rewardTitle": "중앙 특급 납부관",
+    "description": "한 번의 평가에서 정기 납부 '많이 냄(초과 납부)'을 2회 이상 달성했습니다."
+  },
+  {
+    "id": "ACH_DISASTER_SURVIVOR",
+    "tier": "rare",
+    "tierLabel": "희귀",
+    "title": "재앙을 넘긴 관리자",
+    "rewardTitle": "폭풍의 생존자",
+    "description": "대재앙을 1회 이상 겪고도 14일 생존 엔딩에 도달했습니다."
   }
 ]

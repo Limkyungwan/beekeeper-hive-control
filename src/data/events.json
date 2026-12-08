@@ -453,6 +453,7 @@
         "label": "식량 구매",
         "costs": { "material": 10 },
         "effects": { "food": 20, "scrutiny": 5 },
+        "setFlags": { "blackMarketDeal": true },
         "result": "회수 자재를 넘기고 외곽 교역자에게서 대량의 건조 식량을 들여왔다. 비공식 물류 이동 흔적이 감시망에 스쳤다."
       },
       {
@@ -460,6 +461,7 @@
         "label": "자재 구매",
         "costs": { "food": 8 },
         "effects": { "material": 15, "scrutiny": 5 },
+        "setFlags": { "blackMarketDeal": true },
         "result": "비축 식량 일부와 맞바꿔 규격 외 부품과 합금을 확보했다. 창고는 채워졌지만 미등록 거래 위험이 커졌다."
       },
       {
@@ -1209,6 +1211,7 @@
         "id": "B",
         "label": "비공식 경고 후 묵인",
         "effects": { "food": 6, "trust": 4, "scrutiny": 6 },
+        "setFlags": { "blackMarketDeal": true },
         "result": "들여온 식량을 거주구에 돌리고 사건을 덮었다. 중앙 로그에 미해명 보안 공백이 기록되었다."
       },
       {
@@ -1216,6 +1219,7 @@
         "label": "관리자 승인 교환으로 전환",
         "costs": { "material": 4 },
         "effects": { "food": 8, "trust": 2, "scrutiny": 2 },
+        "setFlags": { "blackMarketDeal": true },
         "result": "비공식 거래를 공식 보급 조정으로 포장해 식량을 확보했다."
       }
     ]
@@ -1421,6 +1425,500 @@
         "label": "할당량 준비를 이유로 거절",
         "effects": { "scrutiny": 8, "trust": 5 },
         "result": "우리 하이브의 정기 납부를 이유로 요청을 거절했다. 주민들은 반겼지만 중앙은 경고 기록을 남겼다."
+      }
+    ]
+  },
+  {
+    "id": "E041",
+    "title": "중앙 회계 불시 대조",
+    "category": "order",
+    "sender": "감사관",
+    "dayMin": 4,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "축소 납부 · 미납 경로",
+    "conditions": {
+      "any": [
+        { "flag": "underpaidSuspicion", "value": true },
+        { "stat": "missedQuota", "op": ">=", "value": 1 }
+      ]
+    },
+    "body": "이전 정기 납부에서 기준치를 채우지 못한 기록이 회계망에 걸렸다. 감사관이 창고 실사와 소명 자재 제출을 요구한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "부족분 보충 및 장부 공개",
+        "costs": { "material": 8 },
+        "effects": { "scrutiny": -10, "trust": -4 },
+        "setFlags": { "underpaidSuspicion": false },
+        "result": "추가 자재를 내놓고 장부를 투명하게 검열받았다. 중앙의 의심은 잦아들었지만 현장 여유분이 크게 줄었다."
+      },
+      {
+        "id": "B",
+        "label": "이중 장부로 손실 은폐",
+        "costs": { "material": 3 },
+        "effects": { "scrutiny": 9, "trust": 5, "food": 4 },
+        "result": "현장 자재를 지켜내는 대신 가공된 재고표를 송신했다. 주민들은 환호했으나 감사관의 경계심이 더 깊어졌다."
+      },
+      {
+        "id": "C",
+        "label": "현장 작업반 실수로 책임 전가",
+        "effects": { "scrutiny": -6, "trust": -9, "workforce": -4 },
+        "setFlags": { "underpaidSuspicion": false },
+        "result": "납부 차질을 회수반의 집계 오류로 보고하고 징계했다. 감시도는 줄었지만 작업반의 사기가 바닥을 쳤다."
+      }
+    ]
+  },
+  {
+    "id": "E042",
+    "title": "중앙 특별 발주 특혜",
+    "category": "order",
+    "sender": "중앙 관제국",
+    "dayMin": 4,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "초과 납부 경로",
+    "conditions": {
+      "any": [
+        { "flag": "overpaidFavor", "value": true },
+        { "stat": "overpaidCount", "op": ">=", "value": 1 }
+      ]
+    },
+    "body": "기준보다 많은 자재를 선제 납부한 실적이 중앙 물류국에 보고되었다. 우수 관리 구역 특혜로 보급 교환권이 도착했다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "식량·의약품 보급 수령",
+        "effects": { "food": 15, "workforce": 7, "trust": 4, "scrutiny": -4 },
+        "result": "우수 구역 보급 포드를 수령해 식당과 의무실을 넉넉히 채웠다. 초과 납부의 대가가 현장 안정으로 돌아왔다."
+      },
+      {
+        "id": "B",
+        "label": "중앙 선불 자재 계약 수락",
+        "effects": { "material": 14, "workforce": -5, "scrutiny": -6, "trust": -3 },
+        "result": "향후 설비 점검 협조를 약속하고 자재를 먼저 지원받았다. 창고는 채워졌으나 작업반의 부담이 커졌다."
+      },
+      {
+        "id": "C",
+        "label": "특혜 반납 및 주민 휴가 요청",
+        "effects": { "trust": 10, "workforce": 6, "scrutiny": 4 },
+        "result": "중앙 특혜 대신 주민들의 공식 휴식을 얻어냈다. 관제국은 의아해했지만 하이브 내부의 신뢰가 크게 올랐다."
+      }
+    ]
+  },
+  {
+    "id": "E043",
+    "title": "암시장 물류 역추적",
+    "category": "info",
+    "sender": "감사관",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "비공식 거래 경로 · 감시도 40+",
+    "conditions": {
+      "all": [
+        { "flag": "blackMarketDeal", "value": true },
+        { "resource": "scrutiny", "op": ">=", "value": 40 }
+      ]
+    },
+    "body": "앞서 진행한 비공식 물자 교환의 이동 경로가 중앙 보안 드론에 포착되었다. 해명이 늦어지면 보안 위반으로 기록된다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "미등록 물자 자진 반납",
+        "costs": { "material": 9 },
+        "effects": { "scrutiny": -11, "trust": -4 },
+        "setFlags": { "blackMarketDeal": false },
+        "result": "거래로 들여온 자재 상당수를 관제국에 반납하고 경고로 무마했다. 큰 출혈이었지만 감사 폭탄은 막았다."
+      },
+      {
+        "id": "B",
+        "label": "비밀 통로로 흔적 은닉",
+        "effects": { "food": 6, "material": 5, "scrutiny": 11, "trust": 4 },
+        "result": "비공식 물자를 거주구 깊숙이 숨기고 기록을 지웠다. 당장의 자원은 지켰으나 감시도가 위험하게 뛰었다."
+      },
+      {
+        "id": "C",
+        "label": "중간 거래자 색출 및 보고",
+        "effects": { "workforce": -6, "trust": -8, "scrutiny": -8 },
+        "setFlags": { "blackMarketDeal": false },
+        "result": "현장 거래 담당자를 중앙에 인계해 관리자의 책임을 덜었다. 하이브 안에 서늘한 침묵이 감돌았다."
+      }
+    ]
+  },
+  {
+    "id": "E044",
+    "title": "명령 불복종 징계 통고",
+    "category": "order",
+    "sender": "중앙 관제국",
+    "dayMin": 6,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "중앙 명령 거부 경로",
+    "conditions": {
+      "all": [{ "flag": "refusedOrder", "value": true }]
+    },
+    "body": "중앙 지시를 거부했던 전력이 상부에 보고되었다. 관제국은 벌과 자재 납부 또는 인력 징발을 최후 통고했다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "벌과 자재 전액 납부",
+        "costs": { "material": 12 },
+        "effects": { "scrutiny": -12, "trust": -2 },
+        "setFlags": { "refusedOrder": false },
+        "result": "막대한 자재를 벌과금으로 송출해 징계 절차를 종결했다. 중앙 회선이 안정을 되찾았다."
+      },
+      {
+        "id": "B",
+        "label": "주민 대표단과 공동 항의",
+        "effects": { "trust": 10, "scrutiny": 11 },
+        "setFlags": { "unionSupport": true },
+        "result": "부당한 징계라며 주민들과 함께 공식 항의서를 송신했다. 하이브의 결속은 단단해졌지만 중앙의 분노를 샀다."
+      },
+      {
+        "id": "C",
+        "label": "임시 작업 인력 차출로 대체",
+        "effects": { "workforce": -10, "scrutiny": -8, "trust": -5 },
+        "setFlags": { "refusedOrder": false },
+        "result": "자재 대신 인력을 인근 중앙 시설로 파견해 징계를 대신했다. 남은 인원들의 피로와 원성이 깊어졌다."
+      }
+    ]
+  },
+  {
+    "id": "E045",
+    "title": "외부 연대의 야간 보급 투하",
+    "category": "external",
+    "sender": "기술 담당자",
+    "dayMin": 7,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "외부 신호 보관 · 신뢰 55+",
+    "conditions": {
+      "all": [
+        { "flag": "secretSignal", "value": true },
+        { "resource": "trust", "op": ">=", "value": 55 }
+      ]
+    },
+    "body": "보관해 둔 외부 신호로 새 암호가 도착했다. 외곽의 독자 하이브 연대가 야간 사각지대에 보급 포드를 내려놓겠다고 한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "야간 비밀 회수 감행",
+        "effects": { "food": 13, "material": 12, "trust": 6, "scrutiny": 11 },
+        "unlockRecords": ["L006"],
+        "result": "탐조등을 끄고 외곽 투하 지점에서 식량과 고순도 부품을 회수했다. 중앙 레이더에 짧은 미확인 항적이 남았다."
+      },
+      {
+        "id": "B",
+        "label": "설계 데이터만 수신",
+        "effects": { "material": 5, "trust": 4, "scrutiny": 4 },
+        "unlockRecords": ["L006"],
+        "result": "위험한 실물 회수는 피하고 독립 보호망 보완 설계도만 암호 수신했다."
+      },
+      {
+        "id": "C",
+        "label": "함정 우려로 회선 차단",
+        "effects": { "scrutiny": -6, "trust": -4 },
+        "setFlags": { "secretSignal": false },
+        "result": "중앙의 함정일 가능성을 경계해 외부 주파수를 영구 폐쇄했다. 기술 담당자가 씁쓸한 표정을 지었다."
+      }
+    ]
+  },
+  {
+    "id": "E046",
+    "title": "비축 식량 강제 반출령",
+    "category": "order",
+    "sender": "중앙 관제국",
+    "dayMin": 4,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "보유 식량 과잉 (65+)",
+    "conditions": {
+      "all": [{ "resource": "food", "op": ">=", "value": 65 }]
+    },
+    "body": "원격 재고 센서가 HIVE-017의 높은 식량 비축량을 감지했다. 중앙은 인접 취약 구역 지원을 명목으로 잉여 식량 반출을 지시한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "잉여 식량 반출 협조",
+        "costs": { "food": 16 },
+        "effects": { "material": 9, "scrutiny": -9, "trust": -4 },
+        "result": "비축 식량 일부를 수송선에 실어 보내고 사례 자재와 모범 평점을 받았다. 주민들은 아까워하며 한숨을 쉬었다."
+      },
+      {
+        "id": "B",
+        "label": "주민 특별 배식으로 선소진",
+        "costs": { "food": 12 },
+        "effects": { "trust": 11, "workforce": 7, "scrutiny": 6 },
+        "result": "수송선이 오기 전 주민들에게 특별 배식을 실시해 버렸다. 사기와 체력이 크게 올랐지만 중앙은 규정 회피를 의심한다."
+      },
+      {
+        "id": "C",
+        "label": "재고 센서 오작동으로 보고",
+        "effects": { "scrutiny": 10, "trust": 3 },
+        "result": "식량을 지키기 위해 센서 오류 보고서를 제출했다. 감사 대기 목록에 HIVE-017이 추가되었다."
+      }
+    ]
+  },
+  {
+    "id": "E047",
+    "title": "자재 저장고 증세 및 표적화",
+    "category": "facility",
+    "sender": "보호망 관제",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "보유 자재 풍부 (55+)",
+    "conditions": {
+      "all": [{ "resource": "material", "op": ">=", "value": 55 }]
+    },
+    "body": "창고에 대량 적재된 고순도 자재가 중앙의 추가 공출 검토 대상이자 외부 약탈 드론의 표적이 되고 있다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "외벽 방호 및 주거 시설 보강",
+        "costs": { "material": 15 },
+        "effects": { "workforce": 6, "trust": 8, "scrutiny": -3 },
+        "setFlags": { "protectionDamaged": false },
+        "result": "남는 자재를 아낌없이 투입해 방벽과 거주구를 보강했다. 하이브의 방어력과 주민 만족도가 동시에 뛰었다."
+      },
+      {
+        "id": "B",
+        "label": "중앙 특별 공출 선제 상납",
+        "costs": { "material": 16 },
+        "effects": { "scrutiny": -14, "food": 8, "trust": -4 },
+        "setFlags": { "overpaidFavor": true },
+        "result": "추가 요구가 내려오기 전에 자재를 선제 상납했다. 중앙 감시도가 극적으로 낮아지고 식량 보급이 배정되었다."
+      },
+      {
+        "id": "C",
+        "label": "지하 구역에 분산 은닉",
+        "effects": { "workforce": -5, "scrutiny": 7, "trust": 2 },
+        "result": "인력을 동원해 밤새 자재를 분산 보관했다. 창고 수량은 지켜냈지만 미신고 적재 의혹이 남았다."
+      }
+    ]
+  },
+  {
+    "id": "E048",
+    "title": "기아 위기 배급소 점거 사태",
+    "category": "resident",
+    "sender": "주민 대표",
+    "dayMin": 4,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "보유 식량 위험 (20 이하)",
+    "conditions": {
+      "all": [{ "resource": "food", "op": "<=", "value": 20 }]
+    },
+    "body": "식량 재고가 바닥을 드러내자 굶주림에 지친 주민들이 배급소 입구를 가로막고 비상 대책을 요구한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "자재 긴급 매각으로 식량 확보",
+        "costs": { "material": 10 },
+        "effects": { "food": 18, "trust": 6, "scrutiny": 3 },
+        "result": "예비 자재를 헐값에 넘겨 긴급 식량을 들여왔다. 배급소 앞의 아우성이 마침내 잦아들었다."
+      },
+      {
+        "id": "B",
+        "label": "중앙 비상 구호 차관 신청",
+        "effects": { "food": 16, "scrutiny": 12, "trust": -3 },
+        "result": "높은 감시 대가를 감수하고 중앙 비상 식량을 받았다. 당장 굶주림은 넘겼으나 감시망이 조여 온다."
+      },
+      {
+        "id": "C",
+        "label": "보안 통제로 강제 해산",
+        "effects": { "workforce": -6, "trust": -10, "scrutiny": -5 },
+        "result": "격벽을 잠그고 강제로 시위를 해산시켰다. 중앙은 질서 유지를 인정했지만 주민들의 분노가 폭발 직전이다."
+      }
+    ]
+  },
+  {
+    "id": "E049",
+    "title": "핵심 작업 라인 인력 붕괴",
+    "category": "facility",
+    "sender": "회수반",
+    "dayMin": 4,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "보유 인력 위험 (35 이하)",
+    "conditions": {
+      "all": [{ "resource": "workforce", "op": "<=", "value": 35 }]
+    },
+    "body": "누적된 피로와 피해로 가동 인력이 한계선 아래로 추락했다. 이대로면 필수 설비 교대 자체가 멈춰 선다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "비축 식량 집중 투입 · 회복 휴식",
+        "costs": { "food": 10 },
+        "effects": { "workforce": 15, "trust": 6 },
+        "result": "고열량 비축 식량을 풀고 집중 휴식을 보장했다. 지쳐 쓰러졌던 작업자들이 다시 현장으로 돌아왔다."
+      },
+      {
+        "id": "B",
+        "label": "자동화 보조 장치 긴급 개조",
+        "costs": { "material": 10 },
+        "effects": { "workforce": 13, "scrutiny": 3 },
+        "result": "자재를 투입해 수동 작업 구간을 임시 자동화했다. 적은 인원으로도 라인을 유지할 숨통이 트였다."
+      },
+      {
+        "id": "C",
+        "label": "남은 인원 강제 2교대 전환",
+        "effects": { "material": 6, "workforce": -4, "trust": -9, "scrutiny": -4 },
+        "result": "휴식을 전면 취소하고 가동률을 유지했다. 생산은 이어졌으나 현장은 한계 끝자락에 몰렸다."
+      }
+    ]
+  },
+  {
+    "id": "E050",
+    "title": "지원 중단 경계선 소명 요구",
+    "category": "order",
+    "sender": "감사관",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "감시도 경계 구간 (55~74)",
+    "conditions": {
+      "all": [
+        { "resource": "scrutiny", "op": ">=", "value": 55 },
+        { "resource": "scrutiny", "op": "<=", "value": 74 }
+      ]
+    },
+    "body": "감시도가 중앙 지원 중단 경계선에 다다랐다. 감사관이 마지막 소명 기회라며 협조 증빙을 요구한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "성의 자재 송부 및 감찰 수용",
+        "costs": { "material": 10 },
+        "effects": { "scrutiny": -15, "trust": -4 },
+        "result": "추가 자재와 함께 현장 검열을 수용해 감시도를 크게 끌어내렸다. 중앙 보호 지원 회선이 다시 안정되었다."
+      },
+      {
+        "id": "B",
+        "label": "거주구 통행 제한 서약",
+        "effects": { "scrutiny": -10, "trust": -9, "workforce": -4 },
+        "result": "야간 통제와 보고 의무를 강화하는 서약서에 서명했다. 주민들의 불만이 깊게 쌓였다."
+      },
+      {
+        "id": "C",
+        "label": "부당한 감시라며 소명 거부",
+        "effects": { "scrutiny": 7, "trust": 8 },
+        "setFlags": { "refusedOrder": true },
+        "result": "관제국의 압박에 굴하지 않겠다고 회신했다. 주민들은 박수를 보냈지만 감시 경고등이 붉게 번쩍였다."
+      }
+    ]
+  },
+  {
+    "id": "E051",
+    "title": "중앙 접수 직전 최후통첩",
+    "category": "narrative",
+    "sender": "감사관",
+    "dayMin": 6,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "감시도 치명 위험 (75+)",
+    "conditions": {
+      "all": [{ "resource": "scrutiny", "op": ">=", "value": 75 }]
+    },
+    "body": "중앙 직할 회수반의 출동 대기 경보가 단말기에 떴다. 감시도가 100에 닿기 전, 지금 선택이 하이브의 운명을 가른다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "비상 자재·식량 전격 공출",
+        "costs": { "material": 12, "food": 8 },
+        "effects": { "scrutiny": -22, "trust": -6 },
+        "result": "창고를 긁어모아 중앙에 긴급 상납하고 원격 접수 명령을 가까스로 보류시켰다."
+      },
+      {
+        "id": "B",
+        "label": "감시 중계기 긴급 교란",
+        "costs": { "material": 8 },
+        "effects": { "scrutiny": -13, "workforce": -5, "trust": 6 },
+        "setFlags": { "refusedOrder": true },
+        "result": "기술 담당자와 함께 외곽 감시 중계기에 노이즈를 흘려 중앙 추적을 일시적으로 따돌렸다."
+      },
+      {
+        "id": "C",
+        "label": "주민에게 진실 공표 · 결사 결속",
+        "effects": { "trust": 14, "workforce": 7, "scrutiny": 7 },
+        "setFlags": { "unionSupport": true },
+        "result": "중앙의 접수 위협을 숨기지 않고 광장에 알렸다. 하이브 전체가 하나가 되었지만 감시도는 임계치 코앞이다."
+      }
+    ]
+  },
+  {
+    "id": "E052",
+    "title": "대재앙 긴급 복구 총동원",
+    "category": "facility",
+    "sender": "기술 담당자",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": true,
+    "cooldownDays": 4,
+    "lowRisk": false,
+    "special": true,
+    "triggerHint": "대재앙 발생 직후",
+    "conditions": {
+      "all": [{ "flag": "disasterSurvived", "value": true }]
+    },
+    "body": "직전 대재앙으로 하이브 곳곳에 파손과 혼란이 남았다. 지금 복구 방식을 결정해야 추가 붕괴를 막을 수 있다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "비축 자재 총동원 · 완전 복구",
+        "costs": { "material": 12 },
+        "effects": { "workforce": 10, "trust": 8 },
+        "setFlags": { "protectionDamaged": false, "disasterSurvived": false },
+        "result": "자재를 대거 투입해 손상된 구역과 보호망을 완벽히 되살렸다. 주민들이 관리자의 결단력에 환호했다."
+      },
+      {
+        "id": "B",
+        "label": "중앙 재난 구호대 호출",
+        "effects": { "food": 10, "material": 8, "scrutiny": 11, "trust": -4 },
+        "setFlags": { "protectionDamaged": false, "disasterSurvived": false },
+        "result": "중앙 구호대의 지원으로 시설을 복구하고 보급을 받았다. 대신 하이브 내부의 모든 구역이 감사 기록에 노출되었다."
+      },
+      {
+        "id": "C",
+        "label": "주민 자조 복구단 편성",
+        "costs": { "food": 6 },
+        "effects": { "workforce": 6, "trust": 9, "scrutiny": 3 },
+        "setFlags": { "disasterSurvived": false },
+        "result": "비상 식량을 나눠 주며 주민들과 직접 잔해를 치웠다. 완벽하진 않지만 하이브 스스로 일어설 힘을 확인했다."
       }
     ]
   }

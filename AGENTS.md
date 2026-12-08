@@ -19,12 +19,14 @@
 - JSON 내 문자열을 `eval()` 하거나 `new Function()` 등 동적 코드로 실행하지 않는다.
 
 ## 4. 상태 머신 멱등성 (Idempotency)
-- v2 진행 흐름:
+- v2.1 진행 흐름:
   - 1·2교대(오전·오후): 선택 즉시 `lastChoiceSnapshot`과 `history` 기록 후 다음 교대 `event`로 전이(팝업 닫힘 -> 메인 관제 연대기 로그 표시).
-  - 3교대(야간) 완료: 일일 정산을 단 1회 실행. 평일은 자동 마감 후 다음 날 오전 `event`로 전이, 7일차/14일차 또는 조기 실패 시 주간 보고서 `settlement`로 전이(`lastSettlementLog` 저장).
+  - 3교대(야간) 완료:
+    - 평일(납부일 아님): 일일 수입·지출 정산 + 확률적 대재앙 판정을 단 1회 실행 후 다음 날 오전 `event` 또는 주간 보고서 `settlement`(7일차·조기 실패)로 전이.
+    - 정기 납부일(3·6·9·12·14일차): 납부 전 일일 수입·지출 정산을 단 1회 실행하고 `pendingQuota` 저장 후 `quota` 단계로 전이 -> 플레이어가 4단계 제출량(`overpay`/`standard`/`underpay`/`skip`)을 선택(`submitQuota`)하면 단 1회 납부·대재앙·종료 판정 실행 후 다음 날 또는 `settlement`로 전이.
   - 테스트/레거시 호환: `menu -> event -> result -> settlement -> event 또는 ending` 전이 경로(`runSettlement`)도 유지한다.
-- 선택 버튼 클릭 즉시 입력을 잠그고(연타 방지), 새로고침 시 `phase`가 `result` 또는 `settlement`이면 저장된 스냅샷/로그를 그대로 표시하며 절대 재계산하지 않는다.
-- 세이브 스키마는 `SAVE_SCHEMA_VERSION = 2`를 유지하며, 버전 변경 시 `beekeeper.meta.v1`(도감·엔딩·업적·설정)을 보존하는 마이그레이션 경로를 제공한다.
+- 선택 버튼 클릭 즉시 입력을 잠그고(연타 방지), 새로고침 시 `phase`가 `quota`, `result`, `settlement`이면 저장된 스냅샷/로그/`pendingQuota`를 그대로 표시하며 절대 재계산하지 않는다.
+- 세이브 스키마는 `SAVE_SCHEMA_VERSION = 3`을 유지하며, 버전 변경 시 `beekeeper.meta.v1`(도감·엔딩·업적·설정)을 보존하는 마이그레이션 경로를 제공한다.
 
 ## 5. 무에셋(Asset-less) 자급 원칙
 - 외부 이미지, 폰트 CDN, MP3/WAV 파일 다운로드에 의존하지 않는다.

@@ -13,13 +13,13 @@
 - **기술 스택**: Vite + Vanilla ES Modules (무에셋: 인라인 SVG + 순수 CSS + Web Audio API)
 - **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
 - **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 디버그: `?debug=1`)
-- **현재 버전**: v2.0 (14일 × 하루 3교대 오전/오후/야간, 40개 사건, 8개 도감, 6개 엔딩, 10개 업적·칭호, 7일/14일 주간 종이 기밀 보고서 + 자원 등락 그래프, 한 화면 데스크톱 관제 레이아웃 + 선택지 팝업 + 실시간 자원 동기화, 일상 한국어 UI)
+- **현재 버전**: v2.1 (14일 × 하루 3교대, 정기 납부 4단계 수량 선택[많이 냄/평균치/적게 냄/내지 않음], 일일 수입·지출 강화 기반 하드 난이도, 확률적 대재앙 6종, 경로·자원·감시도 조건부 특수 사건 12종 포함 총 52사건, 8도감, 6엔딩, 12업적·칭호, 주간 종이 기밀 보고서, `SAVE_SCHEMA_VERSION = 3`)
 
 ## 3. 새 세션 작업 규칙
 - 코드 수정 후 푸시 전에 반드시 아래 4종 검증을 모두 통과해야 합니다:
   - `npm run validate` (Windows PowerShell 차단 시 `npm.cmd run validate`)
-  - `npm test` (`T01~T10` 전원 통과)
-  - `npm run simulate` (300판 밸런스 + 300시드 실패 경로, 크래시 0건, 6엔딩 도달)
+  - `npm test` (`T01~T13` 전원 통과)
+  - `npm run simulate` (300판 밸런스 + 초보·실패 경로, 크래시 0건, 6엔딩 도달, 대재앙·특수사건·4단계 납부 확인)
   - `npm run build`
   - 보안 검사: `src/` 내 `innerHTML`, `eval(`, `new Function` 0건 유지
 - `main` 브랜치에 `git push`하면 `.github/workflows/deploy.yml`이 자동 검증·빌드·GitHub Pages 배포를 수행합니다.
