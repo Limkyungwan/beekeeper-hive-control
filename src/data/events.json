@@ -1118,7 +1118,7 @@
   },
   {
     "id": "E032",
-    "title": "정수 계통 수질 점검",
+    "title": "식수 수질 점검",
     "category": "resident",
     "sender": "기술 담당자",
     "dayMin": 1,
@@ -1127,27 +1127,27 @@
     "repeatable": true,
     "cooldownDays": 4,
     "lowRisk": true,
-    "body": "거주구 식수 순환 계통에서 기준치를 웃도는 금속 이온이 검출되었다.",
+    "body": "거주 구역 식수 탱크에서 기준치를 넘는 오염 물질이 발견되었다.",
     "choices": [
       {
         "id": "A",
-        "label": "여과 카트리지 교체",
+        "label": "정수 필터 교체",
         "costs": { "material": 5 },
         "effects": { "food": 5, "trust": 4 },
-        "result": "정수 모듈을 새 것으로 교체해 식수 손실을 막고 주민들의 불안을 잠재웠다."
+        "result": "정수 필터를 새 것으로 바꿔 식수 손실을 막고 주민들의 불안을 잠재웠다."
       },
       {
         "id": "B",
-        "label": "끓임 배급 공지",
+        "label": "끓여 마시라고 공지",
         "effects": { "food": -2, "trust": -2, "workforce": -1 },
-        "result": "별도 자재 없이 임시 가열 지침만 내렸다. 불편이 커지며 사기가 다소 떨어졌다."
+        "result": "별도 자재 없이 물을 끓여 마시라는 안내만 내렸다. 불편이 커지며 분위기가 다소 가라앉았다."
       },
       {
         "id": "C",
-        "label": "비상 영양수 대체 지급",
+        "label": "비상 식수 대신 지급",
         "costs": { "food": 4 },
         "effects": { "workforce": 4, "trust": 3 },
-        "result": "비축 식량 창고의 정제수를 풀어 작업반의 탈수를 예방했다."
+        "result": "비축 창고의 깨끗한 물을 풀어 작업반이 지치지 않도록 도왔다."
       }
     ]
   },
@@ -1256,7 +1256,7 @@
   },
   {
     "id": "E036",
-    "title": "주 발전기 과열 경보",
+    "title": "발전기 과열 경고",
     "category": "facility",
     "sender": "기술 담당자",
     "dayMin": 4,
@@ -1265,26 +1265,26 @@
     "repeatable": true,
     "cooldownDays": 4,
     "lowRisk": false,
-    "body": "주 발전 코어의 냉각 펌프에서 이상 진동과 고열 경보가 울리고 있다.",
+    "body": "주 발전기의 냉각 펌프에서 심한 진동과 과열 경고가 울리고 있다.",
     "choices": [
       {
         "id": "A",
         "label": "예비 펌프 부품 교체",
         "costs": { "material": 6 },
         "effects": { "workforce": 3, "trust": 2 },
-        "result": "비축 자재로 냉각 펌프를 신속 교체해 코어 온도를 안정화했다."
+        "result": "비축 자재로 냉각 펌프를 빠르게 교체해 발전기 온도를 안정시켰다."
       },
       {
         "id": "B",
-        "label": "출력 제한 저속 운행",
+        "label": "출력을 낮춰 운행",
         "effects": { "material": -4, "food": -2, "workforce": 2 },
-        "result": "부하를 줄여 설비를 식히는 동안 생산과 배급 효율이 일시적으로 감소했다."
+        "result": "출력을 낮춰 기계를 식히는 동안 생산과 배급이 잠시 줄어들었다."
       },
       {
         "id": "C",
-        "label": "수동 냉각 강행 가동",
+        "label": "수동 냉각으로 강행",
         "effects": { "material": 4, "workforce": -5, "scrutiny": 3 },
-        "result": "인력을 투입해 수동 냉각을 유지하며 가동을 이어갔다. 작업자 여럿이 열탈진으로 쓰러졌다."
+        "result": "인력을 투입해 손으로 냉각 작업을 이어갔다. 더위와 과로로 작업자 여럿이 쓰러졌다."
       }
     ]
   },
@@ -1323,7 +1323,7 @@
   },
   {
     "id": "E038",
-    "title": "추락 드론 잔해 포착",
+    "title": "추락 드론 발견",
     "category": "external",
     "sender": "회수반",
     "dayMin": 4,
@@ -1332,31 +1332,31 @@
     "repeatable": true,
     "cooldownDays": 5,
     "lowRisk": false,
-    "body": "보호망 외곽 300m 지점에 추락한 중앙 수송 드론의 잔해가 스캔되었다.",
+    "body": "보호망 바깥 300m 지점에 추락한 중앙 수송 드론이 발견되었다.",
     "choices": [
       {
         "id": "A",
-        "label": "자체 회수팀 급파",
+        "label": "자체 회수팀 보내기",
         "effects": { "material": 10, "workforce": -4, "scrutiny": 6 },
-        "result": "외곽으로 회수반을 보내 고순도 합금과 부품을 대거 챙겼다. 중앙의 드론 비콘이 미승인 해체를 감지했다."
+        "result": "바깥으로 회수반을 보내 쓸 만한 부품을 대거 챙겼다. 중앙의 추적 신호가 무단 해체를 감지했다."
       },
       {
         "id": "B",
-        "label": "관제국에 좌표 보고",
+        "label": "중앙에 위치 보고",
         "effects": { "material": 4, "scrutiny": -6 },
-        "result": "손대지 않고 좌표를 넘기자 중앙이 감시 수위를 낮추며 소량의 사례 자재를 보냈다."
+        "result": "손대지 않고 위치만 알리자 중앙이 감시도를 낮추며 사례 자재를 보냈다."
       },
       {
         "id": "C",
         "label": "위험 구역 접근 금지",
         "effects": { "workforce": 3, "trust": 2 },
-        "result": "불필요한 위험을 피하고 회수반을 내부 정비에 배정했다."
+        "result": "불필요한 위험을 피하고 회수반을 내부 정비에 돌렸다."
       }
     ]
   },
   {
     "id": "E039",
-    "title": "의료실 약품 고갈",
+    "title": "의무실 약품 부족",
     "category": "resident",
     "sender": "회수반",
     "dayMin": 4,
@@ -1365,33 +1365,33 @@
     "repeatable": true,
     "cooldownDays": 5,
     "lowRisk": false,
-    "body": "연속된 교대 근무로 의무실의 진통제와 항생제가 바닥을 드러내고 있다.",
+    "body": "연속된 교대 근무로 의무실의 진통제와 기본 약품이 바닥을 드러내고 있다.",
     "choices": [
       {
         "id": "A",
-        "label": "식량 비축분으로 조달",
+        "label": "식량으로 약품 구하기",
         "costs": { "food": 6 },
         "effects": { "workforce": 6, "trust": 5 },
-        "result": "보급 식량 일부를 의료 키트와 교환해 의무실을 채웠다. 부상자들이 빠르게 복귀했다."
+        "result": "비축 식량 일부를 의료 용품과 바꿔 의무실을 채웠다. 다친 인원들이 빠르게 회복했다."
       },
       {
         "id": "B",
-        "label": "자재로 합성 설비 가동",
+        "label": "자재로 자체 제조",
         "costs": { "material": 6 },
         "effects": { "workforce": 5, "trust": 4 },
-        "result": "화학 필터 자재를 투입해 기초 의약품을 자체 생산했다."
+        "result": "자재를 들여 기본 의약품을 직접 만들어 채웠다."
       },
       {
         "id": "C",
-        "label": "중증 환자만 제한 투여",
+        "label": "심한 환자만 제한 지급",
         "effects": { "workforce": -4, "trust": -5, "scrutiny": -2 },
-        "result": "의약품 배급을 엄격히 통제해 재고를 아꼈다. 경상자들의 회복이 늦어지며 불만이 커졌다."
+        "result": "약품 지급을 엄격히 줄여 재고를 아꼈다. 가벼운 부상자들의 회복이 늦어지며 불만이 커졌다."
       }
     ]
   },
   {
     "id": "E040",
-    "title": "중앙 특별 징발 통지",
+    "title": "중앙 긴급 자재 요청",
     "category": "order",
     "sender": "중앙 관제국",
     "dayMin": 5,
@@ -1400,27 +1400,27 @@
     "repeatable": true,
     "cooldownDays": 5,
     "lowRisk": false,
-    "body": "인접 하이브의 외벽 복구를 명목으로 중앙 관제국이 임시 자재 공출을 하달했다.",
+    "body": "이웃 하이브의 외벽 수리를 이유로 중앙 관제국이 긴급 자재 지원을 요구했다.",
     "choices": [
       {
         "id": "A",
-        "label": "전량 공출 이행",
+        "label": "요구량 전부 보내기",
         "costs": { "material": 8 },
         "effects": { "scrutiny": -7, "trust": -3 },
-        "result": "요구된 자재를 즉시 수송 포드에 적재했다. 중앙의 신뢰가 크게 올라갔다."
+        "result": "요구된 자재를 바로 수송선에 실어 보냈다. 중앙의 평가가 크게 좋아졌다."
       },
       {
         "id": "B",
-        "label": "절반 지원으로 절충",
+        "label": "절반만 지원 협상",
         "costs": { "material": 4 },
         "effects": { "scrutiny": -1, "trust": 2 },
-        "result": "현장 유지에 필요한 최소치를 남기고 절반만 공출해 타협점을 찾았다."
+        "result": "현장에 꼭 필요한 만큼만 남기고 절반만 보내기로 합의했다."
       },
       {
         "id": "C",
-        "label": "자체 할당량 사유로 거절",
+        "label": "할당량 준비를 이유로 거절",
         "effects": { "scrutiny": 8, "trust": 5 },
-        "result": "HIVE-017의 정기 할당량 이행을 이유로 공출을 거절했다. 주민들은 환영했지만 중앙은 경고 메모를 남겼다."
+        "result": "우리 하이브의 정기 납부를 이유로 요청을 거절했다. 주민들은 반겼지만 중앙은 경고 기록을 남겼다."
       }
     ]
   }

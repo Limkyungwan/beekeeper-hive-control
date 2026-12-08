@@ -4,7 +4,7 @@ import endingsData from './data/endings.json';
 import achievementsData from './data/achievements.json';
 
 import { evaluateNewAchievements } from './core/achievements.js';
-import { PHASES } from './core/constants.js';
+import { PHASES, RESOURCE_KEYS } from './core/constants.js';
 import {
   applyChoice,
   getChoiceAvailability,
@@ -45,17 +45,19 @@ audio.configure(meta.settings);
 let state = null;
 let savedRun = null;
 let activeModal = null;
+let eventPopupOpen = false;
 let corruptInfo = null;
 let lastCompletionSignature = null;
 let seedInputValue = '';
+let pendingMigrationToast = null;
+let recentResourceDeltas = null;
+let deltaFlashTimer = null;
 
 function generateNewSeed() {
   const timePart = Date.now() & 0xffffffff;
   const perfPart = typeof performance !== 'undefined' ? Math.trunc(performance.now() * 1000) : 0;
   return ((timePart ^ (perfPart * 2654435761)) >>> 0) || 20261208;
 }
-
-let pendingMigrationToast = null;
 
 const initialSaveLoad = loadSaveState();
 if (initialSaveLoad.status === 'ok' && initialSaveLoad.state) {
@@ -66,6 +68,7 @@ if (initialSaveLoad.status === 'ok' && initialSaveLoad.state) {
     savedRun.phase === PHASES.SETTLEMENT
   ) {
     state = savedRun;
+    eventPopupOpen = savedRun.phase === PHASES.EVENT && savedRun.history.length === 0;
   } else {
     state = createInitialState(savedRun.seed, { phase: PHASES.MENU });
   }
@@ -89,10 +92,35 @@ function renderAll() {
     meta,
     memoryMode: isMemoryMode(),
     activeModal,
+    eventPopupOpen,
     corruptInfo,
     seedInputValue,
+    recentResourceDeltas,
   });
   if (debugPanel) debugPanel.render();
+}
+
+function triggerResourceDeltaFlash(beforeResources, afterResources) {
+  if (!beforeResources || !afterResources) return;
+  const diff = {};
+  let hasAny = false;
+  for (const key of RESOURCE_KEYS) {
+    const d = (afterResources[key] ?? 0) - (beforeResources[key] ?? 0);
+    if (d !== 0) {
+      diff[key] = d;
+      hasAny = true;
+    }
+  }
+  if (!hasAny) {
+    recentResourceDeltas = null;
+    return;
+  }
+  recentResourceDeltas = diff;
+  if (deltaFlashTimer) clearTimeout(deltaFlashTimer);
+  deltaFlashTimer = setTimeout(() => {
+    recentResourceDeltas = null;
+    renderAll();
+  }, 2600);
 }
 
 function awardAchievementsIfAny(nextState) {
@@ -125,7 +153,11 @@ function checkAlertTrigger(nextState) {
     nextState.resources.workforce <= 20 ||
     nextState.resources.trust <= 20;
   const badSettlement =
-    log && (Boolean(log.starvation) || (log.quota && !log.quota.paid) || Boolean(log.protectionPenalty));
+    log &&
+    (Boolean(log.starvation) ||
+      (log.quota && !log.quota.paid) ||
+      (log.failedQuotas && log.failedQuotas > 0) ||
+      Boolean(log.protectionPenalty));
   const failureEnding = nextState.endingId && endingMap.get(nextState.endingId)?.type === 'failure';
   return Boolean(dangerStats || badSettlement || failureEnding);
 }
@@ -170,6 +202,19 @@ const actions = {
     renderAll();
   },
 
+  openEventPopup() {
+    if (!state || state.phase !== PHASES.EVENT) return;
+    audio.playHover();
+    eventPopupOpen = true;
+    renderAll();
+  },
+
+  closeEventPopup() {
+    if (!eventPopupOpen) return;
+    eventPopupOpen = false;
+    renderAll();
+  },
+
   startNewGame(explicitSeed = null) {
     audio.playConfirm();
     let chosenSeed;
@@ -183,39 +228,49 @@ const actions = {
     const fresh = startGame(createInitialState(chosenSeed, { phase: PHASES.MENU }), eventsData);
     lastCompletionSignature = null;
     activeModal = null;
+    recentResourceDeltas = null;
+    eventPopupOpen = true;
     commitState(fresh);
   },
 
   restartSameSeed() {
     const targetSeed = state?.seed || savedRun?.seed || generateNewSeed();
     actions.startNewGame(targetSeed);
-    renderer.showToast(`동일 시드(#${targetSeed})로 DAY 01부터 다시 시작합니다.`);
+    renderer.showToast(`같은 시드(#${targetSeed})로 1일차부터 다시 시작합니다.`);
   },
 
   restartNewSeed() {
     const freshSeed = generateNewSeed();
     actions.startNewGame(freshSeed);
-    renderer.showToast(`새 시드(#${freshSeed})로 평가를 다시 시작합니다.`);
+    renderer.showToast(`새 시드(#${freshSeed})로 다시 시작합니다.`);
   },
 
   resumeGame() {
     if (!savedRun) return;
     audio.playConfirm();
     state = savedRun;
+    recentResourceDeltas = null;
+    eventPopupOpen = savedRun.phase === PHASES.EVENT && savedRun.history.length === 0;
     renderAll();
   },
 
   goToMenu() {
     audio.playHover();
+    eventPopupOpen = false;
     state = createInitialState(state?.seed || generateNewSeed(), { phase: PHASES.MENU });
     renderAll();
   },
 
   selectChoice(choiceId) {
     if (!state || state.phase !== PHASES.EVENT) return;
+    const prevResources = { ...state.resources };
     const prevUnlockedCount = state.unlockedRecords.length;
     const next = applyChoice(state, choiceId, eventsData);
     if (next === state) return;
+
+    // 선택 직후 팝업을 닫고 메인 운영 기록 + 좌측 리소스 실시간 변경점을 바로 보여준다
+    eventPopupOpen = false;
+    triggerResourceDeltaFlash(prevResources, next.resources);
 
     const recordUnlocked = next.unlockedRecords.length > prevUnlockedCount;
     if (recordUnlocked) {
@@ -235,19 +290,19 @@ const actions = {
       if (ds.quota) {
         renderer.showToast(
           ds.quota.paid
-            ? `DAY ${ds.day} 자동 정산 · 할당량(M ${ds.quota.required}) 납부 완료 → DAY ${next.day} 오전`
-            : `DAY ${ds.day} 경고 · 할당량(M ${ds.quota.required}) 미납! → DAY ${next.day} 오전`,
+            ? `${ds.day}일차 마감 · 자재 ${ds.quota.required} 납부 완료`
+            : `${ds.day}일차 경고 · 자재 ${ds.quota.required} 납부 실패!`,
         );
       } else if (ds.starvation) {
-        renderer.showToast(`DAY ${ds.day} 기아 경보 발생! (인력 -10, 신뢰 -8) → DAY ${next.day} 오전`);
+        renderer.showToast(`${ds.day}일차 식량 바닥! (인력 -10, 신뢰 -8)`);
       } else {
-        renderer.showToast(`DAY ${ds.day} 교대 종료 · 자동 정산 완료 → DAY ${next.day} 오전`);
+        renderer.showToast(`${ds.day}일차 마감 완료 · ${next.day}일차 오전 시작`);
       }
     } else if (recordUnlocked) {
       audio.playRecordUnlock();
       const newIds = next.lastChoiceSnapshot?.newlyUnlockedRecords || [];
       if (newIds.length > 0) {
-        renderer.showToast(`기밀 도감 해금: [${newIds.join(', ')}]`);
+        renderer.showToast(`새 기록 해금: [${newIds.join(', ')}]`);
       }
     } else {
       audio.playConfirm();
@@ -258,14 +313,13 @@ const actions = {
 
   proceedToSettlement() {
     if (!state || state.phase !== PHASES.RESULT) return;
+    const prevResources = { ...state.resources };
     const next = runSettlement(state, eventsData);
     if (next === state) return;
+    triggerResourceDeltaFlash(prevResources, next.resources);
 
-    if (checkAlertTrigger(next)) {
-      audio.playAlert();
-    } else {
-      audio.playSettlement();
-    }
+    if (checkAlertTrigger(next)) audio.playAlert();
+    else audio.playSettlement();
 
     commitState(next);
   },
@@ -276,6 +330,7 @@ const actions = {
     if (next === state) return;
 
     if (next.phase === PHASES.ENDING && next.endingId) {
+      eventPopupOpen = false;
       const sig = `${next.seed}:${next.day}:${next.endingId}`;
       const isNewCompletion = lastCompletionSignature !== sig;
       if (isNewCompletion) {
@@ -286,13 +341,11 @@ const actions = {
           countCompletion: true,
         });
       }
-      if (endingMap.get(next.endingId)?.type === 'failure') {
-        audio.playAlert();
-      } else {
-        audio.playRecordUnlock();
-      }
+      if (endingMap.get(next.endingId)?.type === 'failure') audio.playAlert();
+      else audio.playRecordUnlock();
     } else {
       audio.playConfirm();
+      eventPopupOpen = false;
     }
 
     commitState(next);
@@ -302,9 +355,9 @@ const actions = {
     const ok = await copyTextToClipboard(text);
     if (ok) {
       audio.playConfirm();
-      renderer.showToast('플레이 결과 요약이 클립보드에 복사되었습니다.');
+      renderer.showToast('플레이 결과를 클립보드에 복사했습니다.');
     } else {
-      renderer.showToast('클립보드 복사에 실패했습니다.');
+      renderer.showToast('복사에 실패했습니다.');
     }
   },
 
@@ -312,20 +365,17 @@ const actions = {
     const ok = await copyTextToClipboard(String(seed));
     if (ok) {
       audio.playConfirm();
-      renderer.showToast(`시드 코드(#${seed})가 클립보드에 복사되었습니다.`);
+      renderer.showToast(`시드 번호(#${seed})를 복사했습니다.`);
     } else {
       renderer.showToast('시드 복사에 실패했습니다.');
     }
   },
 
   selectTitle(title) {
-    meta = {
-      ...meta,
-      selectedTitle: title,
-    };
+    meta = { ...meta, selectedTitle: title };
     saveMeta(meta);
     audio.playConfirm();
-    renderer.showToast(`관리자 칭호를 [${title}](으)로 변경했습니다.`);
+    renderer.showToast(`관리자 칭호를 [${title}](으)로 바꿨습니다.`);
     renderAll();
   },
 
@@ -384,10 +434,12 @@ const actions = {
   resetCurrentSave() {
     clearSaveState();
     savedRun = null;
+    eventPopupOpen = false;
+    recentResourceDeltas = null;
     state = createInitialState(generateNewSeed(), { phase: PHASES.MENU });
     activeModal = null;
     audio.playConfirm();
-    renderer.showToast('진행 중인 평가 기록을 초기화했습니다.');
+    renderer.showToast('진행 중인 기록을 초기화했습니다.');
     renderAll();
   },
 
@@ -396,8 +448,9 @@ const actions = {
     savedRun = null;
     corruptInfo = null;
     activeModal = null;
+    eventPopupOpen = false;
     state = createInitialState(generateNewSeed(), { phase: PHASES.MENU });
-    renderer.showToast('손상된 저장 데이터를 초기화했습니다.');
+    renderer.showToast('손상된 저장 기록을 초기화했습니다.');
     renderAll();
   },
 };
@@ -418,13 +471,15 @@ debugPanel = createDebugPanel({
   events: eventsData,
   getState: () => state,
   onMutateState: (mutated) => {
+    const prevResources = state ? { ...state.resources } : null;
+    if (prevResources) triggerResourceDeltaFlash(prevResources, mutated.resources);
     commitState(mutated);
-    renderer.showToast('QA 디버그 상태가 반영되었습니다.');
+    renderer.showToast('QA 디버그 상태를 반영했습니다.');
   },
   onReset: () => actions.resetCurrentSave(),
 });
 
-// PC 키보드 단축키: 1 / 2 / 3 선택, Enter / Space 진행, Escape 모달 닫기
+// PC 키보드 단축키: 팝업 열림 시 [1][2][3] 선택 · [Esc] 닫기 / 닫힘 시 [Enter]/[Space] 보고 팝업 열기 또는 보고서 확인
 window.addEventListener('keydown', (e) => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   const tag = e.target?.tagName;
@@ -440,13 +495,28 @@ window.addEventListener('keydown', (e) => {
 
   if (!state || renderer.isLocked()) return;
 
-  if (state.phase === PHASES.EVENT && ['1', '2', '3'].includes(e.key)) {
-    const ev = eventMap.get(state.currentEventId);
-    const idx = Number(e.key) - 1;
-    const choice = ev?.choices?.[idx];
-    if (choice && getChoiceAvailability(state, choice).available) {
+  if (state.phase === PHASES.EVENT) {
+    if (eventPopupOpen) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        actions.closeEventPopup();
+        return;
+      }
+      if (['1', '2', '3'].includes(e.key)) {
+        const ev = eventMap.get(state.currentEventId);
+        const idx = Number(e.key) - 1;
+        const choice = ev?.choices?.[idx];
+        if (choice && getChoiceAvailability(state, choice).available) {
+          e.preventDefault();
+          actions.selectChoice(choice.id);
+        }
+      }
+      return;
+    }
+
+    if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      actions.selectChoice(choice.id);
+      actions.openEventPopup();
     }
     return;
   }
