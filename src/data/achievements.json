@@ -1,0 +1,82 @@
+[
+  {
+    "id": "ACH_FIRST_SURVIVE",
+    "tier": "normal",
+    "tierLabel": "일반",
+    "title": "첫 생존 보고",
+    "rewardTitle": "생존 관리자",
+    "description": "14일 정기 평가에서 생존 엔딩에 최초로 도달했습니다."
+  },
+  {
+    "id": "ACH_PERFECT_QUOTA",
+    "tier": "normal",
+    "tierLabel": "일반",
+    "title": "무결점 납부관",
+    "rewardTitle": "무결점 납부관",
+    "description": "단 한 번의 미납 없이 정기 자재 할당량 5회를 모두 완납했습니다."
+  },
+  {
+    "id": "ACH_TRUST_90",
+    "tier": "normal",
+    "tierLabel": "일반",
+    "title": "하이브의 구심점",
+    "rewardTitle": "주민의 방패",
+    "description": "평가 도중 주민 신뢰(T) 90 이상을 달성했습니다."
+  },
+  {
+    "id": "ACH_INDEPENDENT",
+    "tier": "rare",
+    "tierLabel": "희귀",
+    "title": "자립 선언",
+    "rewardTitle": "자립의 개척자",
+    "description": "독립 설비를 가동하여 '독자 운용(INDEPENDENT_HIVE)' 엔딩을 달성했습니다."
+  },
+  {
+    "id": "ACH_MODEL",
+    "tier": "rare",
+    "tierLabel": "희귀",
+    "title": "모범 통제관",
+    "rewardTitle": "중앙 모범관",
+    "description": "완벽한 통제와 납부로 '모범 하이브(MODEL_HIVE)' 엔딩을 달성했습니다."
+  },
+  {
+    "id": "ACH_ZERO_DAMAGE_CLEAR",
+    "tier": "rare",
+    "tierLabel": "희귀",
+    "title": "완벽한 차폐",
+    "rewardTitle": "철벽 관제사",
+    "description": "14일간 보호망 손상 0회·할당량 미납 0회로 생존 평가를 마쳤습니다."
+  },
+  {
+    "id": "ACH_ALL_RECORDS",
+    "tier": "rare",
+    "tierLabel": "희귀",
+    "title": "기밀 아카이브 완성",
+    "rewardTitle": "기밀 기록관",
+    "description": "하이브 기밀 도감 8종을 모두 해금했습니다."
+  },
+  {
+    "id": "ACH_ALL_SURVIVAL",
+    "tier": "rare",
+    "tierLabel": "희귀",
+    "title": "생존의 세 갈래",
+    "rewardTitle": "운명의 설계자",
+    "description": "생존 엔딩 3종(독자 운용·모범 하이브·조건부 생존)을 모두 달성했습니다."
+  },
+  {
+    "id": "ACH_IRON_NERVE",
+    "tier": "miracle",
+    "tierLabel": "기적",
+    "title": "벼랑 끝의 생존자",
+    "rewardTitle": "강철 신경",
+    "description": "감시도 80 이상 또는 인력·신뢰 20 이하의 치명적 위기를 겪고도 14일 생존에 성공했습니다."
+  },
+  {
+    "id": "ACH_ALL_ENDINGS",
+    "tier": "miracle",
+    "tierLabel": "기적",
+    "title": "관제실의 전설",
+    "rewardTitle": "HIVE-017 전설",
+    "description": "생존 3종과 실패 3종, 총 6종 엔딩을 모두 수집했습니다."
+  }
+]

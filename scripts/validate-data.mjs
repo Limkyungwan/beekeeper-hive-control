@@ -65,6 +65,7 @@ function validateConditionTree(node, context) {
 const events = loadJson('../src/data/events.json');
 const records = loadJson('../src/data/records.json');
 const endings = loadJson('../src/data/endings.json');
+const achievements = loadJson('../src/data/achievements.json');
 
 // 1. Validate records.json
 if (!Array.isArray(records) || records.length !== 8) {
@@ -256,6 +257,26 @@ for (const recId of recordIds) {
   }
 }
 
+// 5. Validate achievements.json
+if (!Array.isArray(achievements) || achievements.length === 0) {
+  fail('achievements.json must be a non-empty array');
+} else {
+  const achIds = new Set();
+  const validTiers = ['normal', 'rare', 'miracle'];
+  for (const ach of achievements) {
+    if (!ach.id || typeof ach.id !== 'string') {
+      fail('Achievement missing string id');
+      continue;
+    }
+    if (achIds.has(ach.id)) fail(`Duplicate achievement id: ${ach.id}`);
+    achIds.add(ach.id);
+    if (!validTiers.includes(ach.tier)) fail(`Achievement ${ach.id}: invalid tier "${ach.tier}"`);
+    if (!ach.title || !ach.description || !ach.rewardTitle) {
+      fail(`Achievement ${ach.id}: missing title, description, or rewardTitle`);
+    }
+  }
+}
+
 if (errors.length > 0) {
   console.error(`[VALIDATE FAILED] ${errors.length} error(s):`);
   for (const err of errors) {
@@ -265,5 +286,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[VALIDATE OK] ${events.length} events, ${records.length} records, ${endings.length} endings verified with 0 errors.`,
+  `[VALIDATE OK] ${events.length} events, ${records.length} records, ${endings.length} endings, ${achievements.length} achievements verified with 0 errors.`,
 );

@@ -1,4 +1,6 @@
 import {
+  FLAG_KEYS,
+  FLAG_LABELS,
   MAX_DAYS,
   PHASES,
   QUOTA_TABLE,
@@ -6,6 +8,7 @@ import {
   RESOURCE_META,
 } from '../core/constants.js';
 import { getChoiceAvailability, getNextQuotaInfo } from '../core/engine.js';
+import { DEFAULT_MANAGER_TITLE } from '../infra/storage.js';
 
 const CATEGORY_LABELS = {
   order: '관제 명령',
@@ -77,9 +80,6 @@ function createHexEmblem(className) {
   return svg;
 }
 
-/**
- * 5개 자원 전용 인라인 SVG 아이콘 (무에셋 원칙)
- */
 function createResourceIcon(key) {
   const svg = svgEl('svg', {
     viewBox: '0 0 24 24',
@@ -93,7 +93,6 @@ function createResourceIcon(key) {
   });
 
   if (key === 'food') {
-    // 식량: 곡물/배급 잎사귀 + 보급 캡슐
     svg.append(
       svgEl('path', { d: 'M12 21V9' }),
       svgEl('path', { d: 'M12 13C8 13 5 10.5 5 6.5C9 6.5 12 9 12 13Z' }),
@@ -101,14 +100,12 @@ function createResourceIcon(key) {
       svgEl('path', { d: 'M8 21h8' }),
     );
   } else if (key === 'material') {
-    // 자재: 아이소메트릭 보급 큐브/육각 블록
     svg.append(
       svgEl('polygon', { points: '12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5' }),
       svgEl('polyline', { points: '4,7.5 12,12 20,7.5' }),
       svgEl('line', { x1: '12', y1: '12', x2: '12', y2: '21' }),
     );
   } else if (key === 'workforce') {
-    // 인력: 작업 인원 실루엣
     svg.append(
       svgEl('circle', { cx: '9', cy: '8', r: '3.2' }),
       svgEl('path', { d: 'M3.5 19.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5' }),
@@ -116,13 +113,11 @@ function createResourceIcon(key) {
       svgEl('path', { d: 'M16.5 14c2.2 0 4 1.6 4 4.2' }),
     );
   } else if (key === 'trust') {
-    // 주민 신뢰: 보호 방패 + 신뢰 체크
     svg.append(
       svgEl('path', { d: 'M12 3l7 3v5.5c0 4.5-3 7.8-7 9.5-4-1.7-7-5-7-9.5V6l7-3z' }),
       svgEl('polyline', { points: '9,12 11.2,14.2 15.5,9.8' }),
     );
   } else if (key === 'scrutiny') {
-    // 감시도: 중앙 관제 감시 렌즈/눈
     svg.append(
       svgEl('path', { d: 'M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z' }),
       svgEl('circle', { cx: '12', cy: '12', r: '3' }),
@@ -134,6 +129,54 @@ function createResourceIcon(key) {
 
 function formatSigned(num) {
   return num > 0 ? `+${num}` : `${num}`;
+}
+
+/**
+ * "자재 - 6" / "자재 + 6" 형태로 포맷하고 이득(녹색)/손실(적색) 분류
+ */
+function formatResourceChangeText(key, delta) {
+  const meta = RESOURCE_META[key];
+  const label = meta ? meta.label : key;
+  const sign = delta > 0 ? '+' : '-';
+  return `${label} ${sign} ${Math.abs(delta)}`;
+}
+
+function isFavorableDelta(key, delta) {
+  const meta = RESOURCE_META[key];
+  if (!meta) return delta > 0;
+  return meta.higherIsBetter ? delta > 0 : delta < 0;
+}
+
+function buildDeltaBadges(deltasObj) {
+  const gains = [];
+  const losses = [];
+
+  for (const key of RESOURCE_KEYS) {
+    const val = deltasObj?.[key];
+    if (!val) continue;
+    const favorable = isFavorableDelta(key, val);
+    const chip = el('span', {
+      className: `choice-delta ${favorable ? 'is-gain' : 'is-loss'}`,
+      text: formatResourceChangeText(key, val),
+    });
+    if (favorable) gains.push(chip);
+    else losses.push(chip);
+  }
+
+  return [...gains, ...losses];
+}
+
+function getChoiceNetDeltas(choice) {
+  const net = {};
+  for (const key of RESOURCE_KEYS) {
+    const cost = choice.costs?.[key] || 0;
+    const eff = choice.effects?.[key] || 0;
+    const total = eff - cost;
+    if (total !== 0) {
+      net[key] = total;
+    }
+  }
+  return net;
 }
 
 function isResourceDanger(key, val) {
@@ -150,12 +193,13 @@ function isResourceWarn(key, val) {
   return false;
 }
 
-export function buildResultSummaryText(state, ending, recordsTotal) {
+export function buildResultSummaryText(state, ending, recordsTotal, managerTitle) {
   const { food, material, workforce, trust, scrutiny } = state.resources;
   const survivedDays = state.lastSettlementLog?.day || state.day;
   const resultType = ending.type === 'survival' ? '생존 완료' : '관리 종료';
+  const titleStr = managerTitle ? ` [${managerTitle}]` : '';
   return [
-    '[BEEKEEPER : HIVE CONTROL — HIVE-017 평가 기록]',
+    `[BEEKEEPER : HIVE CONTROL — HIVE-017 평가 기록${titleStr}]`,
     `판정: ${ending.title} (${ending.code} · ${resultType})`,
     `생존 일수: ${survivedDays}일 / ${MAX_DAYS}일`,
     `할당량 납부: 성공 ${state.paidCount}회 / 미납 ${state.missedQuota}회`,
@@ -171,6 +215,7 @@ export function createRenderer({
   events,
   records,
   endings,
+  achievements,
   actions,
 }) {
   const eventMap = new Map(events.map((e) => [e.id, e]));
@@ -186,7 +231,7 @@ export function createRenderer({
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastRoot.replaceChildren();
-    }, 2400);
+    }, 2800);
   }
 
   function withInputLock(fn) {
@@ -217,9 +262,6 @@ export function createRenderer({
     document.body.classList.toggle('danger-alert', isDangerState(state));
   }
 
-  /**
-   * 상황실 모니터 하우징 래퍼 (모든 화면을 관제 모니터 프레임 내부에 렌더링)
-   */
   function wrapInMonitorFrame(state, screenChildren) {
     const danger = isDangerState(state);
     const isMenu = !state || state.phase === PHASES.MENU;
@@ -254,7 +296,7 @@ export function createRenderer({
         el('span'),
       ]),
       el('div', { className: 'bezel-left-meta' }, [
-        el('span', { text: state?.seed ? `CH-${String(state.seed).slice(-4)}` : 'READY' }),
+        el('span', { text: state?.seed ? `SEED #${state.seed}` : 'READY' }),
         el('span', { className: 'bezel-screw' }),
       ]),
     ]);
@@ -266,9 +308,6 @@ export function createRenderer({
     ]);
   }
 
-  /**
-   * 상단 상황실 커맨드 바 (날짜, 현재 단계, 할당량, 유틸리티 버튼)
-   */
   function renderTopBar(state, meta) {
     const displayDay =
       state.phase === PHASES.SETTLEMENT && state.lastSettlementLog
@@ -289,6 +328,7 @@ export function createRenderer({
           el('span', { className: 'hud-hive-code', text: 'HIVE-017' }),
           el('span', { className: 'hud-day', text: `DAY ${String(displayDay).padStart(2, '0')}/${MAX_DAYS}` }),
         ]),
+        el('span', { className: 'manager-title-chip', text: `[${meta.selectedTitle || DEFAULT_MANAGER_TITLE}]` }),
         el('span', { className: 'hud-phase-pill', text: PHASE_LABELS[state.phase] || 'ACTIVE' }),
         el('span', {
           className: `hud-quota-chip${nextQuota && nextQuota.daysLeft === 0 ? ' is-today' : ''}`,
@@ -296,6 +336,24 @@ export function createRenderer({
         }),
       ]),
       el('div', { className: 'hud-actions' }, [
+        el('button', {
+          type: 'button',
+          className: 'icon-btn is-restart',
+          text: '다시시작',
+          onClick: () => actions.openModal('restart'),
+        }),
+        el('button', {
+          type: 'button',
+          className: 'icon-btn',
+          text: `연대기 ${state.history.length}`,
+          onClick: () => actions.openModal('chronicle'),
+        }),
+        el('button', {
+          type: 'button',
+          className: 'icon-btn',
+          text: `업적 ${(meta.unlockedAchievements || []).length}/${achievements.length}`,
+          onClick: () => actions.openModal('achievements'),
+        }),
         el('button', {
           type: 'button',
           className: 'icon-btn',
@@ -331,8 +389,37 @@ export function createRenderer({
   }
 
   /**
-   * 좌측 보유 리소스 통합 사이드바 (아이콘 + 수치 + 게이지 + 하이브 상태)
+   * 14일 진행 타임라인 바 (할당량 납부일 표시 포함)
    */
+  function renderTimelineStrip(state) {
+    const displayDay =
+      state.phase === PHASES.SETTLEMENT && state.lastSettlementLog
+        ? state.lastSettlementLog.day
+        : state.day;
+
+    const cells = [];
+    for (let d = 1; d <= MAX_DAYS; d += 1) {
+      const quota = QUOTA_TABLE[d];
+      const cls = [
+        'tl-cell',
+        d < displayDay ? 'is-past' : '',
+        d === displayDay ? 'is-current' : '',
+        quota ? 'is-quota' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      cells.push(
+        el('div', {
+          className: cls,
+          title: quota ? `${d}일차 (정기 할당량: 자재 ${quota})` : `${d}일차`,
+          text: String(d).padStart(2, '0'),
+        }),
+      );
+    }
+
+    return el('div', { className: 'timeline-strip', 'aria-label': '14일 평가 진행 타임라인' }, cells);
+  }
+
   function renderResourceSidebar(state, memoryMode) {
     const stackNodes = RESOURCE_KEYS.map((key) => {
       const metaInfo = RESOURCE_META[key];
@@ -377,9 +464,6 @@ export function createRenderer({
     if (shieldDamaged) {
       badges.push(el('span', { className: 'badge badge-danger', text: '[보호망 손상 · W-3]' }));
     }
-    if (state.flags.independenceReady) {
-      badges.push(el('span', { className: 'badge badge-good', text: '[독립 설비 준비됨]' }));
-    }
     if (state.missedQuota > 0) {
       badges.push(
         el('span', {
@@ -388,6 +472,18 @@ export function createRenderer({
         }),
       );
     }
+
+    // 활성 플래그/특성 (도시뮬 특성 태그 참고)
+    const activeFlags = FLAG_KEYS.filter((k) => Boolean(state.flags?.[k]));
+    const traitNodes = activeFlags.map((flagKey) => {
+      const cls =
+        flagKey === 'protectionDamaged'
+          ? 'trait-pill is-danger'
+          : flagKey === 'independenceReady' || flagKey === 'unionSupport' || flagKey === 'archiveFound'
+            ? 'trait-pill is-good'
+            : 'trait-pill';
+      return el('span', { className: cls, text: FLAG_LABELS[flagKey] || flagKey });
+    });
 
     const telemetrySection = el('div', { className: 'sidebar-telemetry' }, [
       el('div', { className: 'telemetry-mini-grid' }, [
@@ -407,6 +503,21 @@ export function createRenderer({
         ]),
       ]),
       badges.length > 0 ? el('div', { className: 'status-badges' }, badges) : null,
+      el('div', { className: 'sidebar-traits' }, [
+        el('span', { className: 'sidebar-sublabel', text: '활성 상태 · 특성 (ACTIVE FLAGS)' }),
+        traitNodes.length > 0
+          ? el('div', { className: 'trait-pills' }, traitNodes)
+          : el('span', { className: 'sidebar-sublabel', text: '특이 상태 없음' }),
+      ]),
+      el('div', { className: 'sidebar-seed-row' }, [
+        el('span', { text: `SEED #${state.seed}` }),
+        el('button', {
+          type: 'button',
+          className: 'sidebar-seed-copy',
+          text: '시드 복사',
+          onClick: () => actions.copySeed(state.seed),
+        }),
+      ]),
     ]);
 
     return el(
@@ -423,11 +534,108 @@ export function createRenderer({
     );
   }
 
-  function renderMenu(savedRun, meta, memoryMode) {
+  /**
+   * 실시간 관제 연대기 로그 항목 생성 (도시뮬 연대기 참고)
+   */
+  function buildChronicleEntries(history, { newestFirst = true, limit = null } = {}) {
+    if (!Array.isArray(history) || history.length === 0) {
+      return [
+        el('div', { className: 'chronicle-entry' }, [
+          el('span', { className: 'chronicle-sub', text: '아직 기록된 관제 이력이 없습니다. 첫 명령을 선택하세요.' }),
+        ]),
+      ];
+    }
+
+    let list = newestFirst ? [...history].reverse() : [...history];
+    if (typeof limit === 'number' && limit > 0) {
+      list = list.slice(0, limit);
+    }
+
+    return list.map((item) => {
+      const dayTag = `DAY ${String(item.day).padStart(2, '0')}`;
+      if (item.type === 'settlement') {
+        const notes = [];
+        if (item.quotaPaid === true) notes.push(`할당량 납부 완료 (M ${item.quotaRequired})`);
+        else if (item.quotaPaid === false) notes.push(`할당량 미납 경고 (M ${item.quotaRequired})`);
+        if (item.starvation) notes.push('기아 페널티 발생');
+        if (item.protectionDamaged) notes.push('보호망 손상 (인력 - 3)');
+        if (!item.supportActive) notes.push('보호 지원 중단');
+        if (notes.length === 0) notes.push('일일 정산 정상 완료');
+
+        const isAlert = item.quotaPaid === false || item.starvation || item.protectionDamaged;
+        const r = item.afterResources;
+        const snapStr = r
+          ? `잔고 F ${r.food} · M ${r.material} · W ${r.workforce} · T ${r.trust} · S ${r.scrutiny}`
+          : '';
+
+        return el('div', { className: `chronicle-entry is-settlement${isAlert ? ' is-alert' : ''}` }, [
+          el('div', { className: 'chronicle-entry-top' }, [
+            el('span', { className: 'chronicle-day', text: `${dayTag} // 정산 보고` }),
+            el('span', { className: 'chronicle-sub', text: snapStr }),
+          ]),
+          el('span', { className: 'chronicle-text', text: notes.join(' · ') }),
+        ]);
+      }
+
+      const deltaBadges = item.deltas ? buildDeltaBadges(item.deltas) : [];
+      return el('div', { className: 'chronicle-entry' }, [
+        el('div', { className: 'chronicle-entry-top' }, [
+          el('span', { className: 'chronicle-day', text: `${dayTag} // ${item.eventId}` }),
+          item.sender ? el('span', { className: 'chronicle-sub', text: item.sender }) : null,
+        ]),
+        el('span', {
+          className: 'chronicle-text',
+          text: `${item.eventTitle} → [${item.choiceId}] ${item.choiceLabel}`,
+        }),
+        deltaBadges.length > 0 ? el('div', { className: 'chronicle-deltas' }, deltaBadges) : null,
+      ]);
+    });
+  }
+
+  function renderChroniclePanel(state) {
+    return el('section', { className: 'chronicle-panel', 'aria-label': '관제 연대기 로그' }, [
+      el('div', { className: 'chronicle-head' }, [
+        el('span', { text: `관제 연대기 // OPERATIONS LOG (${state.history.length}건)` }),
+        el('button', {
+          type: 'button',
+          className: 'sidebar-seed-copy',
+          text: '전체 연대기',
+          onClick: () => actions.openModal('chronicle'),
+        }),
+      ]),
+      el('div', { className: 'chronicle-list' }, buildChronicleEntries(state.history, { newestFirst: true, limit: 8 })),
+    ]);
+  }
+
+  function renderMenu(savedRun, meta, memoryMode, seedInputValue) {
     const hasResumableSave =
       savedRun &&
       savedRun.phase !== PHASES.MENU &&
       savedRun.phase !== PHASES.ENDING;
+
+    const seedInput = el('input', {
+      type: 'text',
+      className: 'seed-input',
+      placeholder: '시드 입력 (숫자/문자, 비우면 무작위)',
+      'aria-label': '평가 시드 입력',
+    });
+    seedInput.value = seedInputValue || '';
+    seedInput.addEventListener('input', () => {
+      actions.setSeedInput(seedInput.value);
+    });
+
+    const seedBox = el('div', { className: 'seed-box' }, [
+      el('span', { className: 'seed-box-label', text: '평가 시드 설정 // LIFE SEED (같은 시드로 동일 사건 재도전 가능)' }),
+      el('div', { className: 'seed-input-row' }, [
+        seedInput,
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm btn-secondary',
+          text: '랜덤 시드',
+          onClick: () => actions.randomizeSeedInput(),
+        }),
+      ]),
+    ]);
 
     const btnNodes = [];
     if (hasResumableSave) {
@@ -464,6 +672,12 @@ export function createRenderer({
       el('button', {
         type: 'button',
         className: 'btn btn-sm',
+        text: `업적 · 칭호 (${(meta.unlockedAchievements || []).length}/${achievements.length})`,
+        onClick: () => actions.openModal('achievements'),
+      }),
+      el('button', {
+        type: 'button',
+        className: 'btn btn-sm',
         text: `도감 (${meta.unlockedRecords.length}/${records.length})`,
         onClick: () => actions.openModal('codex'),
       }),
@@ -473,17 +687,11 @@ export function createRenderer({
         text: `엔딩 기록 (${meta.unlockedEndings.length}/${endings.length})`,
         onClick: () => actions.openModal('endings'),
       }),
-      el('button', {
-        type: 'button',
-        className: 'btn btn-sm',
-        text: '단말기 설정',
-        onClick: () => actions.openModal('settings'),
-      }),
     ]);
 
     const cardChildren = [
       createHexEmblem('menu-emblem'),
-      el('div', { className: 'menu-kicker', text: 'BEEKEEPER CENTRAL CONTROL · STANDBY TERMINAL' }),
+      el('div', { className: 'menu-kicker', text: `ADMIN-017 · [${meta.selectedTitle || DEFAULT_MANAGER_TITLE}]` }),
       el('h1', { className: 'menu-title', text: 'BEEKEEPER : HIVE CONTROL' }),
       el('p', { className: 'menu-subtitle', text: '비키퍼 : 하이브 관제실 — HIVE-017 상황실 단말기' }),
     ];
@@ -499,12 +707,21 @@ export function createRenderer({
         className: 'menu-quote',
         text: '"당신은 하이브를 지키는 관리자다. 그러나 하이브를 지켜 주는 조직은 매일 당신의 보호 대상에게 대가를 요구한다."',
       }),
+      seedBox,
       el('div', { className: 'menu-buttons' }, btnNodes),
       subGrid,
+      el('button', {
+        type: 'button',
+        className: 'btn btn-sm',
+        style: 'width: 100%; max-width: 400px;',
+        text: '단말기 설정 (CRT · 사운드 · 초기화)',
+        onClick: () => actions.openModal('settings'),
+      }),
       el('div', { className: 'menu-stats' }, [
         el('span', { text: `완료 평가: ${meta.completedRuns}회` }),
-        el('span', { text: `엔딩 달성: ${meta.unlockedEndings.length}/${endings.length}` }),
-        el('span', { text: `도감 해금: ${meta.unlockedRecords.length}/${records.length}` }),
+        el('span', { text: `엔딩: ${meta.unlockedEndings.length}/${endings.length}` }),
+        el('span', { text: `업적: ${(meta.unlockedAchievements || []).length}/${achievements.length}` }),
+        el('span', { text: `도감: ${meta.unlockedRecords.length}/${records.length}` }),
       ]),
     );
 
@@ -525,25 +742,22 @@ export function createRenderer({
 
     const choiceNodes = ev.choices.map((choice, idx) => {
       const avail = getChoiceAvailability(state, choice);
-      const tags = [];
+      const netDeltas = getChoiceNetDeltas(choice);
+      const deltaChips = buildDeltaBadges(netDeltas);
 
-      if (choice.costs && typeof choice.costs === 'object') {
-        for (const [resKey, costVal] of Object.entries(choice.costs)) {
-          if (costVal > 0) {
-            const meta = RESOURCE_META[resKey];
-            tags.push(
-              el('span', {
-                className: 'cost-tag',
-                text: `비용: ${meta ? meta.label : resKey} ${costVal}`,
-              }),
-            );
-          }
-        }
+      if (choice.setFlags?.protectionDamaged === true) {
+        deltaChips.push(el('span', { className: 'choice-delta is-loss', text: '보호망 손상' }));
+      } else if (choice.setFlags?.protectionDamaged === false && state.flags.protectionDamaged) {
+        deltaChips.push(el('span', { className: 'choice-delta is-gain', text: '보호망 복구' }));
+      }
+
+      if (choice.setFlags?.independenceReady) {
+        deltaChips.push(el('span', { className: 'choice-delta is-gain', text: '독립 설비 준비' }));
       }
 
       if (!avail.available) {
         for (const reason of avail.reasons) {
-          tags.push(el('span', { className: 'lock-reason', text: `불가: ${reason}` }));
+          deltaChips.push(el('span', { className: 'lock-reason', text: `불가: ${reason}` }));
         }
       }
 
@@ -567,7 +781,7 @@ export function createRenderer({
             el('span', { className: 'key-cap', text: String(idx + 1) }),
             el('span', { className: 'choice-label', text: `${choice.id}. ${choice.label}` }),
           ]),
-          tags.length > 0 ? el('div', { className: 'choice-tags' }, tags) : null,
+          deltaChips.length > 0 ? el('div', { className: 'choice-delta-group' }, deltaChips) : null,
         ],
       );
     });
@@ -587,10 +801,10 @@ export function createRenderer({
       el('h2', { className: 'event-title', text: ev.title }),
       el('p', { className: 'event-body', text: ev.body }),
       el('div', { className: 'choice-list' }, choiceNodes),
-      el('div', { className: 'keyboard-hint', text: '단축키: [1] [2] [3] 명령 선택' }),
+      el('div', { className: 'keyboard-hint', text: '단축키: [1] [2] [3] 명령 선택 · 녹색=이득 / 적색=손실' }),
     ]);
 
-    return el('main', { className: 'main-stage' }, [card]);
+    return el('main', { className: 'main-stage' }, [card, renderChroniclePanel(state)]);
   }
 
   function renderResultView(state) {
@@ -603,12 +817,11 @@ export function createRenderer({
     for (const key of RESOURCE_KEYS) {
       const delta = snap.deltas[key];
       if (!delta) continue;
-      const meta = RESOURCE_META[key];
-      const isGood = meta.higherIsBetter ? delta > 0 : delta < 0;
+      const isGood = isFavorableDelta(key, delta);
       deltaNodes.push(
         el('span', {
           className: `delta-chip ${isGood ? 'is-good' : 'is-bad'}`,
-          text: `${meta.label} ${formatSigned(delta)}`,
+          text: formatResourceChangeText(key, delta),
         }),
       );
     }
@@ -667,12 +880,10 @@ export function createRenderer({
 
     return el('main', { className: 'main-stage' }, [
       el('section', { className: 'terminal-card' }, bodyNodes),
+      renderChroniclePanel(state),
     ]);
   }
 
-  /**
-   * 기밀문서 스타일 일일 정산 보고서 (Classified Dossier Report)
-   */
   function renderSettlementView(state) {
     const log = state.lastSettlementLog;
     if (!log) {
@@ -688,7 +899,6 @@ export function createRenderer({
       isFailure || log.starvation || (log.quota && !log.quota.paid) || log.protectionPenalty,
     );
 
-    // 보고서 상단 스탬프 문구 및 상태 결정
     let stampText = '정산 승인 // VERIFIED';
     let stampClass = 'dossier-stamp';
     if (isFailure) {
@@ -716,7 +926,6 @@ export function createRenderer({
       .filter(Boolean)
       .join(' ');
 
-    // SECTION 01: 일일 수지 명세 테이블
     const section1Rows = [
       el('tr', {}, [
         el('td', {}, [
@@ -728,7 +937,7 @@ export function createRenderer({
         ]),
         el('td', {
           className: 'col-val',
-          text: `식량 ${formatSigned(log.production.food)} / 자재 ${formatSigned(log.production.material)}`,
+          text: `식량 + ${log.production.food} / 자재 + ${log.production.material}`,
         }),
       ]),
       el('tr', { className: log.support.active ? '' : 'row-warn' }, [
@@ -744,7 +953,7 @@ export function createRenderer({
         el('td', {
           className: 'col-val',
           text: log.support.active
-            ? `식량 +${log.support.food} / 자재 +${log.support.material}`
+            ? `식량 + ${log.support.food} / 자재 + ${log.support.material}`
             : '지급 중단 (0)',
         }),
       ]),
@@ -753,11 +962,10 @@ export function createRenderer({
           el('span', { className: 'dossier-item-title', text: '거주민 일일 식량 소비' }),
           el('span', { className: 'dossier-item-sub', text: '기초 배급 기준 정액 차감' }),
         ]),
-        el('td', { className: 'col-val', text: `식량 ${log.consumption.food}` }),
+        el('td', { className: 'col-val', text: `식량 - ${Math.abs(log.consumption.food)}` }),
       ]),
     ];
 
-    // SECTION 02: 할당량 감사 및 특이 사항
     const section2Rows = [];
     if (log.starvation) {
       section2Rows.push(
@@ -768,7 +976,7 @@ export function createRenderer({
           ]),
           el('td', {
             className: 'col-val',
-            text: `인력 ${log.starvation.workforceDelta} / 신뢰 ${log.starvation.trustDelta}`,
+            text: `인력 - ${Math.abs(log.starvation.workforceDelta)} / 신뢰 - ${Math.abs(log.starvation.trustDelta)}`,
           }),
         ]),
       );
@@ -794,8 +1002,8 @@ export function createRenderer({
           el('td', {
             className: 'col-val',
             text: log.quota.paid
-              ? `자재 ${log.quota.materialDelta} / 감시도 ${log.quota.scrutinyDelta}`
-              : `자재 0 / 감시도 +${log.quota.scrutinyDelta} / 신뢰 ${log.quota.trustDelta}`,
+              ? `자재 - ${Math.abs(log.quota.materialDelta)} / 감시도 - ${Math.abs(log.quota.scrutinyDelta)}`
+              : `자재 0 / 감시도 + ${log.quota.scrutinyDelta} / 신뢰 - ${Math.abs(log.quota.trustDelta)}`,
           }),
         ]),
       );
@@ -808,7 +1016,7 @@ export function createRenderer({
             el('span', { className: 'dossier-item-title', text: '[설비 손상] 보호망 누수 피해' }),
             el('span', { className: 'dossier-item-sub', text: '미보수 외곽 차폐막으로 인한 일일 인력 소모' }),
           ]),
-          el('td', { className: 'col-val', text: `인력 ${log.protectionPenalty.workforceDelta}` }),
+          el('td', { className: 'col-val', text: `인력 - ${Math.abs(log.protectionPenalty.workforceDelta)}` }),
         ]),
       );
     }
@@ -843,18 +1051,13 @@ export function createRenderer({
       );
     }
 
-    // SECTION 03: 정산 전후 자원 잔고 스냅샷
     const balanceCells = RESOURCE_KEYS.map((key) => {
       const metaInfo = RESOURCE_META[key];
       const before = log.beforeResources[key];
       const after = log.afterResources[key];
       const diff = after - before;
       const diffCls =
-        diff === 0
-          ? 'is-flat'
-          : (metaInfo.higherIsBetter ? diff > 0 : diff < 0)
-            ? 'is-good'
-            : 'is-bad';
+        diff === 0 ? 'is-flat' : isFavorableDelta(key, diff) ? 'is-good' : 'is-bad';
 
       return el('div', { className: 'balance-cell' }, [
         el('div', { className: 'balance-k', text: `${metaInfo.label} (${metaInfo.code})` }),
@@ -984,12 +1187,25 @@ export function createRenderer({
         }),
       ]),
       el('div', { className: 'stat-box' }, [
-        el('div', { className: 'stat-label', text: '엔딩 수집 · 도감' }),
+        el('div', { className: 'stat-label', text: '엔딩 · 업적 · 도감' }),
         el('div', {
           className: 'stat-value',
-          text: `엔딩 ${meta.unlockedEndings.length}/${endings.length} · 도감 ${meta.unlockedRecords.length}/${records.length}`,
+          text: `엔딩 ${meta.unlockedEndings.length}/${endings.length} · 업적 ${(meta.unlockedAchievements || []).length}/${achievements.length}`,
         }),
       ]),
+    ]);
+
+    const chronicleRecap = el('section', { className: 'chronicle-panel' }, [
+      el('div', { className: 'chronicle-head' }, [
+        el('span', { text: `이번 평가 전체 관제 연대기 (SEED #${state.seed})` }),
+        el('button', {
+          type: 'button',
+          className: 'sidebar-seed-copy',
+          text: '시드 복사',
+          onClick: () => actions.copySeed(state.seed),
+        }),
+      ]),
+      el('div', { className: 'chronicle-list' }, buildChronicleEntries(state.history, { newestFirst: false })),
     ]);
 
     return el('main', { className: 'main-stage' }, [
@@ -1012,28 +1228,38 @@ export function createRenderer({
             type: 'button',
             className: 'btn btn-secondary',
             text: '플레이 결과 요약 복사',
-            onClick: () => actions.copySummary(buildResultSummaryText(state, ending, records.length)),
+            onClick: () =>
+              actions.copySummary(
+                buildResultSummaryText(state, ending, records.length, meta.selectedTitle),
+              ),
           }),
           el('div', { className: 'ending-actions-row' }, [
             el('button', {
               type: 'button',
               className: 'btn btn-primary',
-              text: '새 평가 시작',
-              onClick: () => actions.startNewGame(),
+              text: '새 시드로 다시시작',
+              onClick: () => actions.restartNewSeed(),
             }),
             el('button', {
               type: 'button',
-              className: 'btn',
-              text: '메인 단말기로',
-              onClick: () => actions.goToMenu(),
+              className: 'btn btn-secondary',
+              text: `같은 시드 재도전 (#${state.seed})`,
+              onClick: () => actions.restartSameSeed(),
             }),
           ]),
+          el('button', {
+            type: 'button',
+            className: 'btn btn-sm',
+            text: '메인 단말기로 돌아가기',
+            onClick: () => actions.goToMenu(),
+          }),
         ]),
       ]),
+      chronicleRecap,
     ]);
   }
 
-  function renderModal(activeModal, meta, corruptInfo) {
+  function renderModal(activeModal, state, meta, corruptInfo) {
     modalRoot.replaceChildren();
     if (!activeModal) return;
 
@@ -1041,13 +1267,136 @@ export function createRenderer({
     const bodyChildren = [];
     const footerChildren = [];
 
-    if (activeModal === 'tutorial') {
+    if (activeModal === 'restart') {
+      const displayDay =
+        state?.phase === PHASES.SETTLEMENT && state.lastSettlementLog
+          ? state.lastSettlementLog.day
+          : state?.day || 1;
+      title = '평가 다시시작 확인';
+      bodyChildren.push(
+        el('p', {
+          className: 'record-body',
+          text: `현재 진행 중인 DAY ${String(displayDay).padStart(2, '0')} 평가(시드 #${state?.seed || '-'})를 종료하고 DAY 01부터 새로 시작합니다. 해금된 도감·엔딩·업적은 유지됩니다.`,
+        }),
+        el('div', { className: 'restart-options' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn btn-primary',
+            text: '새 시드로 다시시작 (새로운 사건 순서)',
+            onClick: () => actions.restartNewSeed(),
+          }),
+          el('button', {
+            type: 'button',
+            className: 'btn btn-secondary',
+            text: `같은 시드로 다시시작 (#${state?.seed || '-'})`,
+            onClick: () => actions.restartSameSeed(),
+          }),
+        ]),
+      );
+      footerChildren.push(
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm',
+          text: '취소 (계속 진행)',
+          onClick: () => actions.closeModal(),
+        }),
+      );
+    } else if (activeModal === 'chronicle') {
+      title = `전체 관제 연대기 (SEED #${state?.seed || '-'})`;
+      bodyChildren.push(
+        el(
+          'div',
+          { className: 'chronicle-list is-full' },
+          buildChronicleEntries(state?.history || [], { newestFirst: false }),
+        ),
+      );
+      footerChildren.push(
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm btn-secondary',
+          text: '시드 복사',
+          onClick: () => actions.copySeed(state?.seed || ''),
+        }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm btn-primary',
+          text: '닫기',
+          onClick: () => actions.closeModal(),
+        }),
+      );
+    } else if (activeModal === 'achievements') {
+      const unlockedSet = new Set(meta.unlockedAchievements || []);
+      const currentTitle = meta.selectedTitle || DEFAULT_MANAGER_TITLE;
+      title = `업적 & 관리자 칭호 (${unlockedSet.size}/${achievements.length})`;
+
+      bodyChildren.push(
+        el('div', { className: 'setting-row' }, [
+          el('div', {}, [
+            el('div', { className: 'setting-label', text: `현재 장착 칭호: [${currentTitle}]` }),
+            el('div', { className: 'setting-sub', text: '업적을 달성하면 새로운 관리자 칭호를 단말기에 장착할 수 있습니다.' }),
+          ]),
+          currentTitle !== DEFAULT_MANAGER_TITLE
+            ? el('button', {
+                type: 'button',
+                className: 'btn btn-sm',
+                text: '기본 칭호',
+                onClick: () => actions.selectTitle(DEFAULT_MANAGER_TITLE),
+              })
+            : null,
+        ]),
+      );
+
+      for (const ach of achievements) {
+        const unlocked = unlockedSet.has(ach.id);
+        const equipped = currentTitle === ach.rewardTitle;
+        bodyChildren.push(
+          el('article', { className: `record-item${unlocked ? '' : ' is-locked'}` }, [
+            el('div', { className: 'record-head' }, [
+              el('span', {
+                className: 'record-title',
+                text: unlocked ? ach.title : `[미달성] ${ach.title}`,
+              }),
+              el('span', { className: `ach-tier tier-${ach.tier}`, text: ach.tierLabel }),
+            ]),
+            el('p', { className: 'record-body', text: ach.description }),
+            el('div', { className: 'ach-footer' }, [
+              el('span', { text: `보상 칭호: [${ach.rewardTitle}]` }),
+              unlocked
+                ? el('button', {
+                    type: 'button',
+                    className: `btn btn-sm ${equipped ? 'btn-primary' : 'btn-secondary'}`,
+                    disabled: equipped,
+                    text: equipped ? '장착 중' : '칭호 장착',
+                    onClick: () => actions.selectTitle(ach.rewardTitle),
+                  })
+                : el('span', { text: '잠금됨' }),
+            ]),
+          ]),
+        );
+      }
+
+      footerChildren.push(
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm btn-primary',
+          text: '닫기',
+          onClick: () => actions.closeModal(),
+        }),
+      );
+    } else if (activeModal === 'tutorial') {
       title = 'HIVE-017 관제 지침 (튜토리얼)';
       bodyChildren.push(
         el('p', {
           className: 'record-body',
           text: '당신은 외곽 중계 하이브(HIVE-017)의 신규 관리자입니다. 상황실 관제 모니터를 통해 14일간의 정기 평가 동안 좌측의 5개 보유 자원을 관리하고 정기 자재 할당량을 납부하세요.',
         }),
+        el('div', { className: 'record-item' }, [
+          el('div', { className: 'record-title', text: '선택지 손익 표시 (녹색 이득 / 적색 손실)' }),
+          el('p', {
+            className: 'record-body',
+            text: '각 명령 버튼 아래에는 예상 자원 변동이 표시됩니다. 녹색(예: 자재 + 6, 감시도 - 5)은 유리한 이득을, 빨간색(예: 자재 - 6, 감시도 + 8)은 소모 또는 불리한 손실을 뜻합니다.',
+          }),
+        ]),
         el('div', { className: 'record-item' }, [
           el('div', { className: 'record-title', text: '5개 핵심 자원 (0~100)' }),
           el('p', {
@@ -1073,10 +1422,10 @@ export function createRenderer({
           ]),
         ]),
         el('div', { className: 'record-item' }, [
-          el('div', { className: 'record-title', text: '조작 안내' }),
+          el('div', { className: 'record-title', text: '시드 · 연대기 · 업적 & 단축키' }),
           el('p', {
             className: 'record-body',
-            text: '버튼 클릭/터치 또는 PC 키보드 [1][2][3]으로 선택하고, [Enter] 또는 [Space]로 일일 정산 기밀 보고서 결재 및 다음 날 진행을 수행합니다.',
+            text: '같은 시드를 입력하면 동일한 사건 흐름으로 재도전할 수 있습니다. PC 키보드 [1][2][3]으로 선택, [Enter]/[Space]로 보고서 결재 및 다음 날 진행이 가능합니다.',
           }),
         ]),
       );
@@ -1188,7 +1537,7 @@ export function createRenderer({
         el('div', { className: 'setting-row' }, [
           el('div', {}, [
             el('div', { className: 'setting-label', text: '진행 중인 평가 초기화' }),
-            el('div', { className: 'setting-sub', text: '도감·엔딩 기록은 유지되고 현재 판만 초기화됩니다.' }),
+            el('div', { className: 'setting-sub', text: '도감·엔딩·업적 기록은 유지되고 현재 판만 초기화됩니다.' }),
           ]),
           el('button', {
             type: 'button',
@@ -1267,13 +1616,13 @@ export function createRenderer({
     modalRoot.appendChild(backdrop);
   }
 
-  function render({ state, savedRun, meta, memoryMode, activeModal, corruptInfo }) {
+  function render({ state, savedRun, meta, memoryMode, activeModal, corruptInfo, seedInputValue }) {
     applyGlobalEffects(state, meta);
     appRoot.replaceChildren();
 
     let screenChildren;
     if (!state || state.phase === PHASES.MENU) {
-      screenChildren = [renderMenu(savedRun, meta, memoryMode)];
+      screenChildren = [renderMenu(savedRun, meta, memoryMode, seedInputValue)];
     } else {
       let mainView;
       if (state.phase === PHASES.EVENT) {
@@ -1288,6 +1637,7 @@ export function createRenderer({
 
       screenChildren = [
         renderTopBar(state, meta),
+        renderTimelineStrip(state),
         el('div', { className: 'console-body' }, [
           renderResourceSidebar(state, memoryMode),
           mainView,
@@ -1296,7 +1646,7 @@ export function createRenderer({
     }
 
     appRoot.appendChild(wrapInMonitorFrame(state, screenChildren));
-    renderModal(activeModal, meta, corruptInfo);
+    renderModal(activeModal, state, meta, corruptInfo);
   }
 
   return {

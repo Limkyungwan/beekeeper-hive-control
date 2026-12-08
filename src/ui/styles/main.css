@@ -2015,3 +2015,398 @@ select:focus-visible {
     display: none;
   }
 }
+
+/* =========================================================
+   선택지 손실(적색) / 이득(녹색) 태그 ("자재 - 6" / "자재 + 6")
+   ========================================================= */
+.choice-delta-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 34px;
+}
+
+.choice-delta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.choice-delta.is-gain {
+  background: rgba(111, 184, 138, 0.16);
+  border: 1px solid rgba(111, 184, 138, 0.65);
+  color: #8ee0ad;
+}
+
+.choice-delta.is-loss {
+  background: rgba(217, 83, 79, 0.17);
+  border: 1px solid rgba(217, 83, 79, 0.72);
+  color: #ff9490;
+}
+
+.choice-delta.is-meta {
+  background: rgba(107, 142, 155, 0.14);
+  border: 1px solid rgba(107, 142, 155, 0.48);
+  color: #a6cad6;
+}
+
+/* 다시시작 버튼 강조 */
+.icon-btn.is-restart {
+  border-color: rgba(229, 169, 59, 0.55);
+  color: var(--accent);
+}
+
+.icon-btn.is-restart:hover {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+/* 관리자 칭호 배지 */
+.manager-title-chip {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(229, 169, 59, 0.45);
+  background: rgba(229, 169, 59, 0.1);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* 14일 진행 타임라인 바 (도시뮬 시간 흐름 참고) */
+.timeline-strip {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 3px;
+  padding: 6px 14px;
+  background: rgba(12, 15, 18, 0.92);
+  border-bottom: 1px solid var(--border);
+}
+
+.tl-cell {
+  position: relative;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 3px 2px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-dim);
+  line-height: 1.15;
+  user-select: none;
+}
+
+.tl-cell.is-past {
+  background: rgba(107, 142, 155, 0.16);
+  border-color: rgba(107, 142, 155, 0.45);
+  color: #9ec0cc;
+}
+
+.tl-cell.is-current {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 800;
+  box-shadow: 0 0 8px rgba(229, 169, 59, 0.35);
+}
+
+.tl-cell.is-quota::after {
+  content: "Q";
+  display: block;
+  font-size: 8px;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+/* 시드 입력 패널 (메뉴) & 시드 바 (사이드바) */
+.seed-box {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  text-align: left;
+}
+
+.seed-box-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--secondary);
+  font-weight: 700;
+}
+
+.seed-input-row {
+  display: flex;
+  gap: 6px;
+}
+
+.seed-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 6px 10px;
+  background: #0d0f11;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.seed-input::placeholder {
+  color: var(--text-dim);
+}
+
+.sidebar-seed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.sidebar-seed-copy {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 2px 7px;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  color: var(--secondary);
+}
+
+.sidebar-seed-copy:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 좌측 활성 특성/플래그 */
+.sidebar-traits {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sidebar-sublabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+
+.trait-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.trait-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(107, 142, 155, 0.45);
+  background: rgba(107, 142, 155, 0.12);
+  color: #b4d2dc;
+}
+
+.trait-pill.is-good {
+  border-color: rgba(111, 184, 138, 0.55);
+  background: rgba(111, 184, 138, 0.14);
+  color: #9de0b6;
+}
+
+.trait-pill.is-danger {
+  border-color: rgba(217, 83, 79, 0.65);
+  background: rgba(217, 83, 79, 0.16);
+  color: #ff9894;
+}
+
+/* 실시간 관제 연대기 / 일대기 로그 (도시뮬 연대기 참고) */
+.chronicle-panel {
+  width: 100%;
+  background: rgba(16, 19, 23, 0.9);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chronicle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--secondary);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.chronicle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 185px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.chronicle-list.is-full {
+  max-height: none;
+}
+
+.chronicle-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  background: var(--bg-elevated);
+  border-left: 2px solid var(--secondary);
+  border-radius: 0 3px 3px 0;
+  font-size: 12.5px;
+}
+
+.chronicle-entry.is-settlement {
+  border-left-color: var(--accent);
+  background: rgba(229, 169, 59, 0.05);
+}
+
+.chronicle-entry.is-alert {
+  border-left-color: var(--danger);
+  background: rgba(217, 83, 79, 0.08);
+}
+
+.chronicle-entry-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chronicle-day {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.chronicle-text {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.chronicle-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.chronicle-deltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.chronicle-deltas .choice-delta {
+  font-size: 10.5px;
+  padding: 1px 6px;
+}
+
+/* 업적 등급 배지 (일반 / 희귀 / 기적) */
+.ach-tier {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+
+.ach-tier.tier-normal {
+  background: var(--secondary-dim);
+  border: 1px solid var(--secondary);
+  color: #a9ccd8;
+}
+
+.ach-tier.tier-rare {
+  background: var(--accent-dim);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+
+.ach-tier.tier-miracle {
+  background: linear-gradient(90deg, rgba(217, 83, 79, 0.25), rgba(229, 169, 59, 0.25));
+  border: 1px solid #f0b94d;
+  color: #ffd782;
+}
+
+.ach-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.restart-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+@media (max-width: 820px) {
+  .timeline-strip {
+    padding: 5px 8px;
+    gap: 2px;
+  }
+
+  .tl-cell {
+    font-size: 9px;
+    padding: 2px 1px;
+  }
+
+  .choice-delta-group {
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 440px) {
+  .manager-title-chip {
+    display: none;
+  }
+
+  .timeline-strip {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}

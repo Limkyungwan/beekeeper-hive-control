@@ -1,7 +1,9 @@
 import eventsData from './data/events.json';
 import recordsData from './data/records.json';
 import endingsData from './data/endings.json';
+import achievementsData from './data/achievements.json';
 
+import { evaluateNewAchievements } from './core/achievements.js';
 import { PHASES } from './core/constants.js';
 import {
   applyChoice,
@@ -10,6 +12,7 @@ import {
   runSettlement,
   startGame,
 } from './core/engine.js';
+import { normalizeSeed } from './core/prng.js';
 import { createInitialState } from './core/state.js';
 import { audio } from './infra/audio.js';
 import {
@@ -32,17 +35,19 @@ const debugRoot = document.getElementById('debug-root');
 
 const eventMap = new Map(eventsData.map((e) => [e.id, e]));
 const endingMap = new Map(endingsData.map((e) => [e.id, e]));
+const achievementMap = new Map(achievementsData.map((a) => [a.id, a]));
 
 initStorage();
 
 let meta = loadMeta();
 audio.configure(meta.settings);
 
-let state = null; // 현재 화면 표시 상태 (phase: 'menu' 포함)
-let savedRun = null; // 저장된 진행 상태 (메뉴에서 '이어하기' 표시용)
+let state = null;
+let savedRun = null;
 let activeModal = null;
 let corruptInfo = null;
 let lastCompletionSignature = null;
+let seedInputValue = '';
 
 function generateNewSeed() {
   const timePart = Date.now() & 0xffffffff;
@@ -53,7 +58,6 @@ function generateNewSeed() {
 const initialSaveLoad = loadSaveState();
 if (initialSaveLoad.status === 'ok' && initialSaveLoad.state) {
   savedRun = initialSaveLoad.state;
-  // 새로고침 시 result / settlement / event 상태라면 재계산 없이 저장된 스냅샷 그대로 복원
   if (
     savedRun.phase === PHASES.EVENT ||
     savedRun.phase === PHASES.RESULT ||
@@ -81,8 +85,22 @@ function renderAll() {
     memoryMode: isMemoryMode(),
     activeModal,
     corruptInfo,
+    seedInputValue,
   });
   if (debugPanel) debugPanel.render();
+}
+
+function awardAchievementsIfAny(nextState) {
+  const newly = evaluateNewAchievements(nextState, meta, achievementsData);
+  if (newly.length > 0) {
+    meta = mergeMetaProgress(meta, { unlockedAchievements: newly });
+    const first = achievementMap.get(newly[0]);
+    const extra = newly.length > 1 ? ` 외 ${newly.length - 1}건` : '';
+    if (first) {
+      renderer.showToast(`업적 달성 [${first.tierLabel}]: ${first.title}${extra}`);
+    }
+    audio.playRecordUnlock();
+  }
 }
 
 function commitState(nextState) {
@@ -91,6 +109,7 @@ function commitState(nextState) {
     savedRun = nextState;
     saveGameState(nextState);
   }
+  awardAchievementsIfAny(nextState);
   renderAll();
 }
 
@@ -136,11 +155,42 @@ const actions = {
     audio.playHover();
   },
 
-  startNewGame() {
+  setSeedInput(val) {
+    seedInputValue = String(val ?? '');
+  },
+
+  randomizeSeedInput() {
+    audio.playHover();
+    seedInputValue = String(generateNewSeed());
+    renderAll();
+  },
+
+  startNewGame(explicitSeed = null) {
     audio.playConfirm();
-    const fresh = startGame(createInitialState(generateNewSeed(), { phase: PHASES.MENU }), eventsData);
+    let chosenSeed;
+    if (explicitSeed !== null && explicitSeed !== undefined && String(explicitSeed).trim() !== '') {
+      chosenSeed = normalizeSeed(explicitSeed);
+    } else if (state?.phase === PHASES.MENU && seedInputValue.trim() !== '') {
+      chosenSeed = normalizeSeed(seedInputValue.trim());
+    } else {
+      chosenSeed = generateNewSeed();
+    }
+    const fresh = startGame(createInitialState(chosenSeed, { phase: PHASES.MENU }), eventsData);
     lastCompletionSignature = null;
+    activeModal = null;
     commitState(fresh);
+  },
+
+  restartSameSeed() {
+    const targetSeed = state?.seed || savedRun?.seed || generateNewSeed();
+    actions.startNewGame(targetSeed);
+    renderer.showToast(`동일 시드(#${targetSeed})로 DAY 01부터 다시 시작합니다.`);
+  },
+
+  restartNewSeed() {
+    const freshSeed = generateNewSeed();
+    actions.startNewGame(freshSeed);
+    renderer.showToast(`새 시드(#${freshSeed})로 평가를 다시 시작합니다.`);
   },
 
   resumeGame() {
@@ -224,6 +274,27 @@ const actions = {
     }
   },
 
+  async copySeed(seed) {
+    const ok = await copyTextToClipboard(String(seed));
+    if (ok) {
+      audio.playConfirm();
+      renderer.showToast(`시드 코드(#${seed})가 클립보드에 복사되었습니다.`);
+    } else {
+      renderer.showToast('시드 복사에 실패했습니다.');
+    }
+  },
+
+  selectTitle(title) {
+    meta = {
+      ...meta,
+      selectedTitle: title,
+    };
+    saveMeta(meta);
+    audio.playConfirm();
+    renderer.showToast(`관리자 칭호를 [${title}](으)로 변경했습니다.`);
+    renderAll();
+  },
+
   openModal(modalName) {
     audio.playHover();
     activeModal = modalName;
@@ -304,6 +375,7 @@ const renderer = createRenderer({
   events: eventsData,
   records: recordsData,
   endings: endingsData,
+  achievements: achievementsData,
   actions,
 });
 

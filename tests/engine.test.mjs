@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { evaluateNewAchievements } from '../src/core/achievements.js';
 import { ENDING_IDS, PHASES } from '../src/core/constants.js';
 import {
   applyChoice,
@@ -15,6 +16,9 @@ import { createInitialState } from '../src/core/state.js';
 
 const events = JSON.parse(
   readFileSync(new URL('../src/data/events.json', import.meta.url), 'utf8'),
+);
+const achievements = JSON.parse(
+  readFileSync(new URL('../src/data/achievements.json', import.meta.url), 'utf8'),
 );
 
 test('T01: 1일 E019 A 정산 결과 정확히 F62, M59, W70, T48, S15', () => {
@@ -303,4 +307,32 @@ test('T09: 보호망 손상(W-3), 할당량 3회 미납 TAKEOVER, 생존 엔딩 
   const pickedEvent = events.find((e) => e.id === pickD2.eventId);
   assert.equal(pickedEvent.lowRisk, true);
 });
+
+test('T10: 관제 연대기(choice+settlement) 기록 및 업적 해금 평가 검증', () => {
+  let s = startGame(createInitialState(888, { phase: PHASES.MENU }), events);
+  s = applyChoice(s, 'B', events);
+  s = runSettlement(s, events);
+  assert.equal(s.history.length, 2);
+  assert.equal(s.history[0].type, 'choice');
+  assert.equal(s.history[1].type, 'settlement');
+
+  // 14일 위기 극복 생존(독자 운용 + 무피해 + 5납부 + 신뢰90) 시 업적 일괄 판정
+  const mockEnd = createInitialState(888, { phase: PHASES.ENDING });
+  mockEnd.day = 14;
+  mockEnd.endingId = ENDING_IDS.INDEPENDENT_HIVE;
+  mockEnd.paidCount = 5;
+  mockEnd.missedQuota = 0;
+  mockEnd.everDamaged = false;
+  mockEnd.hadCrisis = true;
+  mockEnd.resources = { food: 40, material: 30, workforce: 60, trust: 92, scrutiny: 40 };
+
+  const earned = evaluateNewAchievements(mockEnd, { unlockedAchievements: [], unlockedEndings: [], unlockedRecords: [] }, achievements);
+  assert.ok(earned.includes('ACH_FIRST_SURVIVE'));
+  assert.ok(earned.includes('ACH_PERFECT_QUOTA'));
+  assert.ok(earned.includes('ACH_TRUST_90'));
+  assert.ok(earned.includes('ACH_INDEPENDENT'));
+  assert.ok(earned.includes('ACH_ZERO_DAMAGE_CLEAR'));
+  assert.ok(earned.includes('ACH_IRON_NERVE'));
+});
+
 

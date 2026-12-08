@@ -2,11 +2,14 @@ import { isValidSaveState } from '../core/state.js';
 
 export const SAVE_KEY = 'beekeeper.save.v1';
 export const META_KEY = 'beekeeper.meta.v1';
+export const DEFAULT_MANAGER_TITLE = '신임 관리자';
 
 const DEFAULT_META = Object.freeze({
   version: 1,
   unlockedEndings: [],
   unlockedRecords: [],
+  unlockedAchievements: [],
+  selectedTitle: DEFAULT_MANAGER_TITLE,
   completedRuns: 0,
   settings: {
     muted: false,
@@ -84,11 +87,19 @@ export function loadSaveState() {
   try {
     const parsed = JSON.parse(raw);
     if (!isValidSaveState(parsed)) {
-      return { status: 'corrupted', state: null, reason: '저장 데이터 형식이 현재 버전과 일치하지 않습니다.' };
+      return {
+        status: 'corrupted',
+        state: null,
+        reason: '저장 데이터 형식이 현재 버전과 일치하지 않습니다.',
+      };
     }
     return { status: 'ok', state: parsed };
   } catch {
-    return { status: 'corrupted', state: null, reason: '저장 데이터가 손상되어 해석할 수 없습니다.' };
+    return {
+      status: 'corrupted',
+      state: null,
+      reason: '저장 데이터가 손상되어 해석할 수 없습니다.',
+    };
   }
 }
 
@@ -110,6 +121,8 @@ function createDefaultMeta() {
     version: DEFAULT_META.version,
     unlockedEndings: [],
     unlockedRecords: [],
+    unlockedAchievements: [],
+    selectedTitle: DEFAULT_MANAGER_TITLE,
     completedRuns: 0,
     settings: { ...DEFAULT_META.settings },
   };
@@ -123,9 +136,23 @@ export function loadMeta() {
     if (!parsed || typeof parsed !== 'object') return createDefaultMeta();
     return {
       version: 1,
-      unlockedEndings: Array.isArray(parsed.unlockedEndings) ? [...new Set(parsed.unlockedEndings)] : [],
-      unlockedRecords: Array.isArray(parsed.unlockedRecords) ? [...new Set(parsed.unlockedRecords)] : [],
-      completedRuns: Number.isInteger(parsed.completedRuns) && parsed.completedRuns >= 0 ? parsed.completedRuns : 0,
+      unlockedEndings: Array.isArray(parsed.unlockedEndings)
+        ? [...new Set(parsed.unlockedEndings)]
+        : [],
+      unlockedRecords: Array.isArray(parsed.unlockedRecords)
+        ? [...new Set(parsed.unlockedRecords)]
+        : [],
+      unlockedAchievements: Array.isArray(parsed.unlockedAchievements)
+        ? [...new Set(parsed.unlockedAchievements)]
+        : [],
+      selectedTitle:
+        typeof parsed.selectedTitle === 'string' && parsed.selectedTitle.trim() !== ''
+          ? parsed.selectedTitle
+          : DEFAULT_MANAGER_TITLE,
+      completedRuns:
+        Number.isInteger(parsed.completedRuns) && parsed.completedRuns >= 0
+          ? parsed.completedRuns
+          : 0,
       settings: {
         muted: Boolean(parsed.settings?.muted ?? DEFAULT_META.settings.muted),
         volume:
@@ -151,17 +178,26 @@ export function saveMeta(meta) {
   }
 }
 
-export function mergeMetaProgress(meta, { unlockedRecords = [], endingId = null, countCompletion = false }) {
+export function mergeMetaProgress(
+  meta,
+  { unlockedRecords = [], unlockedAchievements = [], endingId = null, countCompletion = false },
+) {
   const next = {
     ...meta,
     unlockedEndings: [...meta.unlockedEndings],
     unlockedRecords: [...meta.unlockedRecords],
+    unlockedAchievements: [...(meta.unlockedAchievements || [])],
     settings: { ...meta.settings },
   };
 
   for (const r of unlockedRecords) {
     if (r && !next.unlockedRecords.includes(r)) {
       next.unlockedRecords.push(r);
+    }
+  }
+  for (const a of unlockedAchievements) {
+    if (a && !next.unlockedAchievements.includes(a)) {
+      next.unlockedAchievements.push(a);
     }
   }
   if (endingId && !next.unlockedEndings.includes(endingId)) {

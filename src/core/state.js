@@ -33,7 +33,11 @@ export function cloneState(state) {
     seenEvents: [...state.seenEvents],
     queuedEvents: state.queuedEvents.map((q) => ({ ...q })),
     unlockedRecords: [...state.unlockedRecords],
-    history: state.history.map((h) => ({ ...h })),
+    history: state.history.map((h) => ({
+      ...h,
+      ...(h.deltas ? { deltas: { ...h.deltas } } : {}),
+      ...(h.afterResources ? { afterResources: { ...h.afterResources } } : {}),
+    })),
     lastChoiceSnapshot: state.lastChoiceSnapshot
       ? {
           ...state.lastChoiceSnapshot,
@@ -87,6 +91,8 @@ export function createInitialState(seed = 20261208, options = {}) {
     queuedEvents: [],
     unlockedRecords: [],
     endingId: null,
+    hadCrisis: false,
+    everDamaged: false,
     lastChoiceSnapshot: null,
     lastSettlementLog: null,
     history: [],

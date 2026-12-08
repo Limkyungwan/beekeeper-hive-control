@@ -153,6 +153,17 @@ export function applyChoice(state, choiceId, events) {
     deltas[key] = afterResources[key] - beforeResources[key];
   }
 
+  if (next.flags.protectionDamaged) {
+    next.everDamaged = true;
+  }
+  if (
+    next.resources.scrutiny >= 80 ||
+    next.resources.workforce <= 20 ||
+    next.resources.trust <= 20
+  ) {
+    next.hadCrisis = true;
+  }
+
   next.lastChoiceSnapshot = {
     day: next.day,
     eventId: currentEvent.id,
@@ -171,11 +182,15 @@ export function applyChoice(state, choiceId, events) {
   };
 
   next.history.push({
+    type: 'choice',
     day: next.day,
     eventId: currentEvent.id,
     eventTitle: currentEvent.title,
+    sender: currentEvent.sender,
     choiceId: choice.id,
     choiceLabel: choice.label,
+    resultText: choice.result,
+    deltas: { ...deltas },
   });
 
   next.phase = PHASES.RESULT;
@@ -297,12 +312,21 @@ export function runSettlement(state, events) {
   // Step 4: 보호망 손상 페널티
   let protectionPenalty = null;
   if (next.flags.protectionDamaged === true) {
+    next.everDamaged = true;
     next.resources.workforce = clampResource(
       next.resources.workforce + PROTECTION_DAMAGED_WORKFORCE_DELTA,
     );
     protectionPenalty = {
       workforceDelta: PROTECTION_DAMAGED_WORKFORCE_DELTA,
     };
+  }
+
+  if (
+    next.resources.scrutiny >= 80 ||
+    next.resources.workforce <= 20 ||
+    next.resources.trust <= 20
+  ) {
+    next.hadCrisis = true;
   }
 
   // Step 5: 종료 조건 판정
@@ -337,6 +361,18 @@ export function runSettlement(state, events) {
     protectionPenalty,
     endingId,
   };
+
+  next.history.push({
+    type: 'settlement',
+    day: settledDay,
+    quotaPaid: quota ? quota.paid : null,
+    quotaRequired: quota ? quota.required : null,
+    starvation: Boolean(starvation),
+    protectionDamaged: Boolean(protectionPenalty),
+    supportActive,
+    endingId,
+    afterResources: { ...afterResources },
+  });
 
   next.phase = PHASES.SETTLEMENT;
   return next;
