@@ -784,61 +784,151 @@ select:focus-visible {
 }
 
 /* =========================================================
-   기밀문서 일일 정산 보고서 (Classified Dossier Report)
+   종이 기밀문서 일일 정산 보고서 (Physical Paper Dossier)
    ========================================================= */
+.dossier-folder-wrap {
+  width: 100%;
+  padding-top: 4px;
+}
+
+.dossier-folder-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  margin-left: 14px;
+  border-radius: 6px 6px 0 0;
+  background: #b69c70;
+  color: #231d14;
+  border-top: 1px solid #d4be96;
+  border-left: 1px solid #d4be96;
+  border-right: 1px solid #d4be96;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.dossier-manila-folder {
+  position: relative;
+  padding: 12px;
+  border-radius: 6px;
+  border-top-left-radius: 0;
+  background: linear-gradient(160deg, #b89f74 0%, #9b8259 100%);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 248, 230, 0.35);
+}
+
+.dossier-under-sheet {
+  position: absolute;
+  inset: 10px;
+  background: #dcd0b6;
+  border-radius: 2px;
+  transform: rotate(0.75deg);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
 .dossier-card {
   width: 100%;
   background:
-    linear-gradient(180deg, rgba(229, 169, 59, 0.04) 0%, transparent 120px),
-    var(--dossier-paper);
-  border: 1px solid #454e5a;
-  border-radius: 4px;
+    radial-gradient(ellipse at 18% 12%, rgba(255, 252, 242, 0.68), transparent 45%),
+    radial-gradient(ellipse at 85% 90%, rgba(168, 144, 104, 0.24), transparent 50%),
+    linear-gradient(180deg, #efe8d8 0%, #e7dec8 52%, #dfd4ba 100%);
+  color: #1c1e21;
+  border: 1px solid #b4a485;
+  border-radius: 2px;
   box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.52),
-    inset 0 0 0 4px #16191d,
-    inset 0 0 0 5px #323942;
+    0 10px 28px rgba(0, 0, 0, 0.42),
+    0 2px 5px rgba(0, 0, 0, 0.28),
+    inset 0 0 32px rgba(138, 114, 78, 0.22);
   padding: 0;
   position: relative;
   overflow: hidden;
 }
 
-/* 배경 기밀 워터마크 */
-.dossier-card::after {
-  content: "CLASSIFIED // HIVE-017";
+/* 종이 중앙 가로 접힌 자국 */
+.dossier-crease {
   position: absolute;
-  top: 52%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-24deg);
-  font-family: var(--font-mono);
-  font-size: clamp(26px, 5vw, 44px);
-  font-weight: 900;
-  letter-spacing: 0.18em;
-  color: rgba(229, 169, 59, 0.045);
-  white-space: nowrap;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(
+    180deg,
+    rgba(60, 48, 32, 0.14) 0%,
+    rgba(255, 252, 244, 0.45) 100%
+  );
   pointer-events: none;
-  user-select: none;
-  z-index: 0;
+  z-index: 3;
 }
 
-.dossier-card.is-alert::after {
-  content: "URGENT AUDIT // ALERT";
-  color: rgba(217, 83, 79, 0.06);
+/* 중앙 육각 워터마크 */
+.dossier-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0.06;
+  z-index: 1;
 }
 
-/* 기밀문서 최상단 보안 띠 */
+.dossier-watermark svg {
+  width: 260px;
+  height: 260px;
+}
+
+/* 금속 클립 & 좌측 3공 펀치 구멍 */
+.dossier-paperclip {
+  position: absolute;
+  top: -6px;
+  left: 36px;
+  width: 24px;
+  height: auto;
+  z-index: 12;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+}
+
+.dossier-punch-col {
+  position: absolute;
+  left: 10px;
+  top: 58px;
+  bottom: 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.dossier-punch-hole {
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background: #22262b;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 250, 238, 0.72);
+}
+
+/* 기밀문서 최상단 사선 보안 띠 */
 .dossier-class-bar {
   position: relative;
-  z-index: 1;
-  background:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(229, 169, 59, 0.16),
-      rgba(229, 169, 59, 0.16) 8px,
-      rgba(17, 19, 21, 0.92) 8px,
-      rgba(17, 19, 21, 0.92) 16px
-    );
-  border-bottom: 2px solid var(--accent);
-  padding: 7px 16px;
+  z-index: 4;
+  background: repeating-linear-gradient(
+    -45deg,
+    #8a6318,
+    #8a6318 9px,
+    #1e1d1b 9px,
+    #1e1d1b 18px
+  );
+  border-bottom: 2px solid #26231e;
+  padding: 8px 16px 8px 42px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -847,86 +937,111 @@ select:focus-visible {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.12em;
-  color: var(--accent);
+  letter-spacing: 0.1em;
+  color: #f6efe0;
 }
 
 .dossier-card.is-alert .dossier-class-bar {
-  background:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(217, 83, 79, 0.22),
-      rgba(217, 83, 79, 0.22) 8px,
-      rgba(17, 19, 21, 0.92) 8px,
-      rgba(17, 19, 21, 0.92) 16px
-    );
-  border-bottom-color: var(--danger);
-  color: #ff9c99;
+  background: repeating-linear-gradient(
+    -45deg,
+    #9e2521,
+    #9e2521 9px,
+    #1e1d1b 9px,
+    #1e1d1b 18px
+  );
 }
 
 .dossier-card.is-good .dossier-class-bar {
-  background:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(111, 184, 138, 0.18),
-      rgba(111, 184, 138, 0.18) 8px,
-      rgba(17, 19, 21, 0.92) 8px,
-      rgba(17, 19, 21, 0.92) 16px
-    );
-  border-bottom-color: var(--good);
-  color: #9de0b6;
+  background: repeating-linear-gradient(
+    -45deg,
+    #23593a,
+    #23593a 9px,
+    #1e1d1b 9px,
+    #1e1d1b 18px
+  );
 }
 
 .dossier-inner {
   position: relative;
-  z-index: 1;
-  padding: 18px 20px 20px;
+  z-index: 4;
+  padding: 18px 20px 20px 42px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-/* 보고서 공문 헤더 + 결재 스탬프 */
+/* 보고서 공문 헤더 + 고무 스탬프 */
 .dossier-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
   padding-bottom: 12px;
-  border-bottom: 2px double var(--dossier-line);
+  border-bottom: 2px solid #26231e;
   flex-wrap: wrap;
+}
+
+.dossier-title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+
+.dossier-seal {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .dossier-title-block {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
 .dossier-agency {
   font-family: var(--font-mono);
   font-size: 10.5px;
-  letter-spacing: 0.12em;
-  color: var(--secondary);
+  letter-spacing: 0.08em;
+  color: #554a3a;
   font-weight: 700;
 }
 
 .dossier-title {
   margin: 0;
   font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: var(--text);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: #171614;
+}
+
+.dossier-subject {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #4d4335;
+}
+
+.dossier-redacted {
+  display: inline-block;
+  background: #171819;
+  color: #171819;
+  padding: 0 6px;
+  border-radius: 1px;
+  user-select: none;
+  line-height: 1.2;
+  vertical-align: middle;
 }
 
 .dossier-meta-table {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 14px;
+  gap: 6px 16px;
   padding: 9px 12px;
-  background: rgba(14, 17, 20, 0.72);
-  border: 1px solid var(--dossier-line);
+  background: rgba(226, 215, 190, 0.72);
+  border: 1px solid #8c7c61;
   font-family: var(--font-mono);
   font-size: 11.5px;
 }
@@ -935,57 +1050,58 @@ select:focus-visible {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1px dotted rgba(152, 162, 174, 0.22);
+  border-bottom: 1px dotted rgba(122, 107, 82, 0.52);
   padding-bottom: 3px;
 }
 
 .dossier-meta-k {
-  color: var(--text-dim);
+  color: #5a4e3c;
 }
 
 .dossier-meta-v {
-  color: var(--text);
-  font-weight: 700;
+  color: #1a1815;
+  font-weight: 800;
   text-align: right;
 }
 
-/* 기밀 도장 (Rubber Stamp) */
+/* 고무 잉크 스탬프 */
 .dossier-stamp {
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 900;
-  letter-spacing: 0.12em;
-  padding: 6px 11px;
-  border: 2px solid var(--accent);
-  border-radius: 3px;
-  color: var(--accent);
-  background: rgba(229, 169, 59, 0.08);
-  box-shadow: inset 0 0 0 2px rgba(229, 169, 59, 0.22);
-  transform: rotate(-5deg);
+  letter-spacing: 0.1em;
+  padding: 6px 12px;
+  border: 3px double #7c5812;
+  border-radius: 2px;
+  color: #7c5812;
+  background: rgba(124, 88, 18, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(124, 88, 18, 0.3);
+  transform: rotate(-6deg);
   white-space: nowrap;
   align-self: center;
-  text-transform: uppercase;
+  text-align: center;
+  mix-blend-mode: multiply;
 }
 
 .dossier-stamp.is-danger {
-  border-color: var(--danger);
-  color: #ff8c89;
-  background: rgba(217, 83, 79, 0.12);
-  box-shadow: inset 0 0 0 2px rgba(217, 83, 79, 0.26);
+  border-color: #9f1f1c;
+  color: #9f1f1c;
+  background: rgba(159, 31, 28, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(159, 31, 28, 0.3);
 }
 
 .dossier-stamp.is-good {
-  border-color: var(--good);
-  color: #9de0b6;
-  background: rgba(111, 184, 138, 0.12);
-  box-shadow: inset 0 0 0 2px rgba(111, 184, 138, 0.26);
+  border-color: #1d6b3e;
+  color: #1d6b3e;
+  background: rgba(29, 107, 62, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(29, 107, 62, 0.3);
 }
 
 /* 보고서 섹션 헤더 */
 .dossier-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .dossier-sec-heading {
@@ -996,12 +1112,14 @@ select:focus-visible {
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--accent);
-  padding: 4px 9px;
-  background: rgba(14, 17, 20, 0.82);
-  border-left: 3px solid var(--accent);
-  border-bottom: 1px solid var(--dossier-line);
+  letter-spacing: 0.06em;
+  color: #efe7d6;
+  padding: 5px 10px;
+  background: #25221d;
+}
+
+.dossier-sec-heading span:last-child {
+  color: #e5a93b;
 }
 
 /* 정산 회계 테이블 */
@@ -1009,14 +1127,14 @@ select:focus-visible {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
-  background: rgba(15, 18, 22, 0.65);
-  border: 1px solid var(--dossier-line);
+  background: rgba(244, 238, 224, 0.55);
+  border: 1px solid #8c7c61;
 }
 
 .dossier-table th,
 .dossier-table td {
-  padding: 9px 10px;
-  border-bottom: 1px solid rgba(52, 60, 70, 0.72);
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(40, 34, 24, 0.25);
   text-align: left;
   vertical-align: middle;
 }
@@ -1024,9 +1142,10 @@ select:focus-visible {
 .dossier-table th {
   font-family: var(--font-mono);
   font-size: 10.5px;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-  background: rgba(12, 15, 18, 0.85);
+  letter-spacing: 0.06em;
+  color: #3b3327;
+  background: rgba(40, 34, 24, 0.09);
+  border-bottom: 1.5px solid #26231e;
 }
 
 .dossier-table td.col-val,
@@ -1034,34 +1153,66 @@ select:focus-visible {
   text-align: right;
   font-family: var(--font-mono);
   font-weight: 700;
-  white-space: nowrap;
 }
 
 .dossier-table tr.row-warn td {
-  background: rgba(229, 169, 59, 0.09);
-  color: var(--accent);
+  background: rgba(154, 105, 18, 0.12);
 }
 
 .dossier-table tr.row-alert td {
-  background: rgba(217, 83, 79, 0.14);
-  color: #ffb0ad;
+  background: rgba(159, 31, 28, 0.11);
 }
 
 .dossier-table tr.row-success td {
-  background: rgba(111, 184, 138, 0.11);
-  color: #a7e4be;
+  background: rgba(29, 107, 62, 0.11);
 }
 
 .dossier-item-title {
-  font-weight: 700;
-  color: var(--text);
+  font-weight: 800;
+  color: #1a1815;
   display: block;
 }
 
 .dossier-item-sub {
   font-size: 11.5px;
-  color: var(--text-muted);
+  color: #544a3b;
   display: block;
+}
+
+/* 종이 위 잉크 변동 칩 */
+.paper-chip-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.paper-chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+.paper-chip.is-gain {
+  background: rgba(26, 104, 59, 0.14);
+  border: 1px solid rgba(26, 104, 59, 0.55);
+  color: #14532d;
+}
+
+.paper-chip.is-loss {
+  background: rgba(166, 34, 30, 0.14);
+  border: 1px solid rgba(166, 34, 30, 0.55);
+  color: #8f1814;
+}
+
+.paper-chip.is-neutral {
+  background: rgba(65, 56, 44, 0.1);
+  border: 1px solid rgba(65, 56, 44, 0.38);
+  color: #3f372b;
 }
 
 /* 정산 후 자원 스냅샷 표 */
@@ -1072,9 +1223,9 @@ select:focus-visible {
 }
 
 .balance-cell {
-  background: rgba(14, 17, 20, 0.78);
-  border: 1px solid var(--dossier-line);
-  border-radius: 3px;
+  background: rgba(244, 238, 224, 0.85);
+  border: 1px solid #7b6c54;
+  border-radius: 2px;
   padding: 7px 6px;
   text-align: center;
   font-family: var(--font-mono);
@@ -1082,58 +1233,101 @@ select:focus-visible {
 
 .balance-k {
   font-size: 10px;
-  color: var(--text-dim);
+  color: #594d3a;
+  font-weight: 700;
 }
 
 .balance-v {
   font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text);
+  font-weight: 800;
+  color: #1a1815;
   margin-top: 2px;
 }
 
 .balance-diff {
   font-size: 10.5px;
+  font-weight: 800;
   margin-top: 2px;
 }
 
 .balance-diff.is-good {
-  color: #8fd9ab;
+  color: #14532d;
 }
 
 .balance-diff.is-bad {
-  color: #ff9490;
+  color: #8f1814;
 }
 
 .balance-diff.is-flat {
-  color: var(--text-dim);
+  color: #6c604c;
 }
 
-/* 보고서 하단 결재 서명란 */
+/* 보고서 하단 서명 & 바코드 */
 .dossier-signoff {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
-  padding-top: 10px;
-  border-top: 1px dashed var(--dossier-line);
+  padding-top: 12px;
+  border-top: 2px dashed #6d5f4a;
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--text-muted);
+  color: #4e4435;
 }
 
-.dossier-sig-box {
-  display: inline-flex;
+.dossier-sig-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dossier-sig-row {
+  display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+}
+
+.dossier-sig-svg {
+  width: 128px;
+  height: 32px;
+  border-bottom: 1px solid #3a3328;
 }
 
 .dossier-sig-tag {
   padding: 2px 7px;
-  border: 1px solid var(--secondary);
-  color: #a6cad6;
+  border: 1px solid #4a4134;
+  color: #3a3226;
+  font-weight: 700;
   border-radius: 2px;
+}
+
+.dossier-barcode-block {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.dossier-barcode-svg {
+  width: 124px;
+  height: 22px;
+}
+
+.dossier-card .btn-primary {
+  background: #1e1d1a;
+  border: 2px solid #3b3429;
+  color: #e5a93b;
+}
+
+.dossier-card .btn-primary:hover:not(:disabled) {
+  background: #2b2924;
+  border-color: #5b4f3d;
+}
+
+.dossier-card .keyboard-hint {
+  color: #5d5242;
 }
 
 /* =========================================================
@@ -2408,5 +2602,42 @@ select:focus-visible {
 
   .timeline-strip {
     grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+/* 종이 기밀문서 모바일 360px 반응형 보정 */
+@media (max-width: 820px) {
+  .dossier-manila-folder {
+    padding: 7px;
+  }
+
+  .dossier-under-sheet,
+  .dossier-punch-col {
+    display: none;
+  }
+
+  .dossier-paperclip {
+    left: 16px;
+    width: 19px;
+  }
+
+  .dossier-class-bar {
+    padding: 7px 12px 7px 42px;
+  }
+
+  .dossier-inner {
+    padding: 14px 12px 16px;
+  }
+}
+
+@media (max-width: 440px) {
+  .dossier-folder-tab {
+    margin-left: 8px;
+    font-size: 10px;
+  }
+
+  .dossier-seal {
+    width: 32px;
+    height: 32px;
   }
 }

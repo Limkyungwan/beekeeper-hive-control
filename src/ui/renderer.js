@@ -884,6 +884,121 @@ export function createRenderer({
     ]);
   }
 
+  function createPaperclipSvg() {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 36 86',
+      class: 'dossier-paperclip',
+      'aria-hidden': 'true',
+    });
+    svg.append(
+      svgEl('path', {
+        d: 'M12 22 V66 C12 75 24 75 24 66 V14 C24 5 8 5 8 14 V62 C8 68 18 68 18 62 V24',
+        fill: 'none',
+        stroke: '#646d78',
+        'stroke-width': '3.6',
+        'stroke-linecap': 'round',
+      }),
+      svgEl('path', {
+        d: 'M12 22 V66 C12 75 24 75 24 66 V14 C24 5 8 5 8 14 V62 C8 68 18 68 18 62 V24',
+        fill: 'none',
+        stroke: '#cfd6df',
+        'stroke-width': '1.4',
+        'stroke-linecap': 'round',
+      }),
+    );
+    return svg;
+  }
+
+  function createDossierSealSvg() {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 64 64',
+      class: 'dossier-seal',
+      'aria-hidden': 'true',
+    });
+    svg.append(
+      svgEl('polygon', {
+        points: '32,4 56,18 56,46 32,60 8,46 8,18',
+        fill: 'none',
+        stroke: '#23201b',
+        'stroke-width': '3.5',
+      }),
+      svgEl('polygon', {
+        points: '32,14 47,23 47,41 32,50 17,41 17,23',
+        fill: 'none',
+        stroke: '#5b4d38',
+        'stroke-width': '2',
+      }),
+      svgEl('polygon', {
+        points: '32,24 39,28 39,36 32,40 25,36 25,28',
+        fill: '#23201b',
+      }),
+    );
+    return svg;
+  }
+
+  function createDossierWatermark() {
+    const svg = svgEl('svg', { viewBox: '0 0 200 200', 'aria-hidden': 'true' });
+    svg.append(
+      svgEl('polygon', {
+        points: '100,12 178,56 178,144 100,188 22,144 22,56',
+        fill: 'none',
+        stroke: '#1c1e21',
+        'stroke-width': '6',
+      }),
+      svgEl('polygon', {
+        points: '100,38 154,69 154,131 100,162 46,131 46,69',
+        fill: 'none',
+        stroke: '#1c1e21',
+        'stroke-width': '4',
+      }),
+      svgEl('polygon', {
+        points: '100,66 130,83 130,117 100,134 70,117 70,83',
+        fill: '#1c1e21',
+      }),
+    );
+    return el('div', { className: 'dossier-watermark' }, [svg]);
+  }
+
+  function createSignatureSvg() {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 150 38',
+      class: 'dossier-sig-svg',
+      'aria-hidden': 'true',
+    });
+    svg.append(
+      svgEl('path', {
+        d: 'M8 29 C18 9, 28 8, 30 24 C32 32, 44 10, 52 18 C58 24, 65 11, 74 22 C82 30, 95 15, 108 21 C120 26, 132 18, 142 16',
+        fill: 'none',
+        stroke: '#1e283a',
+        'stroke-width': '2.2',
+        'stroke-linecap': 'round',
+      }),
+    );
+    return svg;
+  }
+
+  function createBarcodeSvg() {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 132 24',
+      class: 'dossier-barcode-svg',
+      'aria-hidden': 'true',
+    });
+    const bars = [
+      [0, 3], [5, 1.5], [9, 4], [16, 2], [21, 3], [27, 1.5], [31, 5], [39, 2],
+      [44, 2], [49, 4], [56, 1.5], [61, 3], [67, 5], [75, 2], [80, 1.5], [85, 4],
+      [92, 2], [97, 3], [103, 1.5], [108, 4], [115, 2], [120, 3], [126, 5],
+    ];
+    for (const [x, w] of bars) {
+      svg.appendChild(svgEl('rect', { x, y: 0, width: w, height: 24, fill: '#201d19' }));
+    }
+    return svg;
+  }
+
+  function paperChip(text, tone = 'neutral') {
+    const cls = tone === 'gain' ? 'is-gain' : tone === 'loss' ? 'is-loss' : 'is-neutral';
+    return el('span', { className: `paper-chip ${cls}`, text });
+  }
+
   function renderSettlementView(state) {
     const log = state.lastSettlementLog;
     if (!log) {
@@ -899,22 +1014,28 @@ export function createRenderer({
       isFailure || log.starvation || (log.quota && !log.quota.paid) || log.protectionPenalty,
     );
 
-    let stampText = '정산 승인 // VERIFIED';
+    let stampMain = '정산 승인';
+    let stampSub = `VERIFIED · D${dayPad}`;
     let stampClass = 'dossier-stamp';
     if (isFailure) {
-      stampText = '긴급 종료 // REVOKED';
+      stampMain = '긴급 종료';
+      stampSub = `REVOKED · D${dayPad}`;
       stampClass = 'dossier-stamp is-danger';
     } else if (endingTriggered) {
-      stampText = '평가 완료 // CLEARED';
+      stampMain = '평가 완료';
+      stampSub = `CLEARED · D${dayPad}`;
       stampClass = 'dossier-stamp is-good';
     } else if (log.quota && !log.quota.paid) {
-      stampText = '납부 미달 // WARNING';
+      stampMain = '납부 미달 · 경고';
+      stampSub = `VIOLATION · D${dayPad}`;
       stampClass = 'dossier-stamp is-danger';
     } else if (log.starvation) {
-      stampText = '기아 경보 // CRITICAL';
+      stampMain = '기아 경보 발령';
+      stampSub = `CRITICAL · D${dayPad}`;
       stampClass = 'dossier-stamp is-danger';
     } else if (log.quota && log.quota.paid) {
-      stampText = '납부 완료 // APPROVED';
+      stampMain = '납부 승인';
+      stampSub = `APPROVED · D${dayPad}`;
       stampClass = 'dossier-stamp is-good';
     }
 
@@ -935,10 +1056,12 @@ export function createRenderer({
             text: `가동 인력 ${log.beforeResources.workforce}명 산출 (식량 W/14 · 자재 W/9)`,
           }),
         ]),
-        el('td', {
-          className: 'col-val',
-          text: `식량 + ${log.production.food} / 자재 + ${log.production.material}`,
-        }),
+        el('td', { className: 'col-val' }, [
+          el('div', { className: 'paper-chip-wrap' }, [
+            paperChip(`식량 + ${log.production.food}`, 'gain'),
+            paperChip(`자재 + ${log.production.material}`, 'gain'),
+          ]),
+        ]),
       ]),
       el('tr', { className: log.support.active ? '' : 'row-warn' }, [
         el('td', {}, [
@@ -950,19 +1073,29 @@ export function createRenderer({
               : '감시도 60 이상 도달 — 보호 지원 자동 중단',
           }),
         ]),
-        el('td', {
-          className: 'col-val',
-          text: log.support.active
-            ? `식량 + ${log.support.food} / 자재 + ${log.support.material}`
-            : '지급 중단 (0)',
-        }),
+        el('td', { className: 'col-val' }, [
+          el(
+            'div',
+            { className: 'paper-chip-wrap' },
+            log.support.active
+              ? [
+                  paperChip(`식량 + ${log.support.food}`, 'gain'),
+                  paperChip(`자재 + ${log.support.material}`, 'gain'),
+                ]
+              : [paperChip('지급 중단 (0)', 'loss')],
+          ),
+        ]),
       ]),
       el('tr', {}, [
         el('td', {}, [
           el('span', { className: 'dossier-item-title', text: '거주민 일일 식량 소비' }),
           el('span', { className: 'dossier-item-sub', text: '기초 배급 기준 정액 차감' }),
         ]),
-        el('td', { className: 'col-val', text: `식량 - ${Math.abs(log.consumption.food)}` }),
+        el('td', { className: 'col-val' }, [
+          el('div', { className: 'paper-chip-wrap' }, [
+            paperChip(`식량 - ${Math.abs(log.consumption.food)}`, 'loss'),
+          ]),
+        ]),
       ]),
     ];
 
@@ -974,10 +1107,12 @@ export function createRenderer({
             el('span', { className: 'dossier-item-title', text: '[경보] 식량 고갈 · 기아 페널티' }),
             el('span', { className: 'dossier-item-sub', text: '식량 잔고 0 도달에 따른 인력 및 신뢰 손실' }),
           ]),
-          el('td', {
-            className: 'col-val',
-            text: `인력 - ${Math.abs(log.starvation.workforceDelta)} / 신뢰 - ${Math.abs(log.starvation.trustDelta)}`,
-          }),
+          el('td', { className: 'col-val' }, [
+            el('div', { className: 'paper-chip-wrap' }, [
+              paperChip(`인력 - ${Math.abs(log.starvation.workforceDelta)}`, 'loss'),
+              paperChip(`신뢰 - ${Math.abs(log.starvation.trustDelta)}`, 'loss'),
+            ]),
+          ]),
         ]),
       );
     }
@@ -999,12 +1134,22 @@ export function createRenderer({
                 : `보유 자재 전량 압수 · 누적 미납 ${state.missedQuota}/3회`,
             }),
           ]),
-          el('td', {
-            className: 'col-val',
-            text: log.quota.paid
-              ? `자재 - ${Math.abs(log.quota.materialDelta)} / 감시도 - ${Math.abs(log.quota.scrutinyDelta)}`
-              : `자재 0 / 감시도 + ${log.quota.scrutinyDelta} / 신뢰 - ${Math.abs(log.quota.trustDelta)}`,
-          }),
+          el('td', { className: 'col-val' }, [
+            el(
+              'div',
+              { className: 'paper-chip-wrap' },
+              log.quota.paid
+                ? [
+                    paperChip(`자재 - ${Math.abs(log.quota.materialDelta)}`, 'loss'),
+                    paperChip(`감시도 - ${Math.abs(log.quota.scrutinyDelta)}`, 'gain'),
+                  ]
+                : [
+                    paperChip('자재 0', 'loss'),
+                    paperChip(`감시도 + ${log.quota.scrutinyDelta}`, 'loss'),
+                    paperChip(`신뢰 - ${Math.abs(log.quota.trustDelta)}`, 'loss'),
+                  ],
+            ),
+          ]),
         ]),
       );
     }
@@ -1016,7 +1161,11 @@ export function createRenderer({
             el('span', { className: 'dossier-item-title', text: '[설비 손상] 보호망 누수 피해' }),
             el('span', { className: 'dossier-item-sub', text: '미보수 외곽 차폐막으로 인한 일일 인력 소모' }),
           ]),
-          el('td', { className: 'col-val', text: `인력 - ${Math.abs(log.protectionPenalty.workforceDelta)}` }),
+          el('td', { className: 'col-val' }, [
+            el('div', { className: 'paper-chip-wrap' }, [
+              paperChip(`인력 - ${Math.abs(log.protectionPenalty.workforceDelta)}`, 'loss'),
+            ]),
+          ]),
         ]),
       );
     }
@@ -1034,7 +1183,11 @@ export function createRenderer({
               text: `판정 코드 ${endingData.code} — ${endingData.title}`,
             }),
           ]),
-          el('td', { className: 'col-val', text: endingData.code }),
+          el('td', { className: 'col-val' }, [
+            el('div', { className: 'paper-chip-wrap' }, [
+              paperChip(endingData.code, isFailure ? 'loss' : 'gain'),
+            ]),
+          ]),
         ]),
       );
     }
@@ -1046,7 +1199,9 @@ export function createRenderer({
             el('span', { className: 'dossier-item-title', text: '특이 사항 및 제재 없음' }),
             el('span', { className: 'dossier-item-sub', text: '비납부일 · 설비 및 배급 정상 범위 내 유지' }),
           ]),
-          el('td', { className: 'col-val', text: 'NOMINAL' }),
+          el('td', { className: 'col-val' }, [
+            el('div', { className: 'paper-chip-wrap' }, [paperChip('NOMINAL', 'neutral')]),
+          ]),
         ]),
       );
     }
@@ -1061,10 +1216,10 @@ export function createRenderer({
 
       return el('div', { className: 'balance-cell' }, [
         el('div', { className: 'balance-k', text: `${metaInfo.label} (${metaInfo.code})` }),
-        el('div', { className: 'balance-v', text: `${before} → ${after}` }),
+        el('div', { className: 'balance-v', text: `${before}→${after}` }),
         el('div', {
           className: `balance-diff ${diffCls}`,
-          text: diff === 0 ? '±0' : formatSigned(diff),
+          text: diff === 0 ? '±0' : `${diff > 0 ? '+' : '-'} ${Math.abs(diff)}`,
         }),
       ]);
     });
@@ -1073,18 +1228,38 @@ export function createRenderer({
       ? '보고서 결재 및 최종 판정서 열람'
       : `보고서 결재 및 DAY ${String(log.nextDay).padStart(2, '0')} 관제 개시`;
 
+    const punchCol = el('div', { className: 'dossier-punch-col', 'aria-hidden': 'true' }, [
+      el('span', { className: 'dossier-punch-hole' }),
+      el('span', { className: 'dossier-punch-hole' }),
+      el('span', { className: 'dossier-punch-hole' }),
+    ]);
+
     const dossier = el('article', { className: dossierClass, 'aria-label': `DAY ${dayPad} 일일 정산 기밀 보고서` }, [
+      el('div', { className: 'dossier-crease', 'aria-hidden': 'true' }),
+      createDossierWatermark(),
+      createPaperclipSvg(),
+      punchCol,
       el('div', { className: 'dossier-class-bar' }, [
-        el('span', { text: 'CONFIDENTIAL // CLASS-II // 일일 정산 기밀 보고서' }),
+        el('span', { text: 'CONFIDENTIAL // CLASS-II // II급 기밀 정산 보고서' }),
         el('span', { text: `FORM ${docId}` }),
       ]),
       el('div', { className: 'dossier-inner' }, [
         el('header', { className: 'dossier-header' }, [
-          el('div', { className: 'dossier-title-block' }, [
-            el('span', { className: 'dossier-agency', text: 'BEEKEEPER CENTRAL CONTROL · 감사전산과 공식 문서' }),
-            el('h2', { className: 'dossier-title', text: `HIVE-017 제${dayPad}일차 일일 정산 보고서` }),
+          el('div', { className: 'dossier-title-group' }, [
+            createDossierSealSvg(),
+            el('div', { className: 'dossier-title-block' }, [
+              el('span', { className: 'dossier-agency', text: 'BEEKEEPER CENTRAL CONTROL · 감사전산과 공식 문서' }),
+              el('h2', { className: 'dossier-title', text: `HIVE-017 제${dayPad}일차 일일 정산 보고서` }),
+              el('div', { className: 'dossier-subject' }, [
+                'SUBJECT: DAILY AUDIT // 검열 코드: ',
+                el('span', { className: 'dossier-redacted', text: 'BK-994-X' }),
+              ]),
+            ]),
           ]),
-          el('div', { className: stampClass, text: stampText }),
+          el('div', { className: stampClass }, [
+            el('div', { text: stampMain }),
+            el('div', { style: 'font-size: 10px; opacity: 0.9;', text: stampSub }),
+          ]),
         ]),
 
         el('div', { className: 'dossier-meta-table' }, [
@@ -1101,8 +1276,11 @@ export function createRenderer({
             el('span', { className: 'dossier-meta-v', text: `DAY ${dayPad} / ${MAX_DAYS}` }),
           ]),
           el('div', { className: 'dossier-meta-cell' }, [
-            el('span', { className: 'dossier-meta-k', text: '보안 등급' }),
-            el('span', { className: 'dossier-meta-v', text: '기밀 II급 · 관리자 열람' }),
+            el('span', { className: 'dossier-meta-k', text: '담당 감사관' }),
+            el('span', { className: 'dossier-meta-v' }, [
+              'AUD-',
+              el('span', { className: 'dossier-redacted', text: '0412' }),
+            ]),
           ]),
         ]),
 
@@ -1141,11 +1319,17 @@ export function createRenderer({
         ]),
 
         el('footer', { className: 'dossier-signoff' }, [
-          el('div', { className: 'dossier-sig-box' }, [
-            el('span', { text: '결재 책임자: 관리자 ADMIN-017' }),
-            el('span', { className: 'dossier-sig-tag', text: '전자 서명 대기' }),
+          el('div', { className: 'dossier-sig-block' }, [
+            el('span', { text: '결재 책임자 서명 (ADMIN-017)' }),
+            el('div', { className: 'dossier-sig-row' }, [
+              createSignatureSvg(),
+              el('span', { className: 'dossier-sig-tag', text: '서명 대기' }),
+            ]),
           ]),
-          el('span', { text: `ARCHIVE-SEED #${state.seed}` }),
+          el('div', { className: 'dossier-barcode-block' }, [
+            createBarcodeSvg(),
+            el('span', { text: `LOG-HASH #${state.seed}-D${dayPad}` }),
+          ]),
         ]),
 
         el('div', { className: 'card-footer-actions' }, [
@@ -1160,7 +1344,19 @@ export function createRenderer({
       ]),
     ]);
 
-    return el('main', { className: 'main-stage' }, [dossier]);
+    const folderWrap = el('div', { className: 'dossier-folder-wrap' }, [
+      el('div', { className: 'dossier-folder-tab' }, [
+        el('span', { text: 'FILE // HIVE-017' }),
+        el('span', { style: 'opacity:0.55;', text: '|' }),
+        el('span', { text: `AUDIT D${dayPad}` }),
+      ]),
+      el('div', { className: 'dossier-manila-folder' }, [
+        el('div', { className: 'dossier-under-sheet', 'aria-hidden': 'true' }),
+        dossier,
+      ]),
+    ]);
+
+    return el('main', { className: 'main-stage' }, [folderWrap]);
   }
 
   function renderEndingView(state, meta) {
