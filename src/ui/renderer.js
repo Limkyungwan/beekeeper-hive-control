@@ -16,6 +16,14 @@ const CATEGORY_LABELS = {
   narrative: '핵심 평가',
 };
 
+const PHASE_LABELS = {
+  [PHASES.MENU]: 'STANDBY',
+  [PHASES.EVENT]: 'INCOMING FEED',
+  [PHASES.RESULT]: 'ACTION LOG',
+  [PHASES.SETTLEMENT]: 'AUDIT REPORT',
+  [PHASES.ENDING]: 'FINAL VERDICT',
+};
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function el(tag, props = {}, children = []) {
@@ -37,35 +45,90 @@ function el(tag, props = {}, children = []) {
   return node;
 }
 
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    node.setAttribute(k, String(v));
+  }
+  return node;
+}
+
 function createHexEmblem(className) {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 64 64');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('class', className);
+  const svg = svgEl('svg', { viewBox: '0 0 64 64', 'aria-hidden': 'true', class: className });
+  svg.append(
+    svgEl('polygon', {
+      points: '32,4 56,18 56,46 32,60 8,46 8,18',
+      fill: '#1A1D21',
+      stroke: '#E5A93B',
+      'stroke-width': '3',
+    }),
+    svgEl('polygon', {
+      points: '32,14 47,23 47,41 32,50 17,41 17,23',
+      fill: 'none',
+      stroke: '#6B8E9B',
+      'stroke-width': '2',
+    }),
+    svgEl('polygon', {
+      points: '32,23 40,28 40,36 32,41 24,36 24,28',
+      fill: '#E5A93B',
+    }),
+    svgEl('circle', { cx: '32', cy: '32', r: '2.6', fill: '#111315' }),
+  );
+  return svg;
+}
 
-  const outer = document.createElementNS(SVG_NS, 'polygon');
-  outer.setAttribute('points', '32,4 56,18 56,46 32,60 8,46 8,18');
-  outer.setAttribute('fill', '#1A1D21');
-  outer.setAttribute('stroke', '#E5A93B');
-  outer.setAttribute('stroke-width', '3');
+/**
+ * 5개 자원 전용 인라인 SVG 아이콘 (무에셋 원칙)
+ */
+function createResourceIcon(key) {
+  const svg = svgEl('svg', {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+    class: 'res-svg',
+  });
 
-  const mid = document.createElementNS(SVG_NS, 'polygon');
-  mid.setAttribute('points', '32,14 47,23 47,41 32,50 17,41 17,23');
-  mid.setAttribute('fill', 'none');
-  mid.setAttribute('stroke', '#6B8E9B');
-  mid.setAttribute('stroke-width', '2');
-
-  const core = document.createElementNS(SVG_NS, 'polygon');
-  core.setAttribute('points', '32,23 40,28 40,36 32,41 24,36 24,28');
-  core.setAttribute('fill', '#E5A93B');
-
-  const dot = document.createElementNS(SVG_NS, 'circle');
-  dot.setAttribute('cx', '32');
-  dot.setAttribute('cy', '32');
-  dot.setAttribute('r', '2.6');
-  dot.setAttribute('fill', '#111315');
-
-  svg.append(outer, mid, core, dot);
+  if (key === 'food') {
+    // 식량: 곡물/배급 잎사귀 + 보급 캡슐
+    svg.append(
+      svgEl('path', { d: 'M12 21V9' }),
+      svgEl('path', { d: 'M12 13C8 13 5 10.5 5 6.5C9 6.5 12 9 12 13Z' }),
+      svgEl('path', { d: 'M12 10C16 10 19 7.5 19 3.5C15 3.5 12 6 12 10Z' }),
+      svgEl('path', { d: 'M8 21h8' }),
+    );
+  } else if (key === 'material') {
+    // 자재: 아이소메트릭 보급 큐브/육각 블록
+    svg.append(
+      svgEl('polygon', { points: '12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5' }),
+      svgEl('polyline', { points: '4,7.5 12,12 20,7.5' }),
+      svgEl('line', { x1: '12', y1: '12', x2: '12', y2: '21' }),
+    );
+  } else if (key === 'workforce') {
+    // 인력: 작업 인원 실루엣
+    svg.append(
+      svgEl('circle', { cx: '9', cy: '8', r: '3.2' }),
+      svgEl('path', { d: 'M3.5 19.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5' }),
+      svgEl('circle', { cx: '16.5', cy: '9.5', r: '2.3' }),
+      svgEl('path', { d: 'M16.5 14c2.2 0 4 1.6 4 4.2' }),
+    );
+  } else if (key === 'trust') {
+    // 주민 신뢰: 보호 방패 + 신뢰 체크
+    svg.append(
+      svgEl('path', { d: 'M12 3l7 3v5.5c0 4.5-3 7.8-7 9.5-4-1.7-7-5-7-9.5V6l7-3z' }),
+      svgEl('polyline', { points: '9,12 11.2,14.2 15.5,9.8' }),
+    );
+  } else if (key === 'scrutiny') {
+    // 감시도: 중앙 관제 감시 렌즈/눈
+    svg.append(
+      svgEl('path', { d: 'M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z' }),
+      svgEl('circle', { cx: '12', cy: '12', r: '3' }),
+      svgEl('circle', { cx: '12', cy: '12', r: '1', fill: 'currentColor' }),
+    );
+  }
   return svg;
 }
 
@@ -76,8 +139,7 @@ function formatSigned(num) {
 function isResourceDanger(key, val) {
   if (key === 'scrutiny') return val >= 80;
   if (key === 'workforce' || key === 'trust') return val <= 20;
-  if (key === 'food') return val <= 10;
-  if (key === 'material') return val <= 10;
+  if (key === 'food' || key === 'material') return val <= 10;
   return false;
 }
 
@@ -137,22 +199,77 @@ export function createRenderer({
     }
   }
 
-  function applyGlobalEffects(state, meta) {
-    document.body.classList.toggle('crt-off', !meta.settings.crtEnabled);
-
+  function isDangerState(state) {
     const activeRun =
       state &&
       state.phase !== PHASES.MENU &&
       state.phase !== PHASES.ENDING;
-    const isDanger =
+    return Boolean(
       activeRun &&
-      (state.resources.scrutiny >= 80 ||
-        state.resources.workforce <= 20 ||
-        state.resources.trust <= 20);
-    document.body.classList.toggle('danger-alert', Boolean(isDanger));
+        (state.resources.scrutiny >= 80 ||
+          state.resources.workforce <= 20 ||
+          state.resources.trust <= 20),
+    );
   }
 
-  function renderHud(state, meta, memoryMode) {
+  function applyGlobalEffects(state, meta) {
+    document.body.classList.toggle('crt-off', !meta.settings.crtEnabled);
+    document.body.classList.toggle('danger-alert', isDangerState(state));
+  }
+
+  /**
+   * 상황실 모니터 하우징 래퍼 (모든 화면을 관제 모니터 프레임 내부에 렌더링)
+   */
+  function wrapInMonitorFrame(state, screenChildren) {
+    const danger = isDangerState(state);
+    const isMenu = !state || state.phase === PHASES.MENU;
+    const isEndingFail = state?.phase === PHASES.ENDING && endingMap.get(state.endingId)?.type === 'failure';
+    const alertLedClass = danger || isEndingFail ? 'led-dot is-red' : 'led-dot';
+    const linkLedClass = isMenu ? 'led-dot is-amber' : 'led-dot is-green';
+
+    const topBezel = el('div', { className: 'monitor-bezel-top', 'aria-hidden': 'true' }, [
+      el('div', { className: 'bezel-left-meta' }, [
+        el('span', { className: 'bezel-screw' }),
+        el('span', { className: 'bezel-unit-label', text: 'CONTROL ROOM // MONITOR-01' }),
+        el('span', { text: 'SECTOR HIVE-017' }),
+      ]),
+      el('div', { className: 'bezel-leds' }, [
+        el('span', { className: 'bezel-led-item' }, [el('span', { className: 'led-dot is-green' }), 'PWR']),
+        el('span', { className: 'bezel-led-item' }, [el('span', { className: linkLedClass }), isMenu ? 'STBY' : 'UPLINK']),
+        el('span', { className: 'bezel-led-item' }, [el('span', { className: alertLedClass }), 'ALERT']),
+        el('span', { className: 'bezel-screw' }),
+      ]),
+    ]);
+
+    const bottomBezel = el('div', { className: 'monitor-bezel-bottom', 'aria-hidden': 'true' }, [
+      el('div', { className: 'bezel-left-meta' }, [
+        el('span', { className: 'bezel-screw' }),
+        el('span', { text: 'BEEKEEPER TERMINAL MK-IV' }),
+      ]),
+      el('div', { className: 'bezel-vent' }, [
+        el('span'),
+        el('span'),
+        el('span'),
+        el('span'),
+        el('span'),
+      ]),
+      el('div', { className: 'bezel-left-meta' }, [
+        el('span', { text: state?.seed ? `CH-${String(state.seed).slice(-4)}` : 'READY' }),
+        el('span', { className: 'bezel-screw' }),
+      ]),
+    ]);
+
+    return el('div', { className: 'monitor-chassis' }, [
+      topBezel,
+      el('div', { className: 'monitor-screen' }, screenChildren),
+      bottomBezel,
+    ]);
+  }
+
+  /**
+   * 상단 상황실 커맨드 바 (날짜, 현재 단계, 할당량, 유틸리티 버튼)
+   */
+  function renderTopBar(state, meta) {
     const displayDay =
       state.phase === PHASES.SETTLEMENT && state.lastSettlementLog
         ? state.lastSettlementLog.day
@@ -161,17 +278,18 @@ export function createRenderer({
 
     const quotaText = nextQuota
       ? nextQuota.daysLeft === 0
-        ? `오늘 납부: 자재 ${nextQuota.amount}`
+        ? `오늘 납부: M ${nextQuota.amount}`
         : `D-${nextQuota.daysLeft} 납부(${nextQuota.day}일): M ${nextQuota.amount}`
       : '최종 평가일';
 
-    const topRow = el('div', { className: 'hud-row-top' }, [
+    return el('header', { className: 'hud-topbar' }, [
       el('div', { className: 'hud-identity' }, [
         createHexEmblem('hud-logo'),
         el('div', { className: 'hud-day-block' }, [
           el('span', { className: 'hud-hive-code', text: 'HIVE-017' }),
           el('span', { className: 'hud-day', text: `DAY ${String(displayDay).padStart(2, '0')}/${MAX_DAYS}` }),
         ]),
+        el('span', { className: 'hud-phase-pill', text: PHASE_LABELS[state.phase] || 'ACTIVE' }),
         el('span', {
           className: `hud-quota-chip${nextQuota && nextQuota.daysLeft === 0 ? ' is-today' : ''}`,
           text: quotaText,
@@ -187,13 +305,13 @@ export function createRenderer({
         el('button', {
           type: 'button',
           className: 'icon-btn',
-          text: '안내',
+          text: '지침',
           onClick: () => actions.openModal('tutorial'),
         }),
         el('button', {
           type: 'button',
           className: `icon-btn${meta.settings.muted ? '' : ' is-active'}`,
-          text: meta.settings.muted ? '음소거' : '사운드',
+          text: meta.settings.muted ? '음소거' : '음성',
           onClick: () => actions.toggleMute(),
         }),
         el('button', {
@@ -210,20 +328,57 @@ export function createRenderer({
         }),
       ]),
     ]);
+  }
 
-    // 상태 배지
+  /**
+   * 좌측 보유 리소스 통합 사이드바 (아이콘 + 수치 + 게이지 + 하이브 상태)
+   */
+  function renderResourceSidebar(state, memoryMode) {
+    const stackNodes = RESOURCE_KEYS.map((key) => {
+      const metaInfo = RESOURCE_META[key];
+      const val = state.resources[key];
+      const danger = isResourceDanger(key, val);
+      const warn = isResourceWarn(key, val);
+      const cls = ['res-card', `res-${key}`, danger ? 'is-danger' : '', warn ? 'is-warn' : '']
+        .filter(Boolean)
+        .join(' ');
+
+      const barFill = el('div', { className: 'res-bar-fill' });
+      barFill.style.width = `${Math.max(0, Math.min(100, val))}%`;
+
+      return el('div', { className: cls }, [
+        el('div', { className: 'res-card-top' }, [
+          el('div', { className: 'res-id-wrap' }, [
+            el('span', { className: 'res-icon-box' }, [createResourceIcon(key)]),
+            el('div', { className: 'res-label-stack' }, [
+              el('span', { className: 'res-name', text: metaInfo.label }),
+              el('span', { className: 'res-code', text: `${key.toUpperCase()} · ${metaInfo.code}` }),
+            ]),
+          ]),
+          el('div', { className: 'res-val-group' }, [
+            el('span', { className: 'res-val', text: String(val) }),
+            el('span', { className: 'res-max', text: '/100' }),
+          ]),
+        ]),
+        el('div', { className: 'res-bar' }, [barFill]),
+      ]);
+    });
+
+    const supportActive = state.resources.scrutiny < 60;
+    const shieldDamaged = Boolean(state.flags.protectionDamaged);
+
     const badges = [];
     if (memoryMode) {
-      badges.push(el('span', { className: 'badge badge-teal', text: '[임시 세션 — 브라우저 저장 불가]' }));
+      badges.push(el('span', { className: 'badge badge-teal', text: '[임시 세션]' }));
     }
-    if (state.resources.scrutiny >= 60) {
+    if (!supportActive) {
       badges.push(el('span', { className: 'badge badge-amber', text: '[보호 지원 중단]' }));
     }
-    if (state.flags.protectionDamaged) {
-      badges.push(el('span', { className: 'badge badge-danger', text: '[보호망 손상 · 매일 인력 -3]' }));
+    if (shieldDamaged) {
+      badges.push(el('span', { className: 'badge badge-danger', text: '[보호망 손상 · W-3]' }));
     }
     if (state.flags.independenceReady) {
-      badges.push(el('span', { className: 'badge badge-good', text: '[독립 설비 가동 준비]' }));
+      badges.push(el('span', { className: 'badge badge-good', text: '[독립 설비 준비됨]' }));
     }
     if (state.missedQuota > 0) {
       badges.push(
@@ -234,46 +389,38 @@ export function createRenderer({
       );
     }
 
-    // 5개 자원 2단 바
-    const resGrid = el('div', { className: 'resource-grid', role: 'status', 'aria-label': '하이브 자원 현황' });
-    for (const key of RESOURCE_KEYS) {
-      const metaInfo = RESOURCE_META[key];
-      const val = state.resources[key];
-      const danger = isResourceDanger(key, val);
-      const warn = isResourceWarn(key, val);
-      const cls = [
-        'res-cell',
-        `res-${key}`,
-        danger ? 'is-danger' : '',
-        warn ? 'is-warn' : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
-
-      const barFill = el('div', { className: 'res-bar-fill' });
-      barFill.style.width = `${Math.max(0, Math.min(100, val))}%`;
-
-      resGrid.appendChild(
-        el('div', { className: cls }, [
-          el('div', { className: 'res-head' }, [
-            el('span', { className: 'res-name', text: metaInfo.label }),
-            el('span', { className: 'res-code', text: metaInfo.code }),
-          ]),
-          el('div', { className: 'res-val-row' }, [
-            el('span', { className: 'res-val', text: String(val) }),
-          ]),
-          el('div', { className: 'res-bar' }, [barFill]),
+    const telemetrySection = el('div', { className: 'sidebar-telemetry' }, [
+      el('div', { className: 'telemetry-mini-grid' }, [
+        el('div', { className: 'tele-box' }, [
+          el('div', { className: 'tele-k', text: '할당량 납부' }),
+          el('div', {
+            className: `tele-v ${state.missedQuota > 0 ? 'is-danger' : 'is-good'}`,
+            text: `성공 ${state.paidCount} / 미납 ${state.missedQuota}`,
+          }),
         ]),
-      );
-    }
+        el('div', { className: 'tele-box' }, [
+          el('div', { className: 'tele-k', text: '중앙 보호 지원' }),
+          el('div', {
+            className: `tele-v ${supportActive ? 'is-good' : 'is-warn'}`,
+            text: supportActive ? 'ACTIVE (F+3 M+2)' : 'SUSPENDED',
+          }),
+        ]),
+      ]),
+      badges.length > 0 ? el('div', { className: 'status-badges' }, badges) : null,
+    ]);
 
-    const hudChildren = [topRow];
-    if (badges.length > 0) {
-      hudChildren.push(el('div', { className: 'status-badges' }, badges));
-    }
-    hudChildren.push(resGrid);
-
-    return el('header', { className: 'hud' }, hudChildren);
+    return el(
+      'aside',
+      { className: 'resource-sidebar', role: 'status', 'aria-label': '보유 리소스 및 하이브 상태' },
+      [
+        el('div', { className: 'sidebar-header' }, [
+          el('span', { className: 'sidebar-title', text: '보유 리소스 // TELEMETRY' }),
+          el('span', { className: 'sidebar-live' }, [el('span', { className: 'led-dot is-green' }), 'LIVE']),
+        ]),
+        el('div', { className: 'resource-stack' }, stackNodes),
+        telemetrySection,
+      ],
+    );
   }
 
   function renderMenu(savedRun, meta, memoryMode) {
@@ -292,7 +439,7 @@ export function createRenderer({
         el('button', {
           type: 'button',
           className: 'btn btn-primary',
-          text: `평가 이어하기 (DAY ${resumeDay} / ${MAX_DAYS})`,
+          text: `관제 세션 이어하기 (DAY ${resumeDay} / ${MAX_DAYS})`,
           onClick: () => actions.resumeGame(),
         }),
       );
@@ -302,7 +449,7 @@ export function createRenderer({
       el('button', {
         type: 'button',
         className: hasResumableSave ? 'btn btn-secondary' : 'btn btn-primary',
-        text: hasResumableSave ? '새 평가 시작 (현재 기록 덮어쓰기)' : '14일 평가 시작',
+        text: hasResumableSave ? '새 평가 시작 (현재 기록 덮어쓰기)' : '14일 관제 평가 시작',
         onClick: () => actions.startNewGame(),
       }),
     );
@@ -336,9 +483,9 @@ export function createRenderer({
 
     const cardChildren = [
       createHexEmblem('menu-emblem'),
-      el('div', { className: 'menu-kicker', text: 'BEEKEEPER CENTRAL CONTROL · HIVE-017' }),
+      el('div', { className: 'menu-kicker', text: 'BEEKEEPER CENTRAL CONTROL · STANDBY TERMINAL' }),
       el('h1', { className: 'menu-title', text: 'BEEKEEPER : HIVE CONTROL' }),
-      el('p', { className: 'menu-subtitle', text: '비키퍼 : 하이브 관제실 — 14일 생존 관리 단말기' }),
+      el('p', { className: 'menu-subtitle', text: '비키퍼 : 하이브 관제실 — HIVE-017 상황실 단말기' }),
     ];
 
     if (memoryMode) {
@@ -361,7 +508,7 @@ export function createRenderer({
       ]),
     );
 
-    return el('main', { className: 'main-stage' }, [
+    return el('main', { className: 'main-stage is-centered' }, [
       el('section', { className: 'terminal-card menu-hero' }, cardChildren),
     ]);
   }
@@ -400,7 +547,7 @@ export function createRenderer({
         }
       }
 
-      const btn = el(
+      return el(
         'button',
         {
           type: 'button',
@@ -423,10 +570,13 @@ export function createRenderer({
           tags.length > 0 ? el('div', { className: 'choice-tags' }, tags) : null,
         ],
       );
-      return btn;
     });
 
     const card = el('section', { className: 'terminal-card' }, [
+      el('div', { className: 'feed-header-strip' }, [
+        el('span', { text: `INCOMING TRANSMISSION // DAY ${String(state.day).padStart(2, '0')}` }),
+        el('span', { text: `PKT-${ev.id}` }),
+      ]),
       el('div', { className: 'event-meta' }, [
         el('span', { className: 'sender-tag', text: `발신: ${ev.sender}` }),
         el('div', { className: 'event-code-group' }, [
@@ -437,7 +587,7 @@ export function createRenderer({
       el('h2', { className: 'event-title', text: ev.title }),
       el('p', { className: 'event-body', text: ev.body }),
       el('div', { className: 'choice-list' }, choiceNodes),
-      el('div', { className: 'keyboard-hint', text: '단축키: [1] [2] [3] 선택' }),
+      el('div', { className: 'keyboard-hint', text: '단축키: [1] [2] [3] 명령 선택' }),
     ]);
 
     return el('main', { className: 'main-stage' }, [card]);
@@ -467,6 +617,10 @@ export function createRenderer({
     }
 
     const bodyNodes = [
+      el('div', { className: 'feed-header-strip' }, [
+        el('span', { text: `COMMAND EXECUTED // DAY ${String(snap.day).padStart(2, '0')}` }),
+        el('span', { text: `REF-${snap.eventId}-${snap.choiceId}` }),
+      ]),
       el('div', { className: 'event-meta' }, [
         el('span', { className: 'sender-tag', text: `결정 집행 · ${snap.sender}` }),
         el('div', { className: 'event-code-group' }, [
@@ -486,7 +640,7 @@ export function createRenderer({
           el('div', { className: 'unlock-banner' }, [
             el('span', {
               className: 'unlock-banner-text',
-              text: `도감 기록 해금: [${recId}] ${rec ? rec.title : ''}`,
+              text: `기밀 도감 해금: [${recId}] ${rec ? rec.title : ''}`,
             }),
             el('button', {
               type: 'button',
@@ -504,11 +658,11 @@ export function createRenderer({
         el('button', {
           type: 'button',
           className: 'btn btn-primary',
-          text: `DAY ${snap.day} 일일 정산 진행`,
+          text: `DAY ${String(snap.day).padStart(2, '0')} 일일 정산 보고서 생성`,
           onClick: () => withInputLock(() => actions.proceedToSettlement()),
         }),
       ]),
-      el('div', { className: 'keyboard-hint', text: '단축키: [Enter] 또는 [Space] 다음 단계' }),
+      el('div', { className: 'keyboard-hint', text: '단축키: [Enter] 또는 [Space] 정산 보고서 열람' }),
     );
 
     return el('main', { className: 'main-stage' }, [
@@ -516,148 +670,281 @@ export function createRenderer({
     ]);
   }
 
+  /**
+   * 기밀문서 스타일 일일 정산 보고서 (Classified Dossier Report)
+   */
   function renderSettlementView(state) {
     const log = state.lastSettlementLog;
     if (!log) {
       return renderEventView(state);
     }
 
-    const rows = [
-      el('div', { className: 'ledger-row' }, [
-        el('div', {}, [
-          el('span', { className: 'ledger-label', text: '기본 생산' }),
+    const dayPad = String(log.day).padStart(2, '0');
+    const docId = `BK-017-D${dayPad}-${String(state.seed).slice(-4)}`;
+    const endingTriggered = Boolean(log.endingId);
+    const endingData = log.endingId ? endingMap.get(log.endingId) : null;
+    const isFailure = endingData?.type === 'failure';
+    const hasAlert = Boolean(
+      isFailure || log.starvation || (log.quota && !log.quota.paid) || log.protectionPenalty,
+    );
+
+    // 보고서 상단 스탬프 문구 및 상태 결정
+    let stampText = '정산 승인 // VERIFIED';
+    let stampClass = 'dossier-stamp';
+    if (isFailure) {
+      stampText = '긴급 종료 // REVOKED';
+      stampClass = 'dossier-stamp is-danger';
+    } else if (endingTriggered) {
+      stampText = '평가 완료 // CLEARED';
+      stampClass = 'dossier-stamp is-good';
+    } else if (log.quota && !log.quota.paid) {
+      stampText = '납부 미달 // WARNING';
+      stampClass = 'dossier-stamp is-danger';
+    } else if (log.starvation) {
+      stampText = '기아 경보 // CRITICAL';
+      stampClass = 'dossier-stamp is-danger';
+    } else if (log.quota && log.quota.paid) {
+      stampText = '납부 완료 // APPROVED';
+      stampClass = 'dossier-stamp is-good';
+    }
+
+    const dossierClass = [
+      'dossier-card',
+      hasAlert ? 'is-alert' : '',
+      !hasAlert && (endingTriggered || (log.quota && log.quota.paid)) ? 'is-good' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    // SECTION 01: 일일 수지 명세 테이블
+    const section1Rows = [
+      el('tr', {}, [
+        el('td', {}, [
+          el('span', { className: 'dossier-item-title', text: '기본 생산 실적' }),
           el('span', {
-            className: 'ledger-sub',
-            text: `가동 인력 ${log.beforeResources.workforce} 기준 (식량 W/14 · 자재 W/9)`,
+            className: 'dossier-item-sub',
+            text: `가동 인력 ${log.beforeResources.workforce}명 산출 (식량 W/14 · 자재 W/9)`,
           }),
         ]),
-        el('span', {
-          className: 'ledger-val',
-          text: `식량 ${formatSigned(log.production.food)} · 자재 ${formatSigned(log.production.material)}`,
+        el('td', {
+          className: 'col-val',
+          text: `식량 ${formatSigned(log.production.food)} / 자재 ${formatSigned(log.production.material)}`,
         }),
       ]),
-      el('div', { className: `ledger-row${log.support.active ? '' : ' is-warn'}` }, [
-        el('div', {}, [
-          el('span', { className: 'ledger-label', text: '중앙 보호 지원' }),
+      el('tr', { className: log.support.active ? '' : 'row-warn' }, [
+        el('td', {}, [
+          el('span', { className: 'dossier-item-title', text: '중앙 보호 지원 보급' }),
           el('span', {
-            className: 'ledger-sub',
+            className: 'dossier-item-sub',
             text: log.support.active
-              ? '감시도 60 미만 유지 — 정기 보급 수령'
-              : '감시도 60 이상 도달 — 보호 지원 중단',
+              ? '감시도 60 미만 유지 — 표준 보호 보급 지급'
+              : '감시도 60 이상 도달 — 보호 지원 자동 중단',
           }),
         ]),
-        el('span', {
-          className: 'ledger-val',
+        el('td', {
+          className: 'col-val',
           text: log.support.active
-            ? `식량 +${log.support.food} · 자재 +${log.support.material}`
-            : '지원 없음 (0)',
+            ? `식량 +${log.support.food} / 자재 +${log.support.material}`
+            : '지급 중단 (0)',
         }),
       ]),
-      el('div', { className: 'ledger-row' }, [
-        el('div', {}, [
-          el('span', { className: 'ledger-label', text: '일일 식량 소비' }),
-          el('span', { className: 'ledger-sub', text: '하이브 거주민 기초 배급 소모' }),
+      el('tr', {}, [
+        el('td', {}, [
+          el('span', { className: 'dossier-item-title', text: '거주민 일일 식량 소비' }),
+          el('span', { className: 'dossier-item-sub', text: '기초 배급 기준 정액 차감' }),
         ]),
-        el('span', { className: 'ledger-val', text: `식량 ${log.consumption.food}` }),
+        el('td', { className: 'col-val', text: `식량 ${log.consumption.food}` }),
       ]),
     ];
 
+    // SECTION 02: 할당량 감사 및 특이 사항
+    const section2Rows = [];
     if (log.starvation) {
-      rows.push(
-        el('div', { className: 'ledger-row is-alert' }, [
-          el('div', {}, [
-            el('span', { className: 'ledger-label', text: '기아 페널티 발생' }),
-            el('span', { className: 'ledger-sub', text: '식량이 0에 도달하여 인력과 신뢰가 급락했습니다.' }),
+      section2Rows.push(
+        el('tr', { className: 'row-alert' }, [
+          el('td', {}, [
+            el('span', { className: 'dossier-item-title', text: '[경보] 식량 고갈 · 기아 페널티' }),
+            el('span', { className: 'dossier-item-sub', text: '식량 잔고 0 도달에 따른 인력 및 신뢰 손실' }),
           ]),
-          el('span', {
-            className: 'ledger-val',
-            text: `인력 ${log.starvation.workforceDelta} · 신뢰 ${log.starvation.trustDelta}`,
+          el('td', {
+            className: 'col-val',
+            text: `인력 ${log.starvation.workforceDelta} / 신뢰 ${log.starvation.trustDelta}`,
           }),
         ]),
       );
     }
 
     if (log.quota) {
-      rows.push(
-        el('div', { className: `ledger-row ${log.quota.paid ? 'is-success' : 'is-alert'}` }, [
-          el('div', {}, [
+      section2Rows.push(
+        el('tr', { className: log.quota.paid ? 'row-success' : 'row-alert' }, [
+          el('td', {}, [
             el('span', {
-              className: 'ledger-label',
+              className: 'dossier-item-title',
               text: log.quota.paid
-                ? `정기 할당량 납부 완료 (요구 자재 ${log.quota.required})`
-                : `정기 할당량 납부 실패 (요구 자재 ${log.quota.required})`,
+                ? `[감사 통과] 정기 자재 할당량 납부 (요구 M ${log.quota.required})`
+                : `[감사 위반] 정기 자재 할당량 미납 (요구 M ${log.quota.required})`,
             }),
             el('span', {
-              className: 'ledger-sub',
+              className: 'dossier-item-sub',
               text: log.quota.paid
-                ? `누적 납부 성공 ${state.paidCount}회`
-                : `자재 전량 압수 · 누적 미납 ${state.missedQuota}/3회`,
+                ? `누적 납부 성공 ${state.paidCount}회 기록`
+                : `보유 자재 전량 압수 · 누적 미납 ${state.missedQuota}/3회`,
             }),
           ]),
-          el('span', {
-            className: 'ledger-val',
+          el('td', {
+            className: 'col-val',
             text: log.quota.paid
-              ? `자재 ${log.quota.materialDelta} · 감시도 ${log.quota.scrutinyDelta}`
-              : `자재 0 · 감시도 +${log.quota.scrutinyDelta} · 신뢰 ${log.quota.trustDelta}`,
+              ? `자재 ${log.quota.materialDelta} / 감시도 ${log.quota.scrutinyDelta}`
+              : `자재 0 / 감시도 +${log.quota.scrutinyDelta} / 신뢰 ${log.quota.trustDelta}`,
           }),
         ]),
       );
     }
 
     if (log.protectionPenalty) {
-      rows.push(
-        el('div', { className: 'ledger-row is-alert' }, [
-          el('div', {}, [
-            el('span', { className: 'ledger-label', text: '보호망 손상 피해' }),
-            el('span', { className: 'ledger-sub', text: '손상된 외곽 차폐막으로 인해 지속 피해 발생' }),
+      section2Rows.push(
+        el('tr', { className: 'row-alert' }, [
+          el('td', {}, [
+            el('span', { className: 'dossier-item-title', text: '[설비 손상] 보호망 누수 피해' }),
+            el('span', { className: 'dossier-item-sub', text: '미보수 외곽 차폐막으로 인한 일일 인력 소모' }),
           ]),
-          el('span', { className: 'ledger-val', text: `인력 ${log.protectionPenalty.workforceDelta}` }),
+          el('td', { className: 'col-val', text: `인력 ${log.protectionPenalty.workforceDelta}` }),
         ]),
       );
     }
-
-    const endingTriggered = Boolean(log.endingId);
-    const endingData = log.endingId ? endingMap.get(log.endingId) : null;
-    const isFailure = endingData?.type === 'failure';
 
     if (endingTriggered && endingData) {
-      rows.push(
-        el('div', { className: `ledger-row ${isFailure ? 'is-alert' : 'is-success'}` }, [
-          el('div', {}, [
+      section2Rows.push(
+        el('tr', { className: isFailure ? 'row-alert' : 'row-success' }, [
+          el('td', {}, [
             el('span', {
-              className: 'ledger-label',
-              text: isFailure ? '긴급 종료 조건 감지' : '14일 정기 평가 완료',
+              className: 'dossier-item-title',
+              text: isFailure ? '[긴급 명령] 관리 권한 종료 조건 감지' : '[정기 평가] 14일 평가 최종 판정 수신',
             }),
             el('span', {
-              className: 'ledger-sub',
-              text: `최종 판정 수신됨: ${endingData.title}`,
+              className: 'dossier-item-sub',
+              text: `판정 코드 ${endingData.code} — ${endingData.title}`,
             }),
           ]),
-          el('span', { className: 'ledger-val', text: endingData.code }),
+          el('td', { className: 'col-val', text: endingData.code }),
         ]),
       );
     }
 
+    if (section2Rows.length === 0) {
+      section2Rows.push(
+        el('tr', {}, [
+          el('td', {}, [
+            el('span', { className: 'dossier-item-title', text: '특이 사항 및 제재 없음' }),
+            el('span', { className: 'dossier-item-sub', text: '비납부일 · 설비 및 배급 정상 범위 내 유지' }),
+          ]),
+          el('td', { className: 'col-val', text: 'NOMINAL' }),
+        ]),
+      );
+    }
+
+    // SECTION 03: 정산 전후 자원 잔고 스냅샷
+    const balanceCells = RESOURCE_KEYS.map((key) => {
+      const metaInfo = RESOURCE_META[key];
+      const before = log.beforeResources[key];
+      const after = log.afterResources[key];
+      const diff = after - before;
+      const diffCls =
+        diff === 0
+          ? 'is-flat'
+          : (metaInfo.higherIsBetter ? diff > 0 : diff < 0)
+            ? 'is-good'
+            : 'is-bad';
+
+      return el('div', { className: 'balance-cell' }, [
+        el('div', { className: 'balance-k', text: `${metaInfo.label} (${metaInfo.code})` }),
+        el('div', { className: 'balance-v', text: `${before} → ${after}` }),
+        el('div', {
+          className: `balance-diff ${diffCls}`,
+          text: diff === 0 ? '±0' : formatSigned(diff),
+        }),
+      ]);
+    });
+
     const nextBtnLabel = endingTriggered
-      ? '최종 평가 판정 확인'
-      : `DAY ${String(log.nextDay).padStart(2, '0')} 관제 시작`;
+      ? '보고서 결재 및 최종 판정서 열람'
+      : `보고서 결재 및 DAY ${String(log.nextDay).padStart(2, '0')} 관제 개시`;
 
-    const cardClass = endingTriggered
-      ? isFailure
-        ? 'terminal-card card-danger'
-        : 'terminal-card card-good'
-      : 'terminal-card';
+    const dossier = el('article', { className: dossierClass, 'aria-label': `DAY ${dayPad} 일일 정산 기밀 보고서` }, [
+      el('div', { className: 'dossier-class-bar' }, [
+        el('span', { text: 'CONFIDENTIAL // CLASS-II // 일일 정산 기밀 보고서' }),
+        el('span', { text: `FORM ${docId}` }),
+      ]),
+      el('div', { className: 'dossier-inner' }, [
+        el('header', { className: 'dossier-header' }, [
+          el('div', { className: 'dossier-title-block' }, [
+            el('span', { className: 'dossier-agency', text: 'BEEKEEPER CENTRAL CONTROL · 감사전산과 공식 문서' }),
+            el('h2', { className: 'dossier-title', text: `HIVE-017 제${dayPad}일차 일일 정산 보고서` }),
+          ]),
+          el('div', { className: stampClass, text: stampText }),
+        ]),
 
-    return el('main', { className: 'main-stage' }, [
-      el('section', { className: cardClass }, [
-        el('div', { className: 'event-meta' }, [
-          el('span', { className: 'sender-tag', text: `DAY ${String(log.day).padStart(2, '0')} 일일 정산 보고서` }),
-          el('div', { className: 'event-code-group' }, [
-            el('span', { className: 'cat-pill', text: `납부 ${state.paidCount}회` }),
-            el('span', { text: `미납 ${state.missedQuota}회` }),
+        el('div', { className: 'dossier-meta-table' }, [
+          el('div', { className: 'dossier-meta-cell' }, [
+            el('span', { className: 'dossier-meta-k', text: '문서 번호' }),
+            el('span', { className: 'dossier-meta-v', text: docId }),
+          ]),
+          el('div', { className: 'dossier-meta-cell' }, [
+            el('span', { className: 'dossier-meta-k', text: '관할 구역' }),
+            el('span', { className: 'dossier-meta-v', text: 'HIVE-017 (외곽 중계)' }),
+          ]),
+          el('div', { className: 'dossier-meta-cell' }, [
+            el('span', { className: 'dossier-meta-k', text: '평가 주기' }),
+            el('span', { className: 'dossier-meta-v', text: `DAY ${dayPad} / ${MAX_DAYS}` }),
+          ]),
+          el('div', { className: 'dossier-meta-cell' }, [
+            el('span', { className: 'dossier-meta-k', text: '보안 등급' }),
+            el('span', { className: 'dossier-meta-v', text: '기밀 II급 · 관리자 열람' }),
           ]),
         ]),
-        el('div', { className: 'ledger' }, rows),
+
+        el('section', { className: 'dossier-section' }, [
+          el('div', { className: 'dossier-sec-heading' }, [
+            el('span', { text: 'SECTION 01 // 일일 수지 명세 (생산 · 지원 · 소비)' }),
+            el('span', { text: 'ACCOUNTING' }),
+          ]),
+          el('table', { className: 'dossier-table' }, [
+            el('thead', {}, [
+              el('tr', {}, [
+                el('th', { text: '정산 항목 및 산출 근거' }),
+                el('th', { className: 'col-val', text: '변동 내역' }),
+              ]),
+            ]),
+            el('tbody', {}, section1Rows),
+          ]),
+        ]),
+
+        el('section', { className: 'dossier-section' }, [
+          el('div', { className: 'dossier-sec-heading' }, [
+            el('span', { text: 'SECTION 02 // 할당량 감사 및 특이 사항' }),
+            el('span', { text: `납부 ${state.paidCount} · 미납 ${state.missedQuota}` }),
+          ]),
+          el('table', { className: 'dossier-table' }, [
+            el('tbody', {}, section2Rows),
+          ]),
+        ]),
+
+        el('section', { className: 'dossier-section' }, [
+          el('div', { className: 'dossier-sec-heading' }, [
+            el('span', { text: 'SECTION 03 // 정산 전후 보유 자원 감사 스냅샷' }),
+            el('span', { text: 'VERIFIED BALANCES' }),
+          ]),
+          el('div', { className: 'dossier-balance-grid' }, balanceCells),
+        ]),
+
+        el('footer', { className: 'dossier-signoff' }, [
+          el('div', { className: 'dossier-sig-box' }, [
+            el('span', { text: '결재 책임자: 관리자 ADMIN-017' }),
+            el('span', { className: 'dossier-sig-tag', text: '전자 서명 대기' }),
+          ]),
+          el('span', { text: `ARCHIVE-SEED #${state.seed}` }),
+        ]),
+
         el('div', { className: 'card-footer-actions' }, [
           el('button', {
             type: 'button',
@@ -666,9 +953,11 @@ export function createRenderer({
             onClick: () => withInputLock(() => actions.proceedFromSettlement()),
           }),
         ]),
-        el('div', { className: 'keyboard-hint', text: '단축키: [Enter] 또는 [Space] 다음 날 진행' }),
+        el('div', { className: 'keyboard-hint', text: '단축키: [Enter] 또는 [Space] 보고서 결재 및 다음 날 진행' }),
       ]),
     ]);
+
+    return el('main', { className: 'main-stage' }, [dossier]);
   }
 
   function renderEndingView(state, meta) {
@@ -705,6 +994,10 @@ export function createRenderer({
 
     return el('main', { className: 'main-stage' }, [
       el('section', { className: cardClass }, [
+        el('div', { className: 'feed-header-strip' }, [
+          el('span', { text: 'FINAL EVALUATION VERDICT // SESSION CLOSED' }),
+          el('span', { text: ending.code }),
+        ]),
         el('div', {
           className: `ending-code${isFailure ? ' is-failure' : ''}`,
           text: `${ending.code} · ${isFailure ? '평가 실패' : '생존 달성'}`,
@@ -753,7 +1046,7 @@ export function createRenderer({
       bodyChildren.push(
         el('p', {
           className: 'record-body',
-          text: '당신은 외곽 중계 하이브(HIVE-017)의 신규 관리자입니다. 14일간의 정기 평가 동안 5개 자원을 유지하고 정기 자재 할당량을 납부하여 하이브의 운명을 결정하세요.',
+          text: '당신은 외곽 중계 하이브(HIVE-017)의 신규 관리자입니다. 상황실 관제 모니터를 통해 14일간의 정기 평가 동안 좌측의 5개 보유 자원을 관리하고 정기 자재 할당량을 납부하세요.',
         }),
         el('div', { className: 'record-item' }, [
           el('div', { className: 'record-title', text: '5개 핵심 자원 (0~100)' }),
@@ -783,7 +1076,7 @@ export function createRenderer({
           el('div', { className: 'record-title', text: '조작 안내' }),
           el('p', {
             className: 'record-body',
-            text: '버튼 클릭/터치 또는 PC 키보드 [1][2][3]으로 선택하고, [Enter] 또는 [Space]로 정산과 다음 날을 진행합니다. 모든 진행 상태는 자동으로 로컬 저장됩니다.',
+            text: '버튼 클릭/터치 또는 PC 키보드 [1][2][3]으로 선택하고, [Enter] 또는 [Space]로 일일 정산 기밀 보고서 결재 및 다음 날 진행을 수행합니다.',
           }),
         ]),
       );
@@ -883,7 +1176,7 @@ export function createRenderer({
         el('div', { className: 'setting-row' }, [
           el('div', {}, [
             el('div', { className: 'setting-label', text: 'CRT 스캔라인 연출' }),
-            el('div', { className: 'setting-sub', text: '화면 미세 주사선 필터' }),
+            el('div', { className: 'setting-sub', text: '상황실 모니터 미세 주사선 필터' }),
           ]),
           el('button', {
             type: 'button',
@@ -978,21 +1271,31 @@ export function createRenderer({
     applyGlobalEffects(state, meta);
     appRoot.replaceChildren();
 
+    let screenChildren;
     if (!state || state.phase === PHASES.MENU) {
-      appRoot.appendChild(renderMenu(savedRun, meta, memoryMode));
+      screenChildren = [renderMenu(savedRun, meta, memoryMode)];
     } else {
-      appRoot.appendChild(renderHud(state, meta, memoryMode));
+      let mainView;
       if (state.phase === PHASES.EVENT) {
-        appRoot.appendChild(renderEventView(state));
+        mainView = renderEventView(state);
       } else if (state.phase === PHASES.RESULT) {
-        appRoot.appendChild(renderResultView(state));
+        mainView = renderResultView(state);
       } else if (state.phase === PHASES.SETTLEMENT) {
-        appRoot.appendChild(renderSettlementView(state));
-      } else if (state.phase === PHASES.ENDING) {
-        appRoot.appendChild(renderEndingView(state, meta));
+        mainView = renderSettlementView(state);
+      } else {
+        mainView = renderEndingView(state, meta);
       }
+
+      screenChildren = [
+        renderTopBar(state, meta),
+        el('div', { className: 'console-body' }, [
+          renderResourceSidebar(state, memoryMode),
+          mainView,
+        ]),
+      ];
     }
 
+    appRoot.appendChild(wrapInMonitorFrame(state, screenChildren));
     renderModal(activeModal, meta, corruptInfo);
   }
 
