@@ -767,118 +767,57 @@ export function createRenderer({
   }
 
   /**
-   * 메인 관제 화면 상단: 직전 처리 결과(또는 대재앙 속보) 간결 1~2줄 스트립
+   * 배경 메인 관제 연대기 보드 (전체 연대기 로그 표시)
    */
-  function renderLastDispatchStrip(state) {
+  function renderMainChronicleBoard(state) {
     const unlockedIds = state.lastChoiceSnapshot?.newlyUnlockedRecords || [];
-    const unlockBtn =
-      unlockedIds.length > 0
-        ? el('button', {
-            type: 'button',
-            className: 'dispatch-link-btn is-gold',
-            text: `새 도감 [${unlockedIds[0]}] 보기`,
-            onClick: () => actions.openModal('codex'),
-          })
-        : null;
-
-    if (state.lastDisaster) {
-      const dis = state.lastDisaster;
-      return el('div', { className: 'dispatch-prev-strip is-disaster-alert', 'aria-live': 'polite' }, [
-        el('div', { className: 'dispatch-prev-head' }, [
-          el('span', { className: 'disaster-tag', text: `대재앙 속보 · ${dis.code}` }),
-          el('span', { className: 'dispatch-prev-title', text: `${dis.day}일차 ${dis.title}` }),
-          el('div', { className: 'dispatch-prev-actions' }, [
-            el('button', {
-              type: 'button',
-              className: 'dispatch-link-btn',
-              text: '연대기 ›',
-              onClick: () => actions.openModal('chronicle'),
-            }),
-          ]),
-        ]),
-        el('p', { className: 'dispatch-prev-text', text: dis.summary }),
-      ]);
-    }
-
-    const lastChoice = state.lastChoiceSnapshot;
-    const latestHistory = state.history.length > 0 ? state.history[state.history.length - 1] : null;
-
-    if (!lastChoice && !latestHistory) {
-      return el('div', { className: 'dispatch-prev-strip is-standby' }, [
-        el('div', { className: 'dispatch-prev-head' }, [
-          el('span', { className: 'dispatch-prev-tag', text: '관제실 가동' }),
-          el('span', {
-            className: 'dispatch-prev-text is-inline',
-            text: 'HIVE-017 14일 정기 평가가 시작되었습니다. 도착한 상황을 확인하고 대응을 지시하십시오.',
-          }),
-        ]),
-      ]);
-    }
-
-    if (latestHistory && latestHistory.type === 'settlement') {
-      const notes = [];
-      if (latestHistory.quotaTierLabel) {
-        notes.push(`정기 납부 [${latestHistory.quotaTierLabel}]`);
-      }
-      if (latestHistory.starvation) notes.push('식량 바닥 피해');
-      if (latestHistory.upkeepShortage) notes.push('시설 유지 자재 부족');
-      if (latestHistory.protectionDamaged) notes.push('보호망 손상 피해');
-      if (!latestHistory.supportActive) notes.push('중앙 지원 중단');
-      const summary = notes.length > 0 ? notes.join(' · ') : '일일 수입·지출 정산 완료';
-
-      return el('div', { className: 'dispatch-prev-strip', 'aria-live': 'polite' }, [
-        el('div', { className: 'dispatch-prev-head' }, [
-          el('span', { className: 'dispatch-prev-tag', text: `${latestHistory.day}일차 마감` }),
-          el('span', { className: 'dispatch-prev-title', text: summary }),
-          el('div', { className: 'dispatch-prev-actions' }, [
-            unlockBtn,
-            el('button', {
-              type: 'button',
-              className: 'dispatch-link-btn',
-              text: '전체 연대기 ›',
-              onClick: () => actions.openModal('chronicle'),
-            }),
-          ]),
-        ]),
-        lastChoice
-          ? el('p', { className: 'dispatch-prev-text', text: `직전 조치(${lastChoice.choiceLabel}): ${lastChoice.resultText}` })
-          : null,
-      ]);
-    }
-
-    const shiftLabel = lastChoice?.shift && SHIFT_LABELS[lastChoice.shift] ? ` ${SHIFT_LABELS[lastChoice.shift]}` : '';
-    return el('div', { className: 'dispatch-prev-strip', 'aria-live': 'polite' }, [
-      el('div', { className: 'dispatch-prev-head' }, [
-        el('span', {
-          className: 'dispatch-prev-tag',
-          text: `직전 처리 · ${lastChoice.day}일차${shiftLabel}`,
+    let unlockStrip = null;
+    if (unlockedIds.length > 0) {
+      const recId = unlockedIds[0];
+      const rec = recordMap.get(recId);
+      unlockStrip = el('div', { className: 'feedback-unlock-row' }, [
+        el('span', { text: `새 도감 기록 해금: [${recId}] ${rec ? rec.title : ''}` }),
+        el('button', {
+          type: 'button',
+          className: 'sidebar-seed-copy',
+          text: '아카이브 보기',
+          onClick: () => actions.openModal('codex'),
         }),
-        el('span', {
-          className: 'dispatch-prev-title',
-          text: `${lastChoice.eventTitle} → ${lastChoice.choiceLabel}`,
+      ]);
+    }
+
+    return el('section', { className: 'main-log-board is-clean-board', 'aria-label': '전체 관제 연대기 기록' }, [
+      el('div', { className: 'chronicle-head' }, [
+        el('span', { text: `관제 연대기 · 전체 처리 기록 (${state.history.length}건)` }),
+        el('button', {
+          type: 'button',
+          className: 'sidebar-seed-copy',
+          text: '크게 보기',
+          onClick: () => actions.openModal('chronicle'),
         }),
-        el('div', { className: 'dispatch-prev-actions' }, [
-          unlockBtn,
-          el('button', {
-            type: 'button',
-            className: 'dispatch-link-btn',
-            text: '전체 연대기 ›',
-            onClick: () => actions.openModal('chronicle'),
-          }),
-        ]),
       ]),
-      el('p', { className: 'dispatch-prev-text', text: lastChoice.resultText }),
+      unlockStrip,
+      el(
+        'div',
+        { className: 'main-log-list', 'aria-live': 'polite' },
+        buildChronicleEntries(state.history, {
+          newestFirst: true,
+          showResult: true,
+          highlightLatest: true,
+        }),
+      ),
     ]);
   }
 
   /**
-   * 메인 통제 화면 (사건 진행 중) — 팝업 없이 상황 브리핑을 정중앙 주인공으로 배치
+   * 메인 통제 화면 (사건 진행 중):
+   * 배경에 전체 관제 연대기를 표시하고, 하단 고정 바에서 브라운관(CRT) 선택 팝업을 연다.
    */
-  function renderEventView(state, meta) {
+  function renderEventView(state) {
     const ev = eventMap.get(state.currentEventId);
     if (!ev) {
       return el('main', { className: 'main-stage' }, [
-        el('section', { className: 'briefing-card' }, [
+        el('section', { className: 'terminal-card' }, [
           el('p', { text: '사건 정보를 불러오지 못했습니다. 메뉴로 돌아가 새로 시작해 주세요.' }),
         ]),
       ]);
@@ -887,7 +826,59 @@ export function createRenderer({
     const shiftNum = state.shift || 1;
     const shiftLabel = SHIFT_LABELS[shiftNum] || `${shiftNum}교대`;
     const weekNum = state.day <= 7 ? 1 : 2;
-    const hoverOnly = Boolean(meta.settings?.hoverPreviewOnly);
+
+    const actionDock = el(
+      'section',
+      {
+        className: `event-action-dock is-clean-dock${ev.special ? ' is-special' : ''}`,
+        'aria-label': '도착한 보고 확인',
+      },
+      [
+        el('div', { className: 'event-dock-info' }, [
+          el('div', { className: 'event-dock-meta' }, [
+            el('span', { className: ev.special ? 'led-dot is-red' : 'led-dot is-amber' }),
+            el('span', {
+              className: 'event-dock-slot',
+              text: `${weekNum}주차 · ${state.day}일차 ${shiftLabel} (${shiftNum}/${SHIFTS_PER_DAY})`,
+            }),
+            ev.special ? el('span', { className: 'special-pill', text: '특수 사건' }) : null,
+            ev.special && ev.triggerHint
+              ? el('span', { className: 'trigger-hint-pill', text: ev.triggerHint })
+              : null,
+            el('span', { className: 'briefing-cat', text: CATEGORY_LABELS[ev.category] || ev.category }),
+            el('span', { className: 'event-dock-sender', text: `발신 · ${ev.sender}` }),
+          ]),
+          el('div', { className: 'event-dock-title', text: ev.title }),
+        ]),
+        el('div', { className: 'event-dock-cta' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn btn-primary event-open-btn',
+            text: ev.special ? '특수 보고 확인하기' : '보고 확인 · 선택하기',
+            onClick: () => actions.openEventPopup(),
+          }),
+          el('span', { className: 'event-dock-hint', text: '단축키 [Enter]' }),
+        ]),
+      ],
+    );
+
+    return el('main', { className: 'main-stage is-event-mode' }, [
+      renderMainChronicleBoard(state),
+      actionDock,
+    ]);
+  }
+
+  /**
+   * 옛 브라운관(CRT) 볼록 모니터 스타일의 고가독성 사건 선택 팝업
+   */
+  function renderEventPopup(state, meta) {
+    const ev = eventMap.get(state.currentEventId);
+    if (!ev) return;
+
+    const shiftNum = state.shift || 1;
+    const shiftLabel = SHIFT_LABELS[shiftNum] || `${shiftNum}교대`;
+    const weekNum = state.day <= 7 ? 1 : 2;
+    const hoverOnly = Boolean(meta?.settings?.hoverPreviewOnly);
 
     const commandNodes = ev.choices.map((choice, idx) => {
       const avail = getChoiceAvailability(state, choice);
@@ -934,56 +925,128 @@ export function createRenderer({
       );
     });
 
-    const briefingCard = el(
-      'section',
+    const backdrop = el(
+      'div',
       {
-        className: `briefing-card${ev.special ? ' is-special' : ''}`,
-        'aria-label': '도착한 상황 브리핑',
+        className: 'modal-backdrop is-event-popup is-crt-backdrop',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': `${state.day}일차 ${shiftLabel} 상황 브리핑`,
+        onClick: (e) => {
+          if (e.target === backdrop) actions.closeEventPopup();
+        },
       },
       [
-        el('header', { className: 'briefing-header' }, [
-          el('div', { className: 'briefing-channel' }, [
-            el('span', { className: ev.special ? 'led-dot is-red' : 'led-dot is-amber' }),
-            el('span', { className: 'briefing-sender', text: `발신 · ${ev.sender}` }),
-            el('span', { className: 'briefing-cat', text: CATEGORY_LABELS[ev.category] || ev.category }),
-            ev.special ? el('span', { className: 'special-pill', text: '특수 사건' }) : null,
-            ev.special && ev.triggerHint
-              ? el('span', { className: 'trigger-hint-pill', text: ev.triggerHint })
-              : null,
+        el('div', { className: `crt-popup-bezel${ev.special ? ' is-special' : ''}` }, [
+          el('div', { className: 'crt-bezel-brand', 'aria-hidden': 'true' }, [
+            el('span', { text: 'CRT-017 // DISPATCH TERMINAL' }),
+            el('span', { className: 'crt-bezel-leds' }, [
+              el('span', { className: ev.special ? 'led-dot is-red' : 'led-dot is-amber' }),
+              el('span', { text: ev.special ? 'SPECIAL' : 'INCOMING' }),
+            ]),
           ]),
-          el('span', {
-            className: 'briefing-slot',
-            text: `${weekNum}주차 · ${state.day}일차 ${shiftLabel} (${shiftNum}/${SHIFTS_PER_DAY})`,
-          }),
-        ]),
-        el('div', { className: 'briefing-content' }, [
-          el('h2', { className: 'briefing-title', text: ev.title }),
-          el('p', { className: 'briefing-body', text: ev.body }),
-        ]),
-        el('div', { className: 'command-panel' }, [
-          el('div', { className: 'command-panel-head' }, [
-            el('span', { text: '대응 지시 선택' }),
-            el('span', {
-              text: hoverOnly ? '단축키 [1] [2] [3] · 마우스 호버 시 예상 변동 표시' : '단축키 [1] [2] [3]',
-            }),
+          el('div', { className: 'crt-popup-glass' }, [
+            el('div', { className: 'crt-glass-glare', 'aria-hidden': 'true' }),
+            el('div', { className: 'crt-glass-vignette', 'aria-hidden': 'true' }),
+            el('header', { className: 'briefing-header crt-popup-header' }, [
+              el('div', { className: 'briefing-channel' }, [
+                el('span', { className: ev.special ? 'led-dot is-red' : 'led-dot is-amber' }),
+                el('span', { className: 'briefing-sender', text: `발신 · ${ev.sender}` }),
+                el('span', { className: 'briefing-cat', text: CATEGORY_LABELS[ev.category] || ev.category }),
+                ev.special ? el('span', { className: 'special-pill', text: '특수 사건' }) : null,
+                ev.special && ev.triggerHint
+                  ? el('span', { className: 'trigger-hint-pill', text: ev.triggerHint })
+                  : null,
+              ]),
+              el('div', { className: 'crt-header-right' }, [
+                el('span', {
+                  className: 'briefing-slot',
+                  text: `${weekNum}주차 · ${state.day}일차 ${shiftLabel} (${shiftNum}/${SHIFTS_PER_DAY})`,
+                }),
+                el('button', {
+                  type: 'button',
+                  className: 'term-nav-btn crt-close-btn',
+                  text: '연대기 보기 (Esc)',
+                  onClick: () => actions.closeEventPopup(),
+                }),
+              ]),
+            ]),
+            el('div', { className: 'crt-popup-scroll' }, [
+              el('div', { className: 'briefing-content crt-briefing-content' }, [
+                el('h2', { className: 'briefing-title', text: ev.title }),
+                el('p', { className: 'briefing-body', text: ev.body }),
+              ]),
+              el('div', { className: 'command-panel crt-command-panel' }, [
+                el('div', { className: 'command-panel-head' }, [
+                  el('span', { text: '대응 지시 선택' }),
+                  el('span', {
+                    text: hoverOnly
+                      ? '단축키 [1] [2] [3] · 호버 시 예상 변동 표시 · [Esc] 연대기 확인'
+                      : '단축키 [1] [2] [3] 선택 · [Esc] 연대기 확인',
+                  }),
+                ]),
+                el('div', { className: 'command-list' }, commandNodes),
+              ]),
+            ]),
           ]),
-          el('div', { className: 'command-list' }, commandNodes),
         ]),
       ],
     );
 
-    return el('main', { className: 'main-stage is-control-briefing' }, [
-      renderLastDispatchStrip(state),
-      briefingCard,
+    modalRoot.appendChild(backdrop);
+  }
+
+  /**
+   * 정기 자재 납부일(3·6·9·12·14일차) 배경 메인 화면: 전체 연대기 + 하단 납부 열기 바
+   */
+  function renderQuotaView(state) {
+    const pq = state.pendingQuota;
+    if (!pq) return renderEventView(state);
+    const weekNum = pq.day <= 7 ? 1 : 2;
+
+    const quotaDock = el(
+      'section',
+      { className: 'event-action-dock is-clean-dock is-quota', 'aria-label': '정기 자재 납부 선택' },
+      [
+        el('div', { className: 'event-dock-info' }, [
+          el('div', { className: 'event-dock-meta' }, [
+            el('span', { className: 'led-dot is-amber' }),
+            el('span', {
+              className: 'event-dock-slot',
+              text: `${weekNum}주차 · ${pq.day}일차 중앙 보급 수송선 도킹`,
+            }),
+            el('span', { className: 'briefing-cat', text: `보유 자재 ${state.resources.material}` }),
+          ]),
+          el('div', {
+            className: 'event-dock-title',
+            text: `정기 자재 납부 수량 결정 (기준 요구량: 자재 ${pq.required})`,
+          }),
+        ]),
+        el('div', { className: 'event-dock-cta' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn btn-primary event-open-btn',
+            text: '납부 수량 선택하기',
+            onClick: () => actions.openQuotaPopup(),
+          }),
+          el('span', { className: 'event-dock-hint', text: '단축키 [Enter]' }),
+        ]),
+      ],
+    );
+
+    return el('main', { className: 'main-stage is-event-mode' }, [
+      renderMainChronicleBoard(state),
+      quotaDock,
     ]);
   }
 
   /**
-   * 정기 자재 납부일(3·6·9·12·14일차) 메인 통제 화면 — 팝업 없이 정식 결재 화면으로 표시
+   * 옛 브라운관(CRT) 볼록 모니터 스타일의 정기 자재 납부 4단계 선택 팝업
    */
-  function renderQuotaView(state) {
+  function renderQuotaPopup(state) {
     const pq = state.pendingQuota;
-    if (!pq) return renderEventView(state, { settings: {} });
+    if (!pq) return;
+
     const weekNum = pq.day <= 7 ? 1 : 2;
     const options = getQuotaOptions(state);
     const pre = pq.preQuotaSummary;
@@ -1061,52 +1124,80 @@ export function createRenderer({
       );
     });
 
-    const quotaCard = el(
-      'section',
-      { className: 'briefing-card is-quota-briefing', 'aria-label': '정기 자재 납부 결재' },
+    const backdrop = el(
+      'div',
+      {
+        className: 'modal-backdrop is-event-popup is-crt-backdrop',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': `${pq.day}일차 정기 자재 납부 수량 선택`,
+        onClick: (e) => {
+          if (e.target === backdrop) actions.closeQuotaPopup();
+        },
+      },
       [
-        el('header', { className: 'briefing-header' }, [
-          el('div', { className: 'briefing-channel' }, [
-            el('span', { className: 'led-dot is-amber' }),
-            el('span', { className: 'briefing-sender', text: '발신 · 중앙 보급 수송선' }),
-            el('span', { className: 'briefing-cat', text: '정기 자재 납부' }),
+        el('div', { className: 'crt-popup-bezel is-quota' }, [
+          el('div', { className: 'crt-bezel-brand', 'aria-hidden': 'true' }, [
+            el('span', { text: 'CRT-017 // QUOTA DISPATCH TERMINAL' }),
+            el('span', { className: 'crt-bezel-leds' }, [
+              el('span', { className: 'led-dot is-amber' }),
+              el('span', { text: 'DOCKED' }),
+            ]),
           ]),
-          el('span', {
-            className: 'briefing-slot',
-            text: `${weekNum}주차 · ${pq.day}일차 납부 결재`,
-          }),
-        ]),
-        el('div', { className: 'briefing-content is-quota-content' }, [
-          el('h2', {
-            className: 'briefing-title',
-            text: `정기 자재 납부 수량 결정 (기준 요구량: 자재 ${pq.required})`,
-          }),
-          el('p', {
-            className: 'briefing-body',
-            text: '중앙 수송선이 HIVE-017 도크에 접안했습니다. 기준보다 많이 제출하면 중앙 감시도를 크게 낮출 수 있고, 자재를 아끼면 감시도가 상승합니다. 현재 보유 자재와 감시도를 살펴 제출량을 결정하십시오.',
-          }),
-          el('div', { className: 'quota-brief-metrics' }, [
-            el('span', { text: `기준 요구량 ${pq.required}` }),
-            el('span', { text: `현재 보유 자재 ${state.resources.material}` }),
-            el('span', { text: `현재 감시도 ${state.resources.scrutiny}/100` }),
-            el('span', { text: `누적 미납 ${state.missedQuota}/${QUOTA_EFFECTS.maxMissedBeforeTakeover}` }),
+          el('div', { className: 'crt-popup-glass' }, [
+            el('div', { className: 'crt-glass-glare', 'aria-hidden': 'true' }),
+            el('div', { className: 'crt-glass-vignette', 'aria-hidden': 'true' }),
+            el('header', { className: 'briefing-header crt-popup-header' }, [
+              el('div', { className: 'briefing-channel' }, [
+                el('span', { className: 'led-dot is-amber' }),
+                el('span', { className: 'briefing-sender', text: '발신 · 중앙 보급 수송선' }),
+                el('span', { className: 'briefing-cat', text: '정기 자재 납부' }),
+              ]),
+              el('div', { className: 'crt-header-right' }, [
+                el('span', {
+                  className: 'briefing-slot',
+                  text: `${weekNum}주차 · ${pq.day}일차 납부 결재`,
+                }),
+                el('button', {
+                  type: 'button',
+                  className: 'term-nav-btn crt-close-btn',
+                  text: '연대기 보기 (Esc)',
+                  onClick: () => actions.closeQuotaPopup(),
+                }),
+              ]),
+            ]),
+            el('div', { className: 'crt-popup-scroll' }, [
+              el('div', { className: 'briefing-content is-quota-content crt-briefing-content' }, [
+                el('h2', {
+                  className: 'briefing-title',
+                  text: `정기 자재 납부 수량 결정 (기준 요구량: 자재 ${pq.required})`,
+                }),
+                el('p', {
+                  className: 'briefing-body',
+                  text: '중앙 수송선이 HIVE-017 도크에 접안했습니다. 기준보다 많이 제출하면 중앙 감시도를 크게 낮출 수 있고, 자재를 아끼면 감시도가 상승합니다. 현재 보유 자재와 감시도를 살펴 제출량을 결정하십시오.',
+                }),
+                el('div', { className: 'quota-brief-metrics' }, [
+                  el('span', { text: `기준 요구량 ${pq.required}` }),
+                  el('span', { text: `현재 보유 자재 ${state.resources.material}` }),
+                  el('span', { text: `현재 감시도 ${state.resources.scrutiny}/100` }),
+                  el('span', { text: `누적 미납 ${state.missedQuota}/${QUOTA_EFFECTS.maxMissedBeforeTakeover}` }),
+                ]),
+                el('div', { className: 'quota-brief-sub', text: preLine }),
+              ]),
+              el('div', { className: 'command-panel crt-command-panel' }, [
+                el('div', { className: 'command-panel-head' }, [
+                  el('span', { text: '제출 수량 지시 (4단계)' }),
+                  el('span', { text: '단축키 [1] [2] [3] [4] · [Esc] 연대기 확인' }),
+                ]),
+                el('div', { className: 'command-list' }, optionNodes),
+              ]),
+            ]),
           ]),
-          el('div', { className: 'quota-brief-sub', text: preLine }),
-        ]),
-        el('div', { className: 'command-panel' }, [
-          el('div', { className: 'command-panel-head' }, [
-            el('span', { text: '제출 수량 지시 (4단계)' }),
-            el('span', { text: '단축키 [1] [2] [3] [4]' }),
-          ]),
-          el('div', { className: 'command-list' }, optionNodes),
         ]),
       ],
     );
 
-    return el('main', { className: 'main-stage is-control-briefing' }, [
-      renderLastDispatchStrip(state),
-      quotaCard,
-    ]);
+    modalRoot.appendChild(backdrop);
   }
 
   /**
@@ -2164,9 +2255,16 @@ export function createRenderer({
     ]);
   }
 
-  function renderModal(activeModal, archiveTab, state, meta, corruptInfo) {
+  function renderModal(activeModal, archiveTab, state, meta, corruptInfo, eventPopupOpen, quotaPopupOpen) {
     modalRoot.replaceChildren();
-    if (!activeModal) return;
+    if (!activeModal) {
+      if (state?.phase === PHASES.QUOTA && quotaPopupOpen) {
+        renderQuotaPopup(state);
+      } else if (state?.phase === PHASES.EVENT && eventPopupOpen) {
+        renderEventPopup(state, meta);
+      }
+      return;
+    }
 
     let title = '';
     const bodyChildren = [];
@@ -2553,6 +2651,8 @@ export function createRenderer({
     memoryMode,
     activeModal,
     archiveTab = 'codex',
+    eventPopupOpen = false,
+    quotaPopupOpen = false,
     corruptInfo,
     seedInputValue,
     recentResourceDeltas = null,
@@ -2566,7 +2666,7 @@ export function createRenderer({
     } else {
       let mainView;
       if (state.phase === PHASES.EVENT) {
-        mainView = renderEventView(state, meta);
+        mainView = renderEventView(state);
       } else if (state.phase === PHASES.QUOTA) {
         mainView = renderQuotaView(state);
       } else if (state.phase === PHASES.RESULT) {
@@ -2588,7 +2688,7 @@ export function createRenderer({
     }
 
     appRoot.appendChild(wrapInMonitorFrame(state, screenChildren));
-    renderModal(activeModal, archiveTab, state, meta, corruptInfo);
+    renderModal(activeModal, archiveTab, state, meta, corruptInfo, eventPopupOpen, quotaPopupOpen);
   }
 
   return {

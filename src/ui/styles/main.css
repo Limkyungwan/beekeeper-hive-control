@@ -4929,3 +4929,259 @@ select:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =========================================================
+   v2.2.1: 배경 전체 관제 연대기 + 옛 브라운관(CRT) 볼록 유리 선택 팝업
+   ========================================================= */
+.main-log-board.is-clean-board {
+  background: rgba(15, 19, 24, 0.94);
+  border: 1px solid rgba(107, 142, 155, 0.22);
+  padding: 12px 15px;
+}
+
+.event-action-dock.is-clean-dock {
+  background: linear-gradient(135deg, rgba(24, 29, 36, 0.98) 0%, rgba(16, 20, 25, 0.98) 100%);
+  border: 1px solid rgba(229, 169, 59, 0.48);
+  border-left: 4px solid var(--accent);
+}
+
+.event-action-dock.is-clean-dock.is-special {
+  border-color: rgba(255, 138, 76, 0.72);
+  border-left-color: #ff7b47;
+  background: linear-gradient(135deg, rgba(42, 23, 20, 0.96) 0%, rgba(20, 18, 22, 0.98) 100%);
+}
+
+/* 옛 브라운관(CRT) 모니터 볼록 팝업 백드롭 & 물리 하우징 */
+.modal-backdrop.is-crt-backdrop {
+  background: rgba(5, 7, 10, 0.74);
+  backdrop-filter: blur(3px);
+  padding: 18px 14px;
+}
+
+@keyframes crtTubePowerOn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95, 0.92);
+    filter: brightness(1.35);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1, 1);
+    filter: brightness(1);
+  }
+}
+
+/* CRT 외곽 몰드 베젤 케이스 */
+.crt-popup-bezel {
+  width: 100%;
+  max-width: 740px;
+  max-height: min(90dvh, 760px);
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px 15px;
+  border-radius: 26px 26px 24px 24px / 22px 22px 20px 20px;
+  background:
+    radial-gradient(ellipse 100% 36% at 50% 0%, rgba(255, 255, 255, 0.08), transparent 65%),
+    linear-gradient(180deg, #2b313a 0%, #1c2027 18%, #15191f 85%, #111419 100%);
+  border: 2px solid #3c4552;
+  box-shadow:
+    0 30px 75px rgba(0, 0, 0, 0.88),
+    0 0 0 1px rgba(0, 0, 0, 0.9),
+    inset 0 2px 1px rgba(255, 255, 255, 0.14),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.75);
+  animation: crtTubePowerOn 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.crt-popup-bezel.is-special {
+  border-color: rgba(255, 138, 76, 0.65);
+  box-shadow:
+    0 30px 75px rgba(0, 0, 0, 0.9),
+    0 0 26px rgba(255, 118, 66, 0.2),
+    inset 0 2px 1px rgba(255, 180, 140, 0.16),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.75);
+}
+
+.crt-popup-bezel.is-quota {
+  border-color: rgba(229, 169, 59, 0.6);
+  box-shadow:
+    0 30px 75px rgba(0, 0, 0, 0.9),
+    0 0 24px rgba(229, 169, 59, 0.18),
+    inset 0 2px 1px rgba(255, 224, 150, 0.16),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.75);
+}
+
+.crt-bezel-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: #84909e;
+  user-select: none;
+}
+
+.crt-bezel-leds {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #adb8c4;
+}
+
+/* 실제 볼록한 CRT 브라운관 유리 스크린 */
+.crt-popup-glass {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 30px / 22px;
+  border: 3px solid #090c0f;
+  background-color: #12171d;
+  background-image:
+    radial-gradient(ellipse 76% 68% at 50% 42%, rgba(42, 62, 74, 0.42) 0%, rgba(19, 25, 32, 0.88) 58%, rgba(8, 11, 14, 0.99) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(150, 198, 218, 0.18),
+    inset 0 16px 32px rgba(175, 220, 238, 0.08),
+    inset 0 -22px 38px rgba(0, 0, 0, 0.78),
+    inset 22px 0 36px rgba(0, 0, 0, 0.55),
+    inset -22px 0 36px rgba(0, 0, 0, 0.55),
+    0 2px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 볼록 유리 상단 곡면 반사광 + 미세 스캔라인 */
+.crt-glass-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      ellipse 88% 36% at 50% -4%,
+      rgba(218, 240, 252, 0.14) 0%,
+      rgba(175, 215, 232, 0.05) 42%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 64% 18% at 50% 102%,
+      rgba(140, 185, 204, 0.07) 0%,
+      transparent 70%
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.13) 3px,
+      rgba(0, 0, 0, 0.13) 4px
+    );
+}
+
+body.crt-off .crt-glass-glare {
+  background:
+    radial-gradient(
+      ellipse 88% 36% at 50% -4%,
+      rgba(218, 240, 252, 0.11) 0%,
+      rgba(175, 215, 232, 0.03) 42%,
+      transparent 72%
+    );
+}
+
+/* 브라운관 모서리 구면 비네팅 (볼록한 입체감 강조) */
+.crt-glass-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse 86% 84% at 50% 50%,
+    transparent 58%,
+    rgba(0, 0, 0, 0.28) 82%,
+    rgba(0, 0, 0, 0.68) 100%
+  );
+  box-shadow:
+    inset 0 0 26px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(210, 238, 250, 0.2);
+}
+
+.crt-popup-header {
+  position: relative;
+  z-index: 2;
+  padding: 14px 24px 12px;
+  background: rgba(9, 13, 17, 0.72);
+  border-bottom: 1px solid rgba(140, 184, 200, 0.16);
+}
+
+.crt-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crt-close-btn {
+  border-color: rgba(140, 184, 200, 0.24);
+  background: rgba(18, 24, 30, 0.65);
+}
+
+.crt-popup-scroll {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.crt-briefing-content {
+  padding: 22px 28px 18px;
+  flex: 0 0 auto;
+}
+
+.crt-briefing-content .briefing-title {
+  text-shadow: 0 0 16px rgba(220, 238, 248, 0.16);
+}
+
+.crt-briefing-content .briefing-body {
+  background: rgba(7, 10, 14, 0.56);
+  border: 1px solid rgba(140, 184, 200, 0.14);
+  border-left: 3px solid rgba(229, 169, 59, 0.68);
+  box-shadow: inset 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+
+.crt-popup-bezel.is-special .crt-briefing-content .briefing-body {
+  border-left-color: #ff7b47;
+}
+
+.crt-command-panel {
+  background: rgba(8, 12, 16, 0.64);
+  border-top: 1px solid rgba(140, 184, 200, 0.14);
+  padding: 14px 28px 22px;
+}
+
+@media (max-width: 820px) {
+  .crt-popup-bezel {
+    padding: 8px 9px 10px;
+    border-radius: 18px;
+  }
+
+  .crt-popup-glass {
+    border-radius: 18px / 14px;
+  }
+
+  .crt-popup-header {
+    padding: 11px 14px;
+  }
+
+  .crt-briefing-content {
+    padding: 14px 14px 12px;
+  }
+
+  .crt-command-panel {
+    padding: 12px 14px 16px;
+  }
+}
