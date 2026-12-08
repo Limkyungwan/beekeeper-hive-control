@@ -5513,3 +5513,519 @@ body.crt-off .crt-glass-glare {
     font-size: 16px;
   }
 }
+
+/* =========================================================
+   v2.2.3: 한국어 가독성(줄바꿈·문단 구분) · 아카이브 · 자원 아이콘 관제 안내
+   ========================================================= */
+.record-body,
+.briefing-body,
+.chronicle-result,
+.ending-summary,
+.ending-epilogue,
+.menu-quote,
+.res-tooltip-desc,
+.setting-sub,
+.guide-intro-text,
+.guide-res-desc,
+.guide-sub-caption,
+.guide-quota-note,
+.record-lead {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.prose-line {
+  display: block;
+}
+
+.prose-line + .prose-line {
+  margin-top: 4px;
+}
+
+.briefing-body .prose-line + .prose-line {
+  margin-top: 8px;
+}
+
+.menu-quote .prose-line + .prose-line {
+  margin-top: 5px;
+}
+
+.res-tooltip-desc .prose-line + .prose-line {
+  margin-top: 4px;
+}
+
+.prose-para {
+  margin: 0;
+}
+
+.prose-para + .prose-para {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(114, 148, 166, 0.16);
+}
+
+.ending-epilogue .prose-para + .prose-para {
+  margin-top: 12px;
+  padding-top: 0;
+  border-top: none;
+}
+
+/* 아카이브 / 안내 / 연대기 와이드 모달 & 커스텀 스크롤바 */
+.modal-box.is-wide {
+  max-width: 700px;
+  max-height: 88dvh;
+}
+
+.modal-body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 162, 182, 0.34) transparent;
+}
+
+.modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.modal-body::-webkit-scrollbar-thumb {
+  background: rgba(124, 162, 182, 0.32);
+  border-radius: 999px;
+}
+
+/* 아카이브 카드 가독성 개선 */
+.record-item.is-archive-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.record-item.is-archive-card .record-head {
+  margin-bottom: 0;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.record-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.record-class-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: rgba(107, 142, 155, 0.16);
+  border: 1px solid rgba(107, 142, 155, 0.34);
+  color: #a9ccd8;
+}
+
+.record-subtitle {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--secondary);
+  letter-spacing: 0.03em;
+}
+
+.record-lead {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.65;
+  color: #edf2f7;
+}
+
+.record-body.is-archive-prose {
+  font-size: 13.8px;
+  line-height: 1.76;
+  color: #d2dae2;
+  padding: 10px 13px;
+  border-radius: 4px;
+  background: rgba(10, 13, 17, 0.56);
+  border-left: 2px solid rgba(229, 169, 59, 0.45);
+}
+
+.record-body.is-ending-epilogue {
+  border-left-color: rgba(107, 142, 155, 0.55);
+  color: #c5cfd9;
+  font-size: 13.3px;
+}
+
+.record-body.is-locked-note {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* =========================================================
+   게임 안내 모달 — 기존 자원 아이콘 활용 비주얼 가이드
+   ========================================================= */
+.guide-hero-box {
+  padding: 13px 15px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, rgba(22, 27, 34, 0.95) 0%, rgba(15, 19, 25, 0.96) 100%);
+  border: 1px solid rgba(229, 169, 59, 0.32);
+  border-left: 3px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guide-intro-text {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #e4eaf0;
+}
+
+.guide-pill-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.guide-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 3px;
+  background: rgba(107, 142, 155, 0.14);
+  border: 1px solid rgba(107, 142, 155, 0.3);
+  color: #b5d4df;
+}
+
+.guide-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 15px;
+}
+
+.guide-sec-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.guide-sub-caption {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #c8d2dc;
+}
+
+/* 1. 5대 자원 아이콘 카드 목록 */
+.guide-res-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.guide-res-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 9px 11px;
+  border-radius: 5px;
+  background: rgba(12, 15, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-left: 3px solid var(--secondary);
+}
+
+.guide-res-card.is-res-food { border-left-color: #82b578; }
+.guide-res-card.is-res-material { border-left-color: #7ca5b8; }
+.guide-res-card.is-res-workforce { border-left-color: #d6a456; }
+.guide-res-card.is-res-trust { border-left-color: #6fb88a; }
+.guide-res-card.is-res-scrutiny {
+  border-left-color: #ff4747;
+  background: rgba(34, 15, 17, 0.65);
+  border-color: rgba(255, 71, 71, 0.28);
+}
+
+.guide-res-icon-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.guide-res-icon-badge .res-svg {
+  width: 17px;
+  height: 17px;
+}
+
+.guide-res-card.is-res-food .guide-res-icon-badge { color: #82b578; border-color: rgba(130, 181, 120, 0.38); }
+.guide-res-card.is-res-material .guide-res-icon-badge { color: #7ca5b8; border-color: rgba(124, 165, 184, 0.38); }
+.guide-res-card.is-res-workforce .guide-res-icon-badge { color: #d6a456; border-color: rgba(214, 164, 86, 0.38); }
+.guide-res-card.is-res-trust .guide-res-icon-badge { color: #6fb88a; border-color: rgba(111, 184, 138, 0.38); }
+.guide-res-card.is-res-scrutiny .guide-res-icon-badge { color: #ff625e; border-color: rgba(255, 98, 94, 0.45); }
+
+.guide-res-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.guide-res-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.guide-res-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #f0f4f8;
+}
+
+.guide-res-zone {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+}
+
+.guide-res-card.is-res-scrutiny .guide-res-zone {
+  background: rgba(255, 71, 71, 0.2);
+  color: #ffb2b0;
+}
+
+.guide-res-desc {
+  font-size: 12.8px;
+  line-height: 1.58;
+  color: #cdd5de;
+}
+
+.guide-res-desc .is-warn-line {
+  color: #e6b87a;
+}
+
+.guide-res-card.is-res-scrutiny .guide-res-desc .is-warn-line {
+  color: #ff9c98;
+}
+
+/* 인라인 자원 아이콘 칩 */
+.guide-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.guide-res-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 5px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #dce4ec;
+  white-space: nowrap;
+}
+
+.guide-res-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.guide-res-chip-icon .res-svg {
+  width: 12px;
+  height: 12px;
+}
+
+.guide-res-chip.is-res-food .guide-res-chip-icon { color: #82b578; }
+.guide-res-chip.is-res-material .guide-res-chip-icon { color: #7ca5b8; }
+.guide-res-chip.is-res-workforce .guide-res-chip-icon { color: #d6a456; }
+.guide-res-chip.is-res-trust .guide-res-chip-icon { color: #6fb88a; }
+.guide-res-chip.is-res-scrutiny .guide-res-chip-icon { color: #ff625e; }
+
+.guide-res-chip.is-tone-gain {
+  background: rgba(111, 184, 138, 0.13);
+  border-color: rgba(111, 184, 138, 0.36);
+  color: #9be0b5;
+}
+
+.guide-res-chip.is-tone-loss {
+  background: rgba(217, 83, 79, 0.12);
+  border-color: rgba(217, 83, 79, 0.34);
+  color: #f0a7a4;
+}
+
+.guide-res-chip.is-tone-warn {
+  background: rgba(229, 169, 59, 0.13);
+  border-color: rgba(229, 169, 59, 0.36);
+  color: #f4c86e;
+}
+
+.guide-res-chip.is-tone-danger {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(255, 92, 92, 0.56);
+  color: #ffc2c0;
+}
+
+/* 2. 일일 수입 vs 지출 2단 비교 카드 */
+.guide-balance-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.guide-col-card {
+  border-radius: 5px;
+  padding: 10px 11px;
+  background: rgba(11, 14, 19, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guide-col-card.is-income {
+  border-top: 2px solid #6fb88a;
+}
+
+.guide-col-card.is-expense {
+  border-top: 2px solid #e0635f;
+}
+
+.guide-col-head {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.guide-col-card.is-income .guide-col-head { color: #8cd8a8; }
+.guide-col-card.is-expense .guide-col-head { color: #f09591; }
+
+.guide-bullet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.guide-bullet-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+}
+
+.guide-bullet-list li:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.guide-row-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #cdd6df;
+}
+
+/* 3. 정기 자재 납부 4단계 카드 그리드 */
+.guide-quota-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.guide-quota-card {
+  padding: 9px 11px;
+  border-radius: 5px;
+  background: rgba(12, 15, 20, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 3px solid var(--secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-quota-card.is-tier-overpay { border-left-color: #6fb88a; }
+.guide-quota-card.is-tier-standard { border-left-color: #7ca5b8; }
+.guide-quota-card.is-tier-underpay { border-left-color: #e5a93b; }
+.guide-quota-card.is-tier-skip { border-left-color: #ff4747; }
+
+.guide-quota-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #eef3f7;
+}
+
+.guide-quota-note {
+  font-size: 11.8px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* 4. 대재앙 & 특수 사건 카드 */
+.guide-event-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guide-note-card {
+  padding: 10px 12px;
+  border-radius: 5px;
+  background: rgba(12, 15, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-note-card.is-disaster {
+  border-left: 3px solid #e05a54;
+}
+
+.guide-note-card.is-special {
+  border-left: 3px solid #ff8a4c;
+}
+
+.guide-note-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.guide-note-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #eef3f7;
+}
+
+@media (max-width: 680px) {
+  .guide-balance-cols,
+  .guide-quota-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .record-item.is-archive-card {
+    padding: 12px;
+  }
+}

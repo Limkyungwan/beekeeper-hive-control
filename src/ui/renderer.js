@@ -57,6 +57,120 @@ function svgEl(tag, attrs = {}) {
   return node;
 }
 
+/**
+ * 긴 한국어 줄글을 문장부호(. ? ! …) 기준으로 자연스럽게 분리한다.
+ * 닫는 따옴표/괄호는 직전 문장에 유지하며 숫자·버전 표기(v2.2 등)는 분리하지 않는다.
+ */
+function splitReadableSentences(rawText) {
+  const text = String(rawText ?? '').trim();
+  if (!text) return [];
+
+  const blocks = text.split(/\n+/).map((b) => b.trim()).filter(Boolean);
+  const sentences = [];
+
+  for (const block of blocks) {
+    let start = 0;
+    for (let i = 0; i < block.length; i += 1) {
+      const ch = block[i];
+      if (ch !== '.' && ch !== '?' && ch !== '!' && ch !== '…') continue;
+
+      // 소수점/버전 번호(예: v2.2, 1.5) 예외 처리
+      if (ch === '.' && i > 0 && i + 1 < block.length && /\d/.test(block[i - 1]) && /\d/.test(block[i + 1])) {
+        continue;
+      }
+
+      // 연속 문장부호 및 닫는 따옴표/괄호까지 문장 끝에 포함
+      let end = i;
+      while (end + 1 < block.length && /[.?!…"”’'"\])}]/.test(block[end + 1])) {
+        end += 1;
+      }
+
+      const nextIdx = end + 1;
+      if (nextIdx >= block.length || /\s/.test(block[nextIdx])) {
+        const piece = block.slice(start, nextIdx).trim();
+        if (piece) sentences.push(piece);
+        start = nextIdx;
+        while (start < block.length && /\s/.test(block[start])) start += 1;
+        i = start - 1;
+      }
+    }
+
+    if (start < block.length) {
+      const tail = block.slice(start).trim();
+      if (tail) sentences.push(tail);
+    }
+  }
+
+  return sentences;
+}
+
+/**
+ * 짧은~중간 줄글용: 문장 단위로 깔끔하게 줄바꿈(행간 유지)해 DOM 노드로 반환한다.
+ */
+function renderReadableLines(text, className = 'readable-prose', tag = 'div') {
+  const sentences = splitReadableSentences(text);
+  if (sentences.length <= 1) {
+    return el(tag, { className, text: sentences[0] || String(text ?? '') });
+  }
+  return el(
+    tag,
+    { className: `${className} is-multiline` },
+    sentences.map((sent) => el('span', { className: 'prose-line', text: sent })),
+  );
+}
+
+/**
+ * 긴 서사/도감/에필로그용: 문장 분리 + 적정 길이·문장 수 기준으로 문단 나눔(<p>)을 적용한다.
+ */
+function renderReadableParagraphs(text, className = 'readable-prose is-paragraphs', { maxCharsPerPara = 110, maxSentencesPerPara = 2 } = {}) {
+  const sentences = splitReadableSentences(text);
+  if (sentences.length <= 1) {
+    return el('div', { className }, [
+      el('p', { className: 'prose-para', text: sentences[0] || String(text ?? '') }),
+    ]);
+  }
+
+  const groups = [];
+  let current = [];
+  let charCount = 0;
+
+  for (const sent of sentences) {
+    const wouldExceedChars = current.length > 0 && charCount + sent.length > maxCharsPerPara;
+    const wouldExceedCount = current.length >= maxSentencesPerPara;
+    if (wouldExceedChars || wouldExceedCount) {
+      groups.push(current);
+      current = [];
+      charCount = 0;
+    }
+    current.push(sent);
+    charCount += sent.length;
+  }
+  if (current.length > 0) groups.push(current);
+
+  return el(
+    'div',
+    { className },
+    groups.map((group) =>
+      el(
+        'p',
+        { className: 'prose-para' },
+        group.map((sent) => el('span', { className: 'prose-line', text: sent })),
+      ),
+    ),
+  );
+}
+
+/**
+ * 게임 안내 등 설명 UI에서 기존 자원 아이콘(식량/자재/인력/신뢰/감시도)을 인라인 칩으로 재사용한다.
+ */
+function createInlineResChip(key, labelText, tone = '') {
+  const cls = ['guide-res-chip', `is-res-${key}`, tone ? `is-tone-${tone}` : ''].filter(Boolean).join(' ');
+  return el('span', { className: cls }, [
+    el('span', { className: 'guide-res-chip-icon', 'aria-hidden': 'true' }, [createResourceIcon(key)]),
+    el('span', { className: 'guide-res-chip-text', text: labelText }),
+  ]);
+}
+
 function createHexEmblem(className) {
   const svg = svgEl('svg', { viewBox: '0 0 64 64', 'aria-hidden': 'true', class: className });
   svg.append(
@@ -667,7 +781,7 @@ export function createRenderer({
               tip
                 ? el('div', { id: tipId, className: 'res-tooltip', role: 'tooltip' }, [
                     el('span', { className: 'res-tooltip-title', text: tip.title }),
-                    el('span', { className: 'res-tooltip-desc', text: tip.desc }),
+                    renderReadableLines(tip.desc, 'res-tooltip-desc'),
                   ])
                 : null,
             ]),
@@ -985,7 +1099,7 @@ export function createRenderer({
             el('div', { className: 'crt-popup-scroll' }, [
               el('div', { className: 'briefing-content crt-briefing-content' }, [
                 el('h2', { className: 'briefing-title', text: ev.title }),
-                el('p', { className: 'briefing-body', text: ev.body }),
+                renderReadableLines(ev.body, 'briefing-body'),
               ]),
               el('div', { className: 'command-panel crt-command-panel' }, [
                 el('div', { className: 'command-panel-head' }, [
@@ -1715,7 +1829,7 @@ export function createRenderer({
               el('span', { className: 'chronicle-day is-disaster-title', text: `${dayTag} 대재앙 · ${item.title}` }),
               el('span', { className: 'disaster-tag', text: `${item.code || 'DIS'} · ${item.severity || '긴급'}` }),
             ]),
-            item.summary ? el('p', { className: 'chronicle-result is-disaster-body', text: item.summary }) : null,
+            item.summary ? renderReadableLines(item.summary, 'chronicle-result is-disaster-body') : null,
             deltaBadges.length > 0 ? el('div', { className: 'chronicle-deltas' }, deltaBadges) : null,
           ],
         );
@@ -1804,7 +1918,7 @@ export function createRenderer({
           el('span', { className: 'chronicle-choice-tag', text: `선택 ${item.choiceId}` }),
           el('span', { className: 'chronicle-text', text: item.choiceLabel }),
         ]),
-        resultBody ? el('p', { className: 'chronicle-result', text: resultBody }) : null,
+        resultBody ? renderReadableLines(resultBody, 'chronicle-result') : null,
         deltaBadges.length > 0
           ? el('div', { className: 'chronicle-deltas' }, deltaBadges)
           : el('div', { className: 'chronicle-deltas' }, [
@@ -1924,10 +2038,11 @@ export function createRenderer({
     }
 
     cardChildren.push(
-      el('blockquote', {
-        className: 'menu-quote',
-        text: '"당신은 하이브를 지키는 관리자다. 하지만 하이브를 지켜 주는 중앙 조직은 매일 당신의 주민들에게 대가를 요구한다."',
-      }),
+      renderReadableLines(
+        '"당신은 하이브를 지키는 관리자다. 하지만 하이브를 지켜 주는 중앙 조직은 매일 당신의 주민들에게 대가를 요구한다."',
+        'menu-quote',
+        'blockquote',
+      ),
       seedBox,
       el('div', { className: 'menu-buttons' }, btnNodes),
       subGrid,
@@ -1964,7 +2079,7 @@ export function createRenderer({
         ]),
         el('div', { className: 'briefing-content' }, [
           el('h2', { className: 'briefing-title', text: `${snap.eventTitle} — ${snap.choiceLabel}` }),
-          el('p', { className: 'briefing-body', text: snap.resultText }),
+          renderReadableLines(snap.resultText, 'briefing-body'),
           el('div', { className: 'chronicle-deltas' }, deltaNodes),
         ]),
         el('div', { className: 'card-footer-actions' }, [
@@ -2690,8 +2805,8 @@ export function createRenderer({
         }),
         el('h2', { className: 'ending-title', text: ending.title }),
         el('p', { className: 'ending-subtitle', text: ending.subtitle }),
-        el('p', { className: 'ending-summary', text: ending.summary }),
-        el('p', { className: 'ending-epilogue', text: ending.epilogue }),
+        renderReadableLines(ending.summary, 'ending-summary'),
+        renderReadableParagraphs(ending.epilogue, 'ending-epilogue'),
         statsGrid,
         el('div', { className: 'card-footer-actions' }, [
           el('button', {
@@ -2761,10 +2876,10 @@ export function createRenderer({
           : state?.day || 1;
       title = '다시시작 · 메뉴 이동';
       bodyChildren.push(
-        el('p', {
-          className: 'record-body',
-          text: `진행 중인 ${displayDay}일차 기록(시드 #${state?.seed || '-'})을 정리합니다. 이미 해금한 도감·엔딩·업적은 그대로 보존됩니다.`,
-        }),
+        renderReadableLines(
+          `진행 중인 ${displayDay}일차 기록(시드 #${state?.seed || '-'})을 정리합니다. 이미 해금한 도감·엔딩·업적은 그대로 보존됩니다.`,
+          'record-body',
+        ),
         el('div', { className: 'restart-options' }, [
           el('button', {
             type: 'button',
@@ -2852,15 +2967,25 @@ export function createRenderer({
         for (const rec of records) {
           const unlocked = meta.unlockedRecords.includes(rec.id);
           bodyChildren.push(
-            el('article', { className: `record-item${unlocked ? '' : ' is-locked'}` }, [
+            el('article', { className: `record-item is-archive-card${unlocked ? '' : ' is-locked'}` }, [
               el('div', { className: 'record-head' }, [
                 el('span', { className: 'record-title', text: unlocked ? `${rec.id} · ${rec.title}` : `${rec.id} · [잠긴 기록]` }),
-                el('span', { className: 'record-code', text: unlocked ? rec.code : '잠금' }),
+                el('div', { className: 'record-meta-right' }, [
+                  unlocked && rec.classification
+                    ? el('span', { className: 'record-class-tag', text: rec.classification })
+                    : null,
+                  el('span', { className: 'record-code', text: unlocked ? rec.code : '잠금' }),
+                ]),
               ]),
-              el('p', {
-                className: 'record-body',
-                text: unlocked ? rec.body : '관련 사건을 겪으면 이 기록을 읽을 수 있습니다.',
-              }),
+              unlocked
+                ? renderReadableParagraphs(rec.body, 'record-body is-archive-prose', {
+                    maxCharsPerPara: 112,
+                    maxSentencesPerPara: 2,
+                  })
+                : el('p', {
+                    className: 'record-body is-locked-note',
+                    text: '관련 사건을 겪으면 이 기록을 읽을 수 있습니다.',
+                  }),
             ]),
           );
         }
@@ -2886,7 +3011,7 @@ export function createRenderer({
           const unlocked = unlockedAchSet.has(ach.id);
           const equipped = currentTitle === ach.rewardTitle;
           bodyChildren.push(
-            el('article', { className: `record-item${unlocked ? '' : ' is-locked'}` }, [
+            el('article', { className: `record-item is-archive-card${unlocked ? '' : ' is-locked'}` }, [
               el('div', { className: 'record-head' }, [
                 el('span', {
                   className: 'record-title',
@@ -2894,7 +3019,7 @@ export function createRenderer({
                 }),
                 el('span', { className: `ach-tier tier-${ach.tier}`, text: ach.tierLabel }),
               ]),
-              el('p', { className: 'record-body', text: ach.description }),
+              renderReadableLines(ach.description, 'record-body'),
               el('div', { className: 'ach-footer' }, [
                 el('span', { text: `보상 칭호: [${ach.rewardTitle}]` }),
                 unlocked
@@ -2914,7 +3039,7 @@ export function createRenderer({
         for (const end of endings) {
           const unlocked = meta.unlockedEndings.includes(end.id);
           bodyChildren.push(
-            el('article', { className: `record-item${unlocked ? '' : ' is-locked'}` }, [
+            el('article', { className: `record-item is-archive-card${unlocked ? '' : ' is-locked'}` }, [
               el('div', { className: 'record-head' }, [
                 el('span', {
                   className: 'record-title',
@@ -2922,10 +3047,21 @@ export function createRenderer({
                 }),
                 el('span', { className: 'record-code', text: end.code }),
               ]),
-              el('p', {
-                className: 'record-body',
-                text: unlocked ? end.summary : '특정 조건으로 게임을 마치면 이 엔딩이 기록됩니다.',
-              }),
+              unlocked && end.subtitle
+                ? el('div', { className: 'record-subtitle', text: end.subtitle })
+                : null,
+              unlocked
+                ? renderReadableLines(end.summary, 'record-lead')
+                : el('p', {
+                    className: 'record-body is-locked-note',
+                    text: '특정 조건으로 게임을 마치면 이 엔딩이 기록됩니다.',
+                  }),
+              unlocked && end.epilogue
+                ? renderReadableParagraphs(end.epilogue, 'record-body is-archive-prose is-ending-epilogue', {
+                    maxCharsPerPara: 112,
+                    maxSentencesPerPara: 2,
+                  })
+                : null,
             ]),
           );
         }
@@ -2941,24 +3077,218 @@ export function createRenderer({
       );
     } else if (activeModal === 'tutorial') {
       title = 'HIVE-017 관제 안내';
+
+      const resourceGuideData = [
+        {
+          key: 'food',
+          name: '식량',
+          zone: '좌측 창고',
+          summary: '매일 11씩 자동 소모됩니다.',
+          warn: '0에 도달하면 기아 피해(인력 -11, 신뢰 -9)가 발생합니다.',
+        },
+        {
+          key: 'material',
+          name: '자재',
+          zone: '우측 야적장',
+          summary: '매일 시설 유지비로 4씩 소모됩니다.',
+          warn: '정기 납부일(3·6·9·12·14일차) 컨테이너에 실어 보내는 핵심 자원입니다.',
+        },
+        {
+          key: 'workforce',
+          name: '인력',
+          zone: '가동 인원',
+          summary: '매일 식량(인력÷15)과 자재(인력÷10)를 생산하고 피로로 -2 소모됩니다.',
+          warn: '0에 도달하면 하이브가 즉시 붕괴(패배)합니다.',
+        },
+        {
+          key: 'trust',
+          name: '주민 신뢰',
+          zone: '중앙 거주구',
+          summary: '76 이상 유지 시 자발 협력 보너스(인력 +2, 식량 +2)가 켜집니다.',
+          warn: '0에 도달하면 내부 봉기(패배)로 관리 권한을 잃습니다.',
+        },
+        {
+          key: 'scrutiny',
+          name: '감시도',
+          zone: '위험 지표',
+          summary: '20 이하면 모범 배당(자재 +3), 5일차부터 매일 +3씩 압박합니다.',
+          warn: '60 이상이면 중앙 지원이 끊기고, 100에 도달하면 즉시 중앙 접수(패배)됩니다.',
+        },
+      ];
+
+      const quotaTiersGuide = [
+        {
+          id: 'overpay',
+          label: '많이 냄 (150%)',
+          chips: [
+            createInlineResChip('material', '자재 1.5배', 'loss'),
+            createInlineResChip('scrutiny', '감시도 -12', 'gain'),
+          ],
+          note: '정규 실적 인정 · 감시도를 크게 낮춤',
+        },
+        {
+          id: 'standard',
+          label: '평균치 (100%)',
+          chips: [
+            createInlineResChip('material', '기준 자재', 'loss'),
+            createInlineResChip('scrutiny', '감시도 -4', 'gain'),
+          ],
+          note: '정규 실적 인정 · 가장 안정적인 납부',
+        },
+        {
+          id: 'underpay',
+          label: '적게 냄 (50%)',
+          chips: [
+            createInlineResChip('material', '자재 절반', 'warn'),
+            createInlineResChip('scrutiny', '감시도 +9', 'danger'),
+          ],
+          note: '미납 경고 회피 · 정규 실적은 미인정',
+        },
+        {
+          id: 'skip',
+          label: '내지 않음 (0%)',
+          chips: [
+            createInlineResChip('material', '자재 보존', 'gain'),
+            createInlineResChip('scrutiny', '감시도 +22', 'danger'),
+            createInlineResChip('trust', '신뢰 -5', 'loss'),
+          ],
+          note: '미납 +1 누적 · 총 3회 누적 시 즉시 접수',
+        },
+      ];
+
       bodyChildren.push(
-        el('p', {
-          className: 'record-body',
-          text: '당신은 외곽 중계 하이브(HIVE-017)의 관리자입니다. 좌상단 도시 관제 모니터로 식량창고(좌)·거주구역(중)·자재창고(우)의 이상 징후를 살피며 14일간 하루 3교대(오전·오후·야간) 보고에 대응하십시오.',
-        }),
-        el('div', { className: 'record-item' }, [
-          el('div', { className: 'record-title', text: '얻는 자원 vs 쓰는 자원 (매일 자동 정산)' }),
-          el('p', {
-            className: 'record-body',
-            text: '얻는 자원: 인력 생산(식량 인력÷15, 자재 인력÷10), 중앙 지원(감시도 60 미만 시 식량 +2/자재 +2), 신뢰 76↑ 자발 협력(인력 +2/식량 +2), 감시도 20↓ 모범 배당(자재 +3). 쓰는 자원: 식량 -11, 시설 유지 자재 -4, 교대 피로 인력 -2, 5일차 이후 감시도 압박 +3. (보호망 손상 시 매일 인력 -4, 자재 -2 추가)',
-          }),
+        // 1. 관제 임무 요약
+        el('section', { className: 'guide-hero-box' }, [
+          renderReadableLines(
+            '당신은 외곽 중계 하이브(HIVE-017)의 관리자입니다. 좌상단 LIVE 도시 모니터로 식량·거주·자재 구역의 이상 징후를 살피며 14일간 생존 평가를 통과하십시오.',
+            'guide-intro-text',
+          ),
+          el('div', { className: 'guide-pill-strip' }, [
+            el('span', { className: 'guide-pill', text: '총 14일 평가 (2주)' }),
+            el('span', { className: 'guide-pill', text: '하루 3교대 · 오전 / 오후 / 야간' }),
+            el('span', { className: 'guide-pill', text: '단축키 [1]~[4] 선택 · [Esc] 연대기' }),
+          ]),
         ]),
-        el('div', { className: 'record-item' }, [
-          el('div', { className: 'record-title', text: '정기 자재 납부 4단계 선택 (3·6·9·12·14일차)' }),
+
+        // 2. 5대 핵심 자원 아이콘 안내
+        el('section', { className: 'record-item guide-section' }, [
+          el('div', { className: 'guide-sec-title', text: '1. 5대 핵심 자원 (아이콘 안내)' }),
+          el(
+            'div',
+            { className: 'guide-res-grid' },
+            resourceGuideData.map((r) =>
+              el('div', { className: `guide-res-card is-res-${r.key}` }, [
+                el('div', { className: 'guide-res-icon-badge', 'aria-hidden': 'true' }, [
+                  createResourceIcon(r.key),
+                ]),
+                el('div', { className: 'guide-res-copy' }, [
+                  el('div', { className: 'guide-res-head' }, [
+                    el('span', { className: 'guide-res-name', text: r.name }),
+                    el('span', { className: 'guide-res-zone', text: r.zone }),
+                  ]),
+                  el('div', { className: 'guide-res-desc' }, [
+                    el('span', { className: 'prose-line', text: r.summary }),
+                    el('span', { className: 'prose-line is-warn-line', text: r.warn }),
+                  ]),
+                ]),
+              ]),
+            ),
+          ),
+        ]),
+
+        // 3. 매일 자동 정산: 얻는 자원 vs 쓰는 자원
+        el('section', { className: 'record-item guide-section' }, [
+          el('div', { className: 'guide-sec-title', text: '2. 매일 야간 마감 시 자동 정산 (수입 vs 지출)' }),
+          el('div', { className: 'guide-balance-cols' }, [
+            el('div', { className: 'guide-col-card is-income' }, [
+              el('div', { className: 'guide-col-head', text: '얻는 자원 (일일 수입)' }),
+              el('ul', { className: 'guide-bullet-list' }, [
+                el('li', {}, [
+                  el('span', { className: 'guide-row-label', text: '인력 생산' }),
+                  el('div', { className: 'guide-chip-group' }, [
+                    createInlineResChip('food', '+인력÷15', 'gain'),
+                    createInlineResChip('material', '+인력÷10', 'gain'),
+                  ]),
+                ]),
+                el('li', {}, [
+                  el('span', { className: 'guide-row-label', text: '중앙 지원 (감시도 60↓)' }),
+                  el('div', { className: 'guide-chip-group' }, [
+                    createInlineResChip('food', '+2', 'gain'),
+                    createInlineResChip('material', '+2', 'gain'),
+                  ]),
+                ]),
+                el('li', {}, [
+                  el('span', { className: 'guide-row-label', text: '자발 협력 (신뢰 76↑)' }),
+                  el('div', { className: 'guide-chip-group' }, [
+                    createInlineResChip('workforce', '+2', 'gain'),
+                    createInlineResChip('food', '+2', 'gain'),
+                  ]),
+                ]),
+                el('li', {}, [
+                  el('span', { className: 'guide-row-label', text: '모범 배당 (감시도 20↓)' }),
+                  el('div', { className: 'guide-chip-group' }, [
+                    createInlineResChip('material', '+3', 'gain'),
+                  ]),
+                ]),
+              ]),
+            ]),
+            el('div', { className: 'guide-col-card is-expense' }, [
+              el('div', { className: 'guide-col-head', text: '쓰는 자원 (일일 지출)' }),
+              el('ul', { className: 'guide-bullet-list' }, [
+                el('li', {}, [
+                  el('span', { className: 'guide-row-label', text: '일일 식량 소비' }),
+                  el('div', { className: 'guide-chip-group' }, [
+                    createInlineResChip('food', '-11', 'loss'),
+                  ]),
+                ]),
+                el('li', {}, [
+                  el('span', { className: 'guide-row-label', text: '시설 유지 보수' }),
+                  el('div', { className: 'guide-chip-group' }, [
+                    createInlineResChip('material', '-4', 'loss'),
+                  ]),
+                ]),
+                el('li', {}, [
+                  el('span', { className: 'guide-row-label', text: '3교대 피로 누적' }),
+                  el('div', { className: 'guide-chip-group' }, [
+                    createInlineResChip('workforce', '-2', 'loss'),
+                  ]),
+                ]),
+                el('li', {}, [
+                  el('span', { className: 'guide-row-label', text: '감시 압박 (5일차~)' }),
+                  el('div', { className: 'guide-chip-group' }, [
+                    createInlineResChip('scrutiny', '+3', 'danger'),
+                  ]),
+                ]),
+                el('li', {}, [
+                  el('span', { className: 'guide-row-label', text: '보호망 손상 시 추가' }),
+                  el('div', { className: 'guide-chip-group' }, [
+                    createInlineResChip('workforce', '-4', 'loss'),
+                    createInlineResChip('material', '-2', 'loss'),
+                  ]),
+                ]),
+              ]),
+            ]),
+          ]),
+        ]),
+
+        // 4. 정기 자재 납부 4단계 선택
+        el('section', { className: 'record-item guide-section' }, [
+          el('div', { className: 'guide-sec-title', text: '3. 정기 자재 납부 4단계 선택 (3·6·9·12·14일차)' }),
           el('p', {
-            className: 'record-body',
-            text: '납부일 야간 교대가 끝나면 제출량을 직접 고릅니다. [많이 냄(150%)] 감시도 -12 · 정규 인정 / [평균치(100%)] 감시도 -4 · 정규 인정 / [적게 냄(50%)] 감시도 +9 · 미납 경고 회피 / [내지 않음(0%)] 감시도 +22 · 신뢰 -5 · 미납 누적(3회 시 즉시 접수).',
+            className: 'guide-sub-caption',
+            text: '납부일 야간 교대가 끝나면 열린 보급 컨테이너에 실을 자재 수량을 직접 결정합니다.',
           }),
+          el(
+            'div',
+            { className: 'guide-quota-grid' },
+            quotaTiersGuide.map((tier) =>
+              el('div', { className: `guide-quota-card is-tier-${tier.id}` }, [
+                el('div', { className: 'guide-quota-label', text: tier.label }),
+                el('div', { className: 'guide-chip-group' }, tier.chips),
+                el('div', { className: 'guide-quota-note', text: tier.note }),
+              ]),
+            ),
+          ),
           el('table', { className: 'quota-table-mini' }, [
             el('thead', {}, [
               el('tr', {}, [
@@ -2974,12 +3304,32 @@ export function createRenderer({
             ]),
           ]),
         ]),
-        el('div', { className: 'record-item' }, [
-          el('div', { className: 'record-title', text: '확률적 대재앙 & 조건부 특수 사건' }),
-          el('p', {
-            className: 'record-body',
-            text: '4~13일차 마감 시 확률적으로 큰 재앙(방사선 폭풍, 발전기 폭발, 곰팡이 대창궐 등)이 닥치며 보호망 손상·높은 감시도일수록 확률이 올라갑니다. 또한 앞서 선택한 경로, 보유 자원 과잉/부족, 감시도 구간에 따라 [특수 사건]이 발동합니다.',
-          }),
+
+        // 5. 확률적 대재앙 & 조건부 특수 사건
+        el('section', { className: 'record-item guide-section' }, [
+          el('div', { className: 'guide-sec-title', text: '4. 확률적 대재앙 & 조건부 특수 사건' }),
+          el('div', { className: 'guide-event-notes' }, [
+            el('div', { className: 'guide-note-card is-disaster' }, [
+              el('div', { className: 'guide-note-head' }, [
+                el('span', { className: 'disaster-tag', text: '대재앙' }),
+                el('span', { className: 'guide-note-title', text: '4~13일차 마감 시 확률 발동' }),
+              ]),
+              renderReadableLines(
+                '방사선 폭풍·발전기 폭발·곰팡이 대창궐 등 6종 재앙이 닥칩니다. 보호망이 손상되거나 감시도가 높을수록 발생 확률이 올라갑니다.',
+                'record-body',
+              ),
+            ]),
+            el('div', { className: 'guide-note-card is-special' }, [
+              el('div', { className: 'guide-note-head' }, [
+                el('span', { className: 'special-pill is-mini', text: '특수 사건' }),
+                el('span', { className: 'guide-note-title', text: '경로 · 보유 자원 · 감시도 연동' }),
+              ]),
+              renderReadableLines(
+                '앞서 선택한 납부 성향·암시장 거래·재앙 여파에 따라 전용 사건이 발생합니다. 보유 자원의 과잉·부족이나 감시도 구간에 반응하는 특수 보고도 등장합니다.',
+                'record-body',
+              ),
+            ]),
+          ]),
         ]),
       );
       footerChildren.push(
@@ -3070,14 +3420,14 @@ export function createRenderer({
     } else if (activeModal === 'corrupted') {
       title = '저장 기록 오류';
       bodyChildren.push(
-        el('p', {
-          className: 'record-body',
-          text: corruptInfo?.reason || '저장된 진행 기록을 읽는 중 문제가 생겼습니다.',
-        }),
-        el('p', {
-          className: 'record-body',
-          text: '안전을 위해 기존 기록은 자동으로 지우지 않았습니다. 아래 버튼을 누르면 문제가 생긴 진행 기록만 비우고 새로 시작할 수 있습니다.',
-        }),
+        renderReadableLines(
+          corruptInfo?.reason || '저장된 진행 기록을 읽는 중 문제가 생겼습니다.',
+          'record-body',
+        ),
+        renderReadableLines(
+          '안전을 위해 기존 기록은 자동으로 지우지 않았습니다. 아래 버튼을 누르면 문제가 생긴 진행 기록만 비우고 새로 시작할 수 있습니다.',
+          'record-body',
+        ),
       );
       footerChildren.push(
         el('button', {
@@ -3103,6 +3453,7 @@ export function createRenderer({
       onClick: () => actions.closeModal(),
     });
 
+    const isWideModal = activeModal === 'tutorial' || activeModal === 'archive' || activeModal === 'chronicle';
     const backdrop = el(
       'div',
       {
@@ -3114,7 +3465,7 @@ export function createRenderer({
         },
       },
       [
-        el('div', { className: 'modal-box' }, [
+        el('div', { className: `modal-box${isWideModal ? ' is-wide' : ''}` }, [
           el('div', { className: 'modal-header' }, [
             el('h3', { className: 'modal-title', text: title }),
             closeBtn,
