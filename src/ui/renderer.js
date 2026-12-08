@@ -358,6 +358,15 @@ export function createRenderer({
 
   let inputLocked = false;
   let toastTimer = null;
+  let lastAnimatedPopupKey = null;
+
+  function clearResourceDeltaBadges() {
+    if (!appRoot) return;
+    appRoot.querySelectorAll('.res-live-delta').forEach((node) => node.remove());
+    appRoot.querySelectorAll('.res-row.is-changed-good, .res-row.is-changed-bad').forEach((row) => {
+      row.classList.remove('is-changed-good', 'is-changed-bad');
+    });
+  }
 
   function showToast(message) {
     if (!toastRoot) return;
@@ -871,7 +880,7 @@ export function createRenderer({
   /**
    * 옛 브라운관(CRT) 볼록 모니터 스타일의 고가독성 사건 선택 팝업
    */
-  function renderEventPopup(state, meta) {
+  function renderEventPopup(state, meta, shouldAnimateOpen = false) {
     const ev = eventMap.get(state.currentEventId);
     if (!ev) return;
 
@@ -937,7 +946,7 @@ export function createRenderer({
         },
       },
       [
-        el('div', { className: `crt-popup-bezel${ev.special ? ' is-special' : ''}` }, [
+        el('div', { className: `crt-popup-bezel${ev.special ? ' is-special' : ''}${shouldAnimateOpen ? ' is-opening' : ''}` }, [
           el('div', { className: 'crt-bezel-brand', 'aria-hidden': 'true' }, [
             el('span', { text: 'CRT-017 // DISPATCH TERMINAL' }),
             el('span', { className: 'crt-bezel-leds' }, [
@@ -946,6 +955,8 @@ export function createRenderer({
             ]),
           ]),
           el('div', { className: 'crt-popup-glass' }, [
+            el('div', { className: 'crt-glass-noise', 'aria-hidden': 'true' }),
+            el('div', { className: 'crt-glass-sweep', 'aria-hidden': 'true' }),
             el('div', { className: 'crt-glass-glare', 'aria-hidden': 'true' }),
             el('div', { className: 'crt-glass-vignette', 'aria-hidden': 'true' }),
             el('header', { className: 'briefing-header crt-popup-header' }, [
@@ -1041,19 +1052,469 @@ export function createRenderer({
   }
 
   /**
-   * 옛 브라운관(CRT) 볼록 모니터 스타일의 정기 자재 납부 4단계 선택 팝업
+   * 열린 철제 컨테이너 박스 적재 뷰포트 생성 (SVG DOM 전용 · hover/focus 실시간 적재 반영)
    */
-  function renderQuotaPopup(state) {
+  function createQuotaContainerStage(pq, state, options) {
+    const optionMap = new Map(options.map((o) => [o.id, o]));
+    const defaultOpt =
+      options.find((o) => o.id === 'standard' && o.available) ||
+      options.find((o) => o.id === 'underpay' && o.available) ||
+      options.find((o) => o.available) ||
+      options[options.length - 1];
+
+    const svg = svgEl('svg', {
+      viewBox: '0 0 640 192',
+      class: 'quota-container-svg',
+      role: 'img',
+      'aria-label': '열린 철제 보급 컨테이너 적재 현황',
+    });
+
+    const defs = svgEl('defs');
+
+    const hazardPat = svgEl('pattern', {
+      id: 'quota-hazard-pat',
+      width: '16',
+      height: '10',
+      patternUnits: 'userSpaceOnUse',
+      patternTransform: 'rotate(-35)',
+    });
+    hazardPat.append(
+      svgEl('rect', { width: '16', height: '10', fill: '#151a21' }),
+      svgEl('rect', { width: '8', height: '10', fill: '#d99e32' }),
+    );
+    defs.append(hazardPat);
+
+    const makeLightGrad = (id, colorHex, peakOpacity) => {
+      const grad = svgEl('linearGradient', { id, x1: '0', y1: '0', x2: '0', y2: '1' });
+      grad.append(
+        svgEl('stop', { offset: '0%', 'stop-color': colorHex, 'stop-opacity': String(peakOpacity) }),
+        svgEl('stop', { offset: '55%', 'stop-color': colorHex, 'stop-opacity': String((peakOpacity * 0.35).toFixed(2)) }),
+        svgEl('stop', { offset: '100%', 'stop-color': colorHex, 'stop-opacity': '0' }),
+      );
+      return grad;
+    };
+
+    defs.append(
+      makeLightGrad('ctr-cone-overpay', '#6fb88a', 0.34),
+      makeLightGrad('ctr-cone-standard', '#8bc0d4', 0.28),
+      makeLightGrad('ctr-cone-underpay', '#e5a93b', 0.28),
+      makeLightGrad('ctr-cone-skip', '#ef5350', 0.32),
+    );
+    svg.append(defs);
+
+    // 1. 도크 배경 & 바닥
+    svg.append(
+      svgEl('rect', { x: '0', y: '0', width: '640', height: '192', fill: '#090d12' }),
+      svgEl('rect', { x: '0', y: '172', width: '640', height: '20', fill: '#0e1319' }),
+      svgEl('line', { x1: '0', y1: '172', x2: '640', y2: '172', stroke: '#222c37', 'stroke-width': '1' }),
+    );
+
+    // 2. 컨테이너 내부 원근 벽면/천장/바닥 (x=114..526, y=30..162)
+    svg.append(
+      svgEl('rect', { x: '114', y: '30', width: '412', height: '132', fill: '#0c1218' }),
+      // 안쪽 뒷벽 주름 철판
+      svgEl('rect', { x: '154', y: '48', width: '332', height: '94', fill: '#121a22', stroke: '#24313f', 'stroke-width': '1' }),
+    );
+    for (let rx = 176; rx < 486; rx += 22) {
+      svg.append(
+        svgEl('line', { x1: rx, y1: '48', x2: rx, y2: '142', stroke: '#1b2632', 'stroke-width': '4' }),
+      );
+    }
+
+    // 원근 천장 / 좌우 측벽 / 슬랫 철판 바닥
+    svg.append(
+      svgEl('polygon', { points: '114,30 526,30 486,48 154,48', fill: '#151e27', stroke: '#263443', 'stroke-width': '1' }),
+      svgEl('polygon', { points: '114,30 154,48 154,142 114,162', fill: '#17212b', stroke: '#293848', 'stroke-width': '1' }),
+      svgEl('polygon', { points: '526,30 486,48 486,142 526,162', fill: '#17212b', stroke: '#293848', 'stroke-width': '1' }),
+      svgEl('polygon', { points: '114,162 154,142 486,142 526,162', fill: '#1b242e', stroke: '#334354', 'stroke-width': '1' }),
+    );
+    // 바닥 적재 가이드 레일
+    for (const [xTop, xBot] of [
+      [212, 192],
+      [286, 278],
+      [354, 362],
+      [428, 448],
+    ]) {
+      svg.append(
+        svgEl('line', { x1: xTop, y1: '142', x2: xBot, y2: '162', stroke: '#283645', 'stroke-width': '1.2' }),
+      );
+    }
+
+    // 3. 천장 내부 작업등 빛 원뿔 & 램프 바 (동적 색상 갱신)
+    const lampCone = svgEl('polygon', {
+      points: '274,39 366,39 486,158 154,158',
+      fill: 'url(#ctr-cone-standard)',
+      class: 'ctr-lamp-cone',
+    });
+    const lampHousing = svgEl('rect', {
+      x: '278',
+      y: '34',
+      width: '84',
+      height: '8',
+      rx: '2',
+      fill: '#202b36',
+      stroke: '#3a4b5c',
+      'stroke-width': '1',
+    });
+    const lampBulb = svgEl('rect', {
+      x: '286',
+      y: '36',
+      width: '68',
+      height: '4',
+      rx: '2',
+      fill: '#8bc0d4',
+      class: 'ctr-lamp-bulb',
+    });
+    svg.append(lampCone, lampHousing, lampBulb);
+
+    // 4. 100% 기준 적재선 (크레이트 뒤쪽 뒷벽 + 우측 벽면 눈금 마커 — 절대 겹치지 않음!)
+    const targetGuide = svgEl('g', { class: 'ctr-target-guide' });
+    targetGuide.append(
+      svgEl('line', {
+        x1: '156',
+        y1: '89',
+        x2: '484',
+        y2: '89',
+        stroke: '#e5a93b',
+        'stroke-width': '1.2',
+        'stroke-dasharray': '5 4',
+        opacity: '0.68',
+      }),
+      // 우측 내벽 100% / 50% 눈금 라벨
+      svgEl('line', { x1: '486', y1: '89', x2: '496', y2: '89', stroke: '#e5a93b', 'stroke-width': '1.5' }),
+      svgEl('rect', { x: '490', y: '79', width: '32', height: '14', rx: '2', fill: '#0e141b', stroke: '#b5842c', 'stroke-width': '0.9' }),
+    );
+    const tick100Text = svgEl('text', {
+      x: '506',
+      y: '89',
+      'text-anchor': 'middle',
+      fill: '#f0be59',
+      'font-size': '8.5',
+      'font-family': 'monospace',
+      'font-weight': '700',
+    });
+    tick100Text.textContent = '100%';
+    targetGuide.append(tick100Text);
+
+    targetGuide.append(
+      svgEl('line', { x1: '486', y1: '117', x2: '495', y2: '117', stroke: '#6c8296', 'stroke-width': '1.1' }),
+    );
+    const tick50Text = svgEl('text', {
+      x: '506',
+      y: '120',
+      'text-anchor': 'middle',
+      fill: '#7d92a5',
+      'font-size': '8',
+      'font-family': 'monospace',
+    });
+    tick50Text.textContent = '50%';
+    targetGuide.append(tick50Text);
+    svg.append(targetGuide);
+
+    // 5. 컨테이너 바닥 화물 파렛트 (빈 상태에서도 바닥에 놓여 있음)
+    const palletGroup = svgEl('g', { class: 'ctr-pallets' });
+    for (const px of [166, 326]) {
+      palletGroup.append(
+        svgEl('rect', { x: px, y: '146', width: '148', height: '5', rx: '1', fill: '#4b3b29', stroke: '#2c2217', 'stroke-width': '0.9' }),
+        svgEl('rect', { x: px + 8, y: '151', width: '18', height: '4', fill: '#35291c' }),
+        svgEl('rect', { x: px + 65, y: '151', width: '18', height: '4', fill: '#35291c' }),
+        svgEl('rect', { x: px + 122, y: '151', width: '18', height: '4', fill: '#35291c' }),
+      );
+    }
+    svg.append(palletGroup);
+
+    // 6. 3단 자재 크레이트 (각 단 4박스, 총 12박스)
+    function buildCrateRow(rowIdx, y, tierClass) {
+      const g = svgEl('g', { class: `ctr-crate-row ctr-row-${rowIdx} ${tierClass}` });
+      const cols = [166, 244, 322, 400];
+      for (const cx of cols) {
+        const isTopOverload = rowIdx === 3;
+        const fillBody = isTopOverload ? '#264f3e' : '#253948';
+        const fillTop = isTopOverload ? '#3a7259' : '#355064';
+        const strokeMain = isTopOverload ? '#7dd4a1' : '#7eb0c6';
+        const handleStroke = isTopOverload ? '#a6ebc0' : '#b2d5e6';
+        const stripeFill = isTopOverload ? '#e5a93b' : '#588298';
+
+        const crate = svgEl('g', { class: 'ctr-crate' });
+        crate.append(
+          svgEl('rect', { x: cx, y, width: '72', height: '24', rx: '2', fill: fillBody, stroke: strokeMain, 'stroke-width': '1.3' }),
+          svgEl('rect', { x: cx + 1, y: y + 1, width: '70', height: '4.5', fill: fillTop, opacity: '0.88' }),
+          svgEl('rect', { x: cx + 5, y: y + 8, width: '4', height: '11', rx: '1', fill: stripeFill, opacity: '0.9' }),
+          svgEl('rect', { x: cx + 25, y: y + 9, width: '22', height: '7', rx: '1.5', fill: '#121c24', stroke: handleStroke, 'stroke-width': '1' }),
+          svgEl('line', { x1: cx + 55, y1: y + 10, x2: cx + 65, y2: y + 10, stroke: handleStroke, 'stroke-width': '1', opacity: '0.65' }),
+          svgEl('line', { x1: cx + 55, y1: y + 14, x2: cx + 62, y2: y + 14, stroke: handleStroke, 'stroke-width': '1', opacity: '0.45' }),
+        );
+        g.append(crate);
+      }
+
+      if (rowIdx === 3) {
+        // 초과 적재 고정 결속 스트랩
+        g.append(
+          svgEl('line', { x1: '162', y1: y + 12, x2: '476', y2: y + 12, stroke: '#f0be59', 'stroke-width': '1.8', 'stroke-dasharray': '9 5', opacity: '0.92' }),
+          svgEl('rect', { x: '313', y: y + 8, width: '14', height: '8', rx: '1', fill: '#e5a93b', stroke: '#191c20', 'stroke-width': '1' }),
+        );
+      }
+      return g;
+    }
+
+    const row1 = buildCrateRow(1, 120, 'is-row-base');
+    const row2 = buildCrateRow(2, 92, 'is-row-standard');
+    const row3 = buildCrateRow(3, 64, 'is-row-overload');
+    svg.append(row1, row2, row3);
+
+    // 7. 미납(0%) 빈 컨테이너 경고 스탬프
+    const emptyOverlay = svgEl('g', { class: 'ctr-empty-overlay' });
+    emptyOverlay.append(
+      svgEl('rect', {
+        x: '204',
+        y: '74',
+        width: '232',
+        height: '46',
+        rx: '4',
+        fill: 'rgba(32, 10, 12, 0.9)',
+        stroke: '#ef5350',
+        'stroke-width': '1.6',
+      }),
+      svgEl('rect', {
+        x: '208',
+        y: '78',
+        width: '224',
+        height: '38',
+        rx: '2',
+        fill: 'none',
+        stroke: 'rgba(239, 83, 80, 0.35)',
+        'stroke-width': '1',
+        'stroke-dasharray': '4 3',
+      }),
+    );
+    const emptyTitle = svgEl('text', {
+      x: '320',
+      y: '95',
+      'text-anchor': 'middle',
+      fill: '#ff8a80',
+      'font-size': '13',
+      'font-family': 'monospace',
+      'font-weight': '800',
+      'letter-spacing': '1.4',
+    });
+    emptyTitle.textContent = 'EMPTY CONTAINER';
+    const emptySub = svgEl('text', {
+      x: '320',
+      y: '110',
+      'text-anchor': 'middle',
+      fill: '#f0b2b0',
+      'font-size': '9.5',
+      'font-family': 'sans-serif',
+    });
+    emptySub.textContent = '적재 자재 없음 · 중앙 미납 경고 누적';
+    emptyOverlay.append(emptyTitle, emptySub);
+    svg.append(emptyOverlay);
+
+    // 8. 컨테이너 외곽 철제 프레임 + 상단 스텐실 + 하단 황흑 위험 턱 + ISO 코너 캐스팅
+    svg.append(
+      // 상단 빔
+      svgEl('rect', { x: '96', y: '10', width: '448', height: '20', fill: '#222c37', stroke: '#4b5f73', 'stroke-width': '1.5' }),
+      // 좌/우 기둥
+      svgEl('rect', { x: '96', y: '30', width: '18', height: '132', fill: '#1f2832', stroke: '#46586a', 'stroke-width': '1.4' }),
+      svgEl('rect', { x: '526', y: '30', width: '18', height: '132', fill: '#1f2832', stroke: '#46586a', 'stroke-width': '1.4' }),
+      // 하단 턱 (황흑 위험 줄무늬 + 철판 하단 빔)
+      svgEl('rect', { x: '114', y: '162', width: '412', height: '10', fill: 'url(#quota-hazard-pat)', stroke: '#3f4f5e', 'stroke-width': '1' }),
+      svgEl('rect', { x: '96', y: '172', width: '448', height: '7', fill: '#25303b', stroke: '#485b6e', 'stroke-width': '1.2' }),
+      // ISO 코너 잠금 캐스팅 4개
+      svgEl('rect', { x: '94', y: '8', width: '22', height: '22', rx: '1', fill: '#2d3946', stroke: '#60758a', 'stroke-width': '1.4' }),
+      svgEl('rect', { x: '524', y: '8', width: '22', height: '22', rx: '1', fill: '#2d3946', stroke: '#60758a', 'stroke-width': '1.4' }),
+      svgEl('rect', { x: '94', y: '158', width: '22', height: '22', rx: '1', fill: '#2d3946', stroke: '#60758a', 'stroke-width': '1.4' }),
+      svgEl('rect', { x: '524', y: '158', width: '22', height: '22', rx: '1', fill: '#2d3946', stroke: '#60758a', 'stroke-width': '1.4' }),
+      // 코너 잠금홀
+      svgEl('ellipse', { cx: '105', cy: '19', rx: '4.5', ry: '3', fill: '#0b0f14' }),
+      svgEl('ellipse', { cx: '535', cy: '19', rx: '4.5', ry: '3', fill: '#0b0f14' }),
+      svgEl('ellipse', { cx: '105', cy: '169', rx: '4.5', ry: '3', fill: '#0b0f14' }),
+      svgEl('ellipse', { cx: '535', cy: '169', rx: '4.5', ry: '3', fill: '#0b0f14' }),
+    );
+
+    const stencilText = svgEl('text', {
+      x: '124',
+      y: '23.5',
+      fill: '#9ab0c4',
+      'font-size': '9.5',
+      'font-family': 'monospace',
+      'font-weight': '700',
+      'letter-spacing': '0.9',
+    });
+    stencilText.textContent = `CTR-017 // DAY-${String(pq.day).padStart(2, '0')} CENTRAL LOGISTICS`;
+    svg.append(stencilText);
+
+    // 상단 우측 동적 상태 배지
+    const headerPillRect = svgEl('rect', {
+      x: '404',
+      y: '13',
+      width: '112',
+      height: '14',
+      rx: '2',
+      fill: '#101820',
+      stroke: '#7eb0c6',
+      'stroke-width': '1',
+    });
+    const headerPillText = svgEl('text', {
+      x: '460',
+      y: '23',
+      'text-anchor': 'middle',
+      fill: '#9bd2e8',
+      'font-size': '8.5',
+      'font-family': 'monospace',
+      'font-weight': '800',
+    });
+    headerPillText.textContent = 'STANDARD 100%';
+    svg.append(headerPillRect, headerPillText);
+
+    // 9. 양쪽으로 활짝 열린 주름 철제 컨테이너 문짝 (수직 잠금 로드 + 경첩 포함)
+    // 좌측 열린 문짝
+    svg.append(
+      svgEl('polygon', {
+        points: '96,12 20,2 20,186 96,176',
+        fill: '#1b242e',
+        stroke: '#52677c',
+        'stroke-width': '1.6',
+      }),
+      svgEl('line', { x1: '78', y1: '10', x2: '78', y2: '178', stroke: '#2c3a49', 'stroke-width': '4' }),
+      svgEl('line', { x1: '58', y1: '7', x2: '58', y2: '181', stroke: '#2c3a49', 'stroke-width': '4' }),
+      svgEl('line', { x1: '38', y1: '5', x2: '38', y2: '184', stroke: '#2c3a49', 'stroke-width': '4' }),
+      // 좌측 수직 잠금 로드 & 손잡이
+      svgEl('line', { x1: '47', y1: '12', x2: '47', y2: '176', stroke: '#869bb0', 'stroke-width': '2' }),
+      svgEl('rect', { x: '41', y: '104', width: '10', height: '14', rx: '1.5', fill: '#354556', stroke: '#9ab0c4', 'stroke-width': '1' }),
+      // 경첩
+      svgEl('rect', { x: '90', y: '34', width: '10', height: '8', rx: '1', fill: '#556a7e' }),
+      svgEl('rect', { x: '90', y: '92', width: '10', height: '8', rx: '1', fill: '#556a7e' }),
+      svgEl('rect', { x: '90', y: '146', width: '10', height: '8', rx: '1', fill: '#556a7e' }),
+    );
+    // 우측 열린 문짝
+    svg.append(
+      svgEl('polygon', {
+        points: '544,12 620,2 620,186 544,176',
+        fill: '#1b242e',
+        stroke: '#52677c',
+        'stroke-width': '1.6',
+      }),
+      svgEl('line', { x1: '562', y1: '10', x2: '562', y2: '178', stroke: '#2c3a49', 'stroke-width': '4' }),
+      svgEl('line', { x1: '582', y1: '7', x2: '582', y2: '181', stroke: '#2c3a49', 'stroke-width': '4' }),
+      svgEl('line', { x1: '602', y1: '5', x2: '602', y2: '184', stroke: '#2c3a49', 'stroke-width': '4' }),
+      // 우측 수직 잠금 로드 & 손잡이
+      svgEl('line', { x1: '593', y1: '12', x2: '593', y2: '176', stroke: '#869bb0', 'stroke-width': '2' }),
+      svgEl('rect', { x: '589', y: '104', width: '10', height: '14', rx: '1.5', fill: '#354556', stroke: '#9ab0c4', 'stroke-width': '1' }),
+      // 경첩
+      svgEl('rect', { x: '540', y: '34', width: '10', height: '8', rx: '1', fill: '#556a7e' }),
+      svgEl('rect', { x: '540', y: '92', width: '10', height: '8', rx: '1', fill: '#556a7e' }),
+      svgEl('rect', { x: '540', y: '146', width: '10', height: '8', rx: '1', fill: '#556a7e' }),
+    );
+
+    const statusBadgeNode = el('span', { className: 'quota-bay-tier-pill', text: '' });
+    const loadSpecNode = el('span', { className: 'quota-bay-stat', text: '' });
+    const remainMatNode = el('span', { className: 'quota-bay-stat', text: '' });
+    const nextScrutinyNode = el('span', { className: 'quota-bay-stat', text: '' });
+
+    const stageEl = el('div', { className: 'quota-container-stage', 'data-tier': defaultOpt.id }, [
+      el('div', { className: 'quota-container-viewport' }, [svg]),
+      el('div', { className: 'quota-bay-telemetry' }, [
+        statusBadgeNode,
+        loadSpecNode,
+        remainMatNode,
+        nextScrutinyNode,
+      ]),
+    ]);
+
+    const TIER_VISUALS = {
+      overpay: {
+        pill: 'OVERLOAD 150%',
+        color: '#86d8aa',
+        lamp: '#6fb88a',
+        cone: 'url(#ctr-cone-overpay)',
+        rows: 3,
+      },
+      standard: {
+        pill: 'STANDARD 100%',
+        color: '#9bd2e8',
+        lamp: '#8bc0d4',
+        cone: 'url(#ctr-cone-standard)',
+        rows: 2,
+      },
+      underpay: {
+        pill: 'SHORTFALL 50%',
+        color: '#f0be59',
+        lamp: '#e5a93b',
+        cone: 'url(#ctr-cone-underpay)',
+        rows: 1,
+      },
+      skip: {
+        pill: 'EMPTY 0% // WARN',
+        color: '#ff8a80',
+        lamp: '#ef5350',
+        cone: 'url(#ctr-cone-skip)',
+        rows: 0,
+      },
+    };
+
+    function updatePreview(tierId) {
+      const opt = optionMap.get(tierId) || defaultOpt;
+      const vis = TIER_VISUALS[opt.id] || TIER_VISUALS.standard;
+
+      stageEl.setAttribute('data-tier', opt.id);
+      lampCone.setAttribute('fill', vis.cone);
+      lampBulb.setAttribute('fill', vis.lamp);
+      headerPillRect.setAttribute('stroke', vis.color);
+      headerPillText.setAttribute('fill', vis.color);
+      headerPillText.textContent = vis.pill;
+
+      row1.classList.toggle('is-loaded', vis.rows >= 1);
+      row2.classList.toggle('is-loaded', vis.rows >= 2);
+      row3.classList.toggle('is-loaded', vis.rows >= 3);
+      emptyOverlay.classList.toggle('is-visible', vis.rows === 0);
+
+      const afterMat = Math.max(0, state.resources.material - opt.amount);
+      const afterScrutiny = Math.max(0, Math.min(100, state.resources.scrutiny + opt.scrutinyDelta));
+
+      statusBadgeNode.className = `quota-bay-tier-pill is-tier-${opt.id}`;
+      statusBadgeNode.textContent = `${opt.label} · ${opt.sublabel}`;
+      loadSpecNode.textContent = `적재 자재 ${opt.amount} / 기준 ${pq.required}`;
+      remainMatNode.textContent = `잔여 자재 ${state.resources.material} → ${afterMat}`;
+      nextScrutinyNode.className = `quota-bay-stat ${
+        opt.scrutinyDelta < 0 ? 'is-good' : opt.scrutinyDelta > 0 ? 'is-danger' : ''
+      }`;
+      nextScrutinyNode.textContent = `예상 감시도 ${state.resources.scrutiny} → ${afterScrutiny}`;
+    }
+
+    updatePreview(defaultOpt.id);
+
+    return {
+      element: stageEl,
+      defaultTierId: defaultOpt.id,
+      updatePreview,
+    };
+  }
+
+  /**
+   * 열린 철제 컨테이너 적재 콘솔 스타일의 정기 자재 납부 4단계 선택 팝업
+   */
+  function renderQuotaPopup(state, shouldAnimateOpen = false) {
     const pq = state.pendingQuota;
     if (!pq) return;
 
     const weekNum = pq.day <= 7 ? 1 : 2;
     const options = getQuotaOptions(state);
     const pre = pq.preQuotaSummary;
+    const containerStage = createQuotaContainerStage(pq, state, options);
 
     const preLine = pre
-      ? `오늘 정산 반영 완료 · 생산(식량 +${pre.foodProd}, 자재 +${pre.matProd}) · ${pre.supportActive ? `중앙 지원(+${pre.foodSup}/+${pre.matSup})` : '중앙 지원 중단'} · 유지·소비 차감 후 보유 자재 ${state.resources.material}`
+      ? `오늘 정산 반영 · 생산(식량 +${pre.foodProd}, 자재 +${pre.matProd}) · ${pre.supportActive ? `중앙 지원(+${pre.foodSup}/+${pre.matSup})` : '중앙 지원 중단'} · 보유 자재 ${state.resources.material}`
       : `현재 보유 자재: ${state.resources.material}`;
+
+    const buttonNodes = [];
+
+    function setPreviewTier(tierId) {
+      containerStage.updatePreview(tierId);
+      for (const btn of buttonNodes) {
+        btn.classList.toggle('is-previewing', btn.getAttribute('data-quota-tier') === tierId);
+      }
+    }
 
     const optionNodes = options.map((opt, idx) => {
       const metrics = [];
@@ -1096,15 +1557,21 @@ export function createRenderer({
         metrics.push(el('span', { className: 'cmd-lock-tag', text: opt.reason }));
       }
 
-      return el(
+      const btn = el(
         'button',
         {
           type: 'button',
-          className: `command-btn is-quota-cmd is-tier-${opt.id}`,
+          className: `command-btn is-quota-cmd is-tier-${opt.id}${opt.id === containerStage.defaultTierId ? ' is-previewing' : ''}`,
           disabled: !opt.available,
           'data-quota-tier': opt.id,
           onMouseEnter: () => {
-            if (opt.available) actions.onHover();
+            if (opt.available) {
+              actions.onHover();
+              setPreviewTier(opt.id);
+            }
+          },
+          onFocus: () => {
+            if (opt.available) setPreviewTier(opt.id);
           },
           onClick: () => {
             if (!opt.available) return;
@@ -1115,13 +1582,15 @@ export function createRenderer({
           el('div', { className: 'command-main-stack' }, [
             el('div', { className: 'command-main' }, [
               el('span', { className: 'command-key', text: String(idx + 1) }),
-              el('span', { className: 'command-label', text: `${opt.label} (${opt.sublabel})` }),
+              el('span', { className: 'command-label', text: `${opt.label} · ${opt.sublabel}` }),
             ]),
             el('span', { className: 'command-desc', text: opt.description }),
           ]),
           el('div', { className: 'cmd-metrics' }, metrics),
         ],
       );
+      buttonNodes.push(btn);
+      return btn;
     });
 
     const backdrop = el(
@@ -1130,33 +1599,35 @@ export function createRenderer({
         className: 'modal-backdrop is-event-popup is-crt-backdrop',
         role: 'dialog',
         'aria-modal': 'true',
-        'aria-label': `${pq.day}일차 정기 자재 납부 수량 선택`,
+        'aria-label': `${pq.day}일차 정기 자재 납부 컨테이너 적재 선택`,
         onClick: (e) => {
           if (e.target === backdrop) actions.closeQuotaPopup();
         },
       },
       [
-        el('div', { className: 'crt-popup-bezel is-quota' }, [
+        el('div', { className: `crt-popup-bezel is-quota is-container-bay${shouldAnimateOpen ? ' is-opening' : ''}` }, [
           el('div', { className: 'crt-bezel-brand', 'aria-hidden': 'true' }, [
-            el('span', { text: 'CRT-017 // QUOTA DISPATCH TERMINAL' }),
+            el('span', { text: 'CRT-017 // CARGO CONTAINER LOADING TERMINAL' }),
             el('span', { className: 'crt-bezel-leds' }, [
               el('span', { className: 'led-dot is-amber' }),
-              el('span', { text: 'DOCKED' }),
+              el('span', { text: 'BAY DOORS OPEN' }),
             ]),
           ]),
           el('div', { className: 'crt-popup-glass' }, [
+            el('div', { className: 'crt-glass-noise', 'aria-hidden': 'true' }),
+            el('div', { className: 'crt-glass-sweep', 'aria-hidden': 'true' }),
             el('div', { className: 'crt-glass-glare', 'aria-hidden': 'true' }),
             el('div', { className: 'crt-glass-vignette', 'aria-hidden': 'true' }),
             el('header', { className: 'briefing-header crt-popup-header' }, [
               el('div', { className: 'briefing-channel' }, [
                 el('span', { className: 'led-dot is-amber' }),
-                el('span', { className: 'briefing-sender', text: '발신 · 중앙 보급 수송선' }),
-                el('span', { className: 'briefing-cat', text: '정기 자재 납부' }),
+                el('span', { className: 'briefing-sender', text: '발신 · 중앙 보급 수송선 도크' }),
+                el('span', { className: 'briefing-cat', text: '정기 자재 적재' }),
               ]),
               el('div', { className: 'crt-header-right' }, [
                 el('span', {
                   className: 'briefing-slot',
-                  text: `${weekNum}주차 · ${pq.day}일차 납부 결재`,
+                  text: `${weekNum}주차 · ${pq.day}일차 납부 컨테이너`,
                 }),
                 el('button', {
                   type: 'button',
@@ -1168,25 +1639,28 @@ export function createRenderer({
             ]),
             el('div', { className: 'crt-popup-scroll' }, [
               el('div', { className: 'briefing-content is-quota-content crt-briefing-content' }, [
-                el('h2', {
-                  className: 'briefing-title',
-                  text: `정기 자재 납부 수량 결정 (기준 요구량: 자재 ${pq.required})`,
-                }),
-                el('p', {
-                  className: 'briefing-body',
-                  text: '중앙 수송선이 HIVE-017 도크에 접안했습니다. 기준보다 많이 제출하면 중앙 감시도를 크게 낮출 수 있고, 자재를 아끼면 감시도가 상승합니다. 현재 보유 자재와 감시도를 살펴 제출량을 결정하십시오.',
-                }),
+                containerStage.element,
+                el('div', { className: 'quota-brief-head-row' }, [
+                  el('h2', {
+                    className: 'briefing-title is-quota-title',
+                    text: `정기 납부 컨테이너 적재량 결정 (기준: 자재 ${pq.required})`,
+                  }),
+                  el('span', {
+                    className: 'quota-brief-hint',
+                    text: '버튼에 마우스를 올리면 컨테이너 적재 상태가 미리 표시됩니다',
+                  }),
+                ]),
                 el('div', { className: 'quota-brief-metrics' }, [
                   el('span', { text: `기준 요구량 ${pq.required}` }),
-                  el('span', { text: `현재 보유 자재 ${state.resources.material}` }),
-                  el('span', { text: `현재 감시도 ${state.resources.scrutiny}/100` }),
+                  el('span', { text: `보유 자재 ${state.resources.material}` }),
+                  el('span', { text: `감시도 ${state.resources.scrutiny}/100` }),
                   el('span', { text: `누적 미납 ${state.missedQuota}/${QUOTA_EFFECTS.maxMissedBeforeTakeover}` }),
                 ]),
                 el('div', { className: 'quota-brief-sub', text: preLine }),
               ]),
               el('div', { className: 'command-panel crt-command-panel' }, [
                 el('div', { className: 'command-panel-head' }, [
-                  el('span', { text: '제출 수량 지시 (4단계)' }),
+                  el('span', { text: '컨테이너 적재 지시 (4단계)' }),
                   el('span', { text: '단축키 [1] [2] [3] [4] · [Esc] 연대기 확인' }),
                 ]),
                 el('div', { className: 'command-list' }, optionNodes),
@@ -2258,13 +2732,23 @@ export function createRenderer({
   function renderModal(activeModal, archiveTab, state, meta, corruptInfo, eventPopupOpen, quotaPopupOpen) {
     modalRoot.replaceChildren();
     if (!activeModal) {
+      let nextPopupKey = null;
       if (state?.phase === PHASES.QUOTA && quotaPopupOpen) {
-        renderQuotaPopup(state);
+        nextPopupKey = `quota:${state.day}:${state.pendingQuota?.required ?? 0}`;
       } else if (state?.phase === PHASES.EVENT && eventPopupOpen) {
-        renderEventPopup(state, meta);
+        nextPopupKey = `event:${state.day}:${state.shift}:${state.currentEventId}`;
+      }
+      const shouldAnimateOpen = Boolean(nextPopupKey && nextPopupKey !== lastAnimatedPopupKey);
+      lastAnimatedPopupKey = nextPopupKey;
+
+      if (state?.phase === PHASES.QUOTA && quotaPopupOpen) {
+        renderQuotaPopup(state, shouldAnimateOpen);
+      } else if (state?.phase === PHASES.EVENT && eventPopupOpen) {
+        renderEventPopup(state, meta, shouldAnimateOpen);
       }
       return;
     }
+    lastAnimatedPopupKey = null;
 
     let title = '';
     const bodyChildren = [];
@@ -2552,8 +3036,8 @@ export function createRenderer({
         ]),
         el('div', { className: 'setting-row' }, [
           el('div', {}, [
-            el('div', { className: 'setting-label', text: '모니터 화면선 효과' }),
-            el('div', { className: 'setting-sub', text: '상황실 모니터의 은은한 가로줄 효과' }),
+            el('div', { className: 'setting-label', text: '모니터 화면선 · 노이즈 효과' }),
+            el('div', { className: 'setting-sub', text: '상황실 모니터와 선택 팝업의 가로줄·은은한 브라운관 노이즈 효과' }),
           ]),
           el('button', {
             type: 'button',
@@ -2694,6 +3178,7 @@ export function createRenderer({
   return {
     render,
     showToast,
+    clearResourceDeltaBadges,
     isLocked: () => inputLocked,
   };
 }

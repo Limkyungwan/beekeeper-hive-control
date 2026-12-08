@@ -1,7 +1,7 @@
 # Antigravity 작업 현황 및 세션 인계서 (BEEKEEPER : HIVE CONTROL)
 
 - **최종 갱신일**: 2026-12-08
-- **현재 버전**: v2.2 (통제실 모니터 UI 개편 & 좌상단 도시 구역 LIVE 이미지 적용)
+- **현재 버전**: v2.2.2 (선택 팝업 깜빡임 버그 수정 · 눈이 편안한 CRT 노이즈 · 정기 납부 열린 철제 컨테이너 적재 UI)
 - **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
 - **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 치트: `?debug=1`)
 - **동일 내용 평문 파일**: [WORK_STATUS.txt](./WORK_STATUS.txt)
@@ -30,7 +30,9 @@
 | `43cf024` | 한 화면(Single-Screen) 데스크톱 레이아웃(`100dvh`), 선택지 전용 팝업 모달 + 메인 화면 관제 연대기 로그(선택 지문 + 결과 서술 + 자원 증감), 좌측 자원 실시간 동기화 배지·플래시, 일상 한국어 UI 정리 |
 | `52a7769` | Antigravity 세션 인계 문서(`GEMINI.md`, `ANTIGRAVITY_HANDOFF.md`, `WORK_STATUS.txt`) 및 v2.0 통합 기획서 추가 |
 | `2e8965b` | v2.1: 정기 납부 4단계 수량 선택 시스템(`PHASES.QUOTA`), 일일 수입·지출 강화 및 난이도 상향, 확률적 대재앙 6종(`disasters.js`/`disasters.json`), 조건부 특수 사건 12종(`E041~E052`, 총 52사건), 신규 업적 2종, `SAVE_SCHEMA_VERSION = 3`, `T01~T13` 확장 |
-| `v2.2` | 통제실 모니터 UX 개편: 좌상단 LIVE HIVE-017 도시 구역 상태 모니터(`public/images/city-*.jpg` 5종 + 인력 고갈 저전력 정전 연출), 배경 전체 관제 연대기 + 옛 브라운관(CRT) 볼록 유리 곡면 사건·납부 선택 팝업(상황 본문 가독성 대폭 강화 + 선택지 행동 명령 우선 & 호버 전용 설정 옵션), 미니멀 상단 바 & 통합 아카이브 탭, 초슬림 5대 자원 계기판 |
+| `de5b239` | v2.2: 통제실 모니터 UX 개편 — 좌상단 LIVE HIVE-017 도시 구역 상태 모니터(`public/images/city-*.jpg` 5종 + 인력 고갈 정전 연출), 상황 가독성 강화, 미니멀 상단 바 & 통합 아카이브 탭, 초슬림 5대 자원 계기판, 호버 전용 수치 토글 |
+| `5ab5d35` | v2.2.1: 배경 전체 관제 연대기 + 하단 보고 열기 바 복원 및 옛 브라운관(CRT) 볼록 유리 사건·납부 선택 팝업 적용 |
+| `v2.2.2` | 선택 팝업 간헐적 깜빡임 버그 수정(`deltaFlashTimer` 전체 재렌더 제거 -> `clearResourceDeltaBadges()` 부분 갱신 + `lastAnimatedPopupKey` 최초 1회 점등 가드), 눈이 편안한 CRT 미세 노이즈·완만한 형광 스윕 추가(`crt-off`/`prefers-reduced-motion` 존중), 정기 납부 팝업에 트럭 vs 컨테이너 비교 후 선정된 **열린 철제 컨테이너 박스(`CTR-017`)** 실시간 4단계(150%/100%/50%/0%) 크레이트 적재 SVG 뷰포트 적용 |
 
 ---
 
@@ -93,8 +95,8 @@ npm install
 
 ### 변경 후 필수 검증 명령어
 ```bash
-npm run validate   # 40사건 / 8도감 / 6엔딩 / 10업적 무결성 검증
-npm test           # T01~T10 단위 테스트 (src/core 순수성 검사 T08 포함)
+npm run validate   # 52사건 / 6대재앙 / 8도감 / 6엔딩 / 12업적 무결성 검증
+npm test           # T01~T13 단위 테스트 (src/core 순수성 검사 T08 포함)
 npm run simulate   # 300판 밸런스 + 300시드 실패 경로 (크래시 0건, 6엔딩 도달)
 npm run build      # Vite 프로덕션 빌드 (dist/)
 ```

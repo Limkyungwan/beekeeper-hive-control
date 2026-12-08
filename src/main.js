@@ -109,7 +109,15 @@ function renderAll() {
   if (debugPanel) debugPanel.render();
 }
 
+function clearDeltaFlashTimer() {
+  if (deltaFlashTimer) {
+    clearTimeout(deltaFlashTimer);
+    deltaFlashTimer = null;
+  }
+}
+
 function triggerResourceDeltaFlash(beforeResources, afterResources) {
+  clearDeltaFlashTimer();
   if (!beforeResources || !afterResources) return;
   const diff = {};
   let hasAny = false;
@@ -125,10 +133,10 @@ function triggerResourceDeltaFlash(beforeResources, afterResources) {
     return;
   }
   recentResourceDeltas = diff;
-  if (deltaFlashTimer) clearTimeout(deltaFlashTimer);
   deltaFlashTimer = setTimeout(() => {
+    deltaFlashTimer = null;
     recentResourceDeltas = null;
-    renderAll();
+    renderer.clearResourceDeltaBadges();
   }, 2600);
 }
 
@@ -296,6 +304,7 @@ const actions = {
       chosenSeed = generateNewSeed();
     }
     const fresh = startGame(createInitialState(chosenSeed, { phase: PHASES.MENU }), eventsData);
+    clearDeltaFlashTimer();
     lastCompletionSignature = null;
     activeModal = null;
     recentResourceDeltas = null;
@@ -319,6 +328,7 @@ const actions = {
   resumeGame() {
     if (!savedRun) return;
     audio.playConfirm();
+    clearDeltaFlashTimer();
     state = savedRun;
     recentResourceDeltas = null;
     eventPopupOpen = savedRun.phase === PHASES.EVENT && savedRun.history.length === 0;
@@ -328,9 +338,11 @@ const actions = {
 
   goToMenu() {
     audio.playHover();
+    clearDeltaFlashTimer();
     activeModal = null;
     eventPopupOpen = false;
     quotaPopupOpen = false;
+    recentResourceDeltas = null;
     state = createInitialState(state?.seed || generateNewSeed(), { phase: PHASES.MENU });
     renderAll();
   },
@@ -529,6 +541,7 @@ const actions = {
 
   resetCurrentSave() {
     clearSaveState();
+    clearDeltaFlashTimer();
     savedRun = null;
     eventPopupOpen = false;
     quotaPopupOpen = false;
@@ -542,11 +555,13 @@ const actions = {
 
   confirmResetCorrupted() {
     clearSaveState();
+    clearDeltaFlashTimer();
     savedRun = null;
     corruptInfo = null;
     activeModal = null;
     eventPopupOpen = false;
     quotaPopupOpen = false;
+    recentResourceDeltas = null;
     state = createInitialState(generateNewSeed(), { phase: PHASES.MENU });
     renderer.showToast('손상된 저장 기록을 초기화했습니다.');
     renderAll();
