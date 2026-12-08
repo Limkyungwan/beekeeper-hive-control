@@ -1,0 +1,269 @@
+import { readFileSync } from 'node:fs';
+import {
+  ENDING_IDS,
+  FLAG_KEYS,
+  RESOURCE_KEYS,
+  VALID_CATEGORIES,
+  VALID_OPERATORS,
+  VALID_STANCES,
+} from '../src/core/constants.js';
+
+function loadJson(relativePath) {
+  const url = new URL(relativePath, import.meta.url);
+  return JSON.parse(readFileSync(url, 'utf8'));
+}
+
+const errors = [];
+
+function fail(message) {
+  errors.push(message);
+}
+
+function validateConditionTree(node, context) {
+  if (!node || typeof node !== 'object') return;
+  if (node.dayMin !== undefined && !Number.isInteger(node.dayMin)) {
+    fail(`${context}: dayMin must be an integer`);
+  }
+  if (node.dayMax !== undefined && !Number.isInteger(node.dayMax)) {
+    fail(`${context}: dayMax must be an integer`);
+  }
+  if (node.all !== undefined) {
+    if (!Array.isArray(node.all)) {
+      fail(`${context}: all must be an array`);
+    } else {
+      node.all.forEach((child, idx) => validateConditionTree(child, `${context}.all[${idx}]`));
+    }
+  }
+  if (node.any !== undefined) {
+    if (!Array.isArray(node.any)) {
+      fail(`${context}: any must be an array`);
+    } else {
+      node.any.forEach((child, idx) => validateConditionTree(child, `${context}.any[${idx}]`));
+    }
+  }
+  if (node.resource !== undefined) {
+    if (!RESOURCE_KEYS.includes(node.resource)) {
+      fail(`${context}: invalid resource key "${node.resource}"`);
+    }
+    if (!VALID_OPERATORS.includes(node.op)) {
+      fail(`${context}: invalid operator "${node.op}"`);
+    }
+    if (typeof node.value !== 'number') {
+      fail(`${context}: resource comparison value must be number`);
+    }
+  }
+  if (node.flag !== undefined) {
+    if (!FLAG_KEYS.includes(node.flag)) {
+      fail(`${context}: invalid flag key "${node.flag}"`);
+    }
+    if (typeof node.value !== 'boolean') {
+      fail(`${context}: flag comparison value must be boolean`);
+    }
+  }
+}
+
+const events = loadJson('../src/data/events.json');
+const records = loadJson('../src/data/records.json');
+const endings = loadJson('../src/data/endings.json');
+
+// 1. Validate records.json
+if (!Array.isArray(records) || records.length !== 8) {
+  fail(`records.json must contain exactly 8 records (found ${records?.length})`);
+}
+const recordIds = new Set();
+for (const rec of records) {
+  if (!rec.id || typeof rec.id !== 'string') {
+    fail('Record missing string id');
+    continue;
+  }
+  if (recordIds.has(rec.id)) {
+    fail(`Duplicate record id: ${rec.id}`);
+  }
+  recordIds.add(rec.id);
+  if (!rec.title || !rec.body) {
+    fail(`Record ${rec.id} missing title or body`);
+  }
+}
+
+// 2. Validate endings.json
+const expectedEndingIds = Object.values(ENDING_IDS);
+if (!Array.isArray(endings) || endings.length !== expectedEndingIds.length) {
+  fail(`endings.json must contain exactly ${expectedEndingIds.length} endings`);
+}
+const endingIds = new Set();
+for (const end of endings) {
+  if (!end.id || !expectedEndingIds.includes(end.id)) {
+    fail(`Invalid ending id: ${end.id}`);
+  }
+  if (endingIds.has(end.id)) {
+    fail(`Duplicate ending id: ${end.id}`);
+  }
+  endingIds.add(end.id);
+  if (!end.title || !end.summary || !end.epilogue) {
+    fail(`Ending ${end.id} missing title, summary, or epilogue`);
+  }
+}
+for (const expectedId of expectedEndingIds) {
+  if (!endingIds.has(expectedId)) {
+    fail(`Missing required ending: ${expectedId}`);
+  }
+}
+
+// 3. Validate events.json
+if (!Array.isArray(events) || events.length !== 24) {
+  fail(`events.json must contain exactly 24 events (found ${events?.length})`);
+}
+
+const eventIds = new Set();
+for (const ev of events) {
+  if (!ev.id || typeof ev.id !== 'string') {
+    fail('Event missing string id');
+    continue;
+  }
+  if (eventIds.has(ev.id)) {
+    fail(`Duplicate event id: ${ev.id}`);
+  }
+  eventIds.add(ev.id);
+}
+
+for (const ev of events) {
+  const ctx = `Event ${ev.id}`;
+  if (!ev.title || !ev.body || !ev.sender) {
+    fail(`${ctx}: missing title, body, or sender`);
+  }
+  if (!VALID_CATEGORIES.includes(ev.category)) {
+    fail(`${ctx}: invalid category "${ev.category}"`);
+  }
+  if (!Number.isInteger(ev.dayMin) || !Number.isInteger(ev.dayMax) || ev.dayMin < 1 || ev.dayMax > 14 || ev.dayMin > ev.dayMax) {
+    fail(`${ctx}: invalid dayMin/dayMax (${ev.dayMin}..${ev.dayMax})`);
+  }
+  if (ev.conditions) {
+    validateConditionTree(ev.conditions, `${ctx}.conditions`);
+  }
+  if (!Array.isArray(ev.choices) || ev.choices.length < 2 || ev.choices.length > 3) {
+    fail(`${ctx}: choices must have 2~3 options`);
+    continue;
+  }
+
+  const choiceIds = new Set();
+  let hasFreeUnconditionalChoice = false;
+
+  for (const ch of ev.choices) {
+    const chCtx = `${ctx}.choice[${ch.id}]`;
+    if (!ch.id || !ch.label || !ch.result) {
+      fail(`${chCtx}: missing id, label, or result`);
+    }
+    if (choiceIds.has(ch.id)) {
+      fail(`${chCtx}: duplicate choice id`);
+    }
+    choiceIds.add(ch.id);
+
+    const hasCosts = ch.costs && Object.keys(ch.costs).length > 0;
+    const hasConditions = Boolean(ch.conditions);
+    if (!hasCosts && !hasConditions) {
+      hasFreeUnconditionalChoice = true;
+    }
+
+    if (ch.costs) {
+      for (const [k, v] of Object.entries(ch.costs)) {
+        if (!RESOURCE_KEYS.includes(k)) {
+          fail(`${chCtx}: invalid cost resource key "${k}"`);
+        }
+        if (typeof v !== 'number' || v <= 0) {
+          fail(`${chCtx}: cost for "${k}" must be positive number`);
+        }
+        if (ch.effects && typeof ch.effects[k] === 'number' && ch.effects[k] < 0) {
+          fail(`${chCtx}: duplicate deduction on resource "${k}" in both costs and negative effects`);
+        }
+      }
+    }
+
+    if (ch.effects) {
+      for (const [k, v] of Object.entries(ch.effects)) {
+        if (!RESOURCE_KEYS.includes(k)) {
+          fail(`${chCtx}: invalid effect resource key "${k}"`);
+        }
+        if (typeof v !== 'number') {
+          fail(`${chCtx}: effect for "${k}" must be number`);
+        }
+      }
+    }
+
+    if (ch.setFlags) {
+      for (const [k, v] of Object.entries(ch.setFlags)) {
+        if (!FLAG_KEYS.includes(k)) {
+          fail(`${chCtx}: invalid flag key "${k}"`);
+        }
+        if (typeof v !== 'boolean') {
+          fail(`${chCtx}: flag "${k}" value must be boolean`);
+        }
+      }
+    }
+
+    if (ch.schedule) {
+      if (!Array.isArray(ch.schedule)) {
+        fail(`${chCtx}: schedule must be array`);
+      } else {
+        for (const item of ch.schedule) {
+          if (!eventIds.has(item.eventId)) {
+            fail(`${chCtx}: broken schedule target "${item.eventId}"`);
+          }
+          if (!Number.isInteger(item.delayDays) || item.delayDays < 1) {
+            fail(`${chCtx}: schedule delayDays must be positive integer`);
+          }
+        }
+      }
+    }
+
+    if (ch.unlockRecords) {
+      if (!Array.isArray(ch.unlockRecords)) {
+        fail(`${chCtx}: unlockRecords must be array`);
+      } else {
+        for (const recId of ch.unlockRecords) {
+          if (!recordIds.has(recId)) {
+            fail(`${chCtx}: broken record reference "${recId}"`);
+          }
+        }
+      }
+    }
+
+    if (ch.finalStance && !VALID_STANCES.includes(ch.finalStance)) {
+      fail(`${chCtx}: invalid finalStance "${ch.finalStance}"`);
+    }
+
+    if (ch.conditions) {
+      validateConditionTree(ch.conditions, `${chCtx}.conditions`);
+    }
+  }
+
+  if (!hasFreeUnconditionalChoice) {
+    fail(`${ctx}: must have at least one cost-free, unconditional choice`);
+  }
+}
+
+// 4. Verify every record is unlockable by at least one event
+const referencedRecords = new Set();
+for (const ev of events) {
+  for (const ch of ev.choices) {
+    for (const r of ch.unlockRecords || []) {
+      referencedRecords.add(r);
+    }
+  }
+}
+for (const recId of recordIds) {
+  if (!referencedRecords.has(recId)) {
+    fail(`Record ${recId} is never unlocked by any event choice`);
+  }
+}
+
+if (errors.length > 0) {
+  console.error(`[VALIDATE FAILED] ${errors.length} error(s):`);
+  for (const err of errors) {
+    console.error(`  - ${err}`);
+  }
+  process.exit(1);
+}
+
+console.log(
+  `[VALIDATE OK] ${events.length} events, ${records.length} records, ${endings.length} endings verified with 0 errors.`,
+);
