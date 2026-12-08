@@ -3160,3 +3160,131 @@ select:focus-visible {
     padding-right: 0;
   }
 }
+
+/* =========================================================
+   하루 3교대 인디케이터, 주간 보고서 마커 & 직전 집행 피드백 배너
+   ========================================================= */
+.shift-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #0e1114;
+  border: 1px solid var(--border);
+}
+
+.shift-pip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--text-dim);
+}
+
+.shift-pip.is-done {
+  color: #87aebc;
+  background: rgba(107, 142, 155, 0.16);
+}
+
+.shift-pip.is-active {
+  color: #111315;
+  background: var(--accent);
+}
+
+.tl-cell.is-report-day {
+  border-color: rgba(229, 169, 59, 0.65);
+}
+
+.tl-cell.is-report-day::before {
+  content: "W";
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 7px;
+  font-weight: 900;
+  color: #9ec0cc;
+}
+
+.last-action-strip {
+  width: 100%;
+  background: rgba(20, 24, 29, 0.92);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--secondary);
+  border-radius: 5px;
+  padding: 10px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.feedback-strip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.feedback-strip-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--secondary);
+}
+
+.feedback-strip-deltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.feedback-strip-deltas .choice-delta {
+  font-size: 10.5px;
+  padding: 1px 6px;
+}
+
+.feedback-strip-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cfd5dc;
+}
+
+.feedback-unlock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 3px;
+  background: var(--accent-dim);
+  border: 1px solid rgba(229, 169, 59, 0.45);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.feedback-daily-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  background: rgba(111, 184, 138, 0.12);
+  border: 1px solid rgba(111, 184, 138, 0.45);
+  color: #9de0b6;
+}
+
+.feedback-daily-pill.is-warn {
+  background: var(--danger-dim);
+  border-color: rgba(217, 83, 79, 0.65);
+  color: #ff9c99;
+}
+
+@media (max-width: 440px) {
+  .shift-pip {
+    padding: 1px 4px;
+    font-size: 9.5px;
+  }
+}

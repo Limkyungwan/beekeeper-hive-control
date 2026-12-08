@@ -86,6 +86,13 @@ export function loadSaveState() {
   }
   try {
     const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && parsed.version === 1) {
+      return {
+        status: 'migrated',
+        state: null,
+        reason: 'v2(하루 3교대·주간 보고서) 업데이트로 이전 진행 기록을 새로 초기화했습니다.',
+      };
+    }
     if (!isValidSaveState(parsed)) {
       return {
         status: 'corrupted',

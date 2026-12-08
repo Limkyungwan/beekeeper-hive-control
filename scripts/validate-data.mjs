@@ -111,8 +111,8 @@ for (const expectedId of expectedEndingIds) {
 }
 
 // 3. Validate events.json
-if (!Array.isArray(events) || events.length !== 24) {
-  fail(`events.json must contain exactly 24 events (found ${events?.length})`);
+if (!Array.isArray(events) || events.length < 24) {
+  fail(`events.json must contain at least 24 events (found ${events?.length})`);
 }
 
 const eventIds = new Set();

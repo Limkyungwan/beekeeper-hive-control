@@ -67,7 +67,7 @@ export function createDebugPanel({ root, events, getState, onMutateState, onRese
     const infoSec = el('div', {}, [
       el('div', { className: 'debug-section-title', text: 'STATE & SEED' }),
       el('div', {
-        text: `phase: ${state.phase} | day: ${state.day} | seed: ${state.seed} | rng: ${state.rngState}`,
+        text: `phase: ${state.phase} | day: ${state.day} (shift ${state.shift || 1}/3) | seed: ${state.seed}`,
       }),
       el('div', {
         text: `event: ${state.currentEventId || '-'} | paid: ${state.paidCount} | missed: ${state.missedQuota}`,

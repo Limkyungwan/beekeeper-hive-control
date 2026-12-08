@@ -6,6 +6,9 @@ import {
   QUOTA_TABLE,
   RESOURCE_KEYS,
   RESOURCE_META,
+  SHIFT_LABELS,
+  SHIFTS_PER_DAY,
+  WEEKLY_REPORT_DAYS,
 } from '../core/constants.js';
 import { getChoiceAvailability, getNextQuotaInfo } from '../core/engine.js';
 import { DEFAULT_MANAGER_TITLE } from '../infra/storage.js';
@@ -135,7 +138,7 @@ function createResourceIcon(key) {
 const RESOURCE_TOOLTIPS = Object.freeze({
   food: Object.freeze({
     title: '식량 (F)',
-    desc: '매일 6씩 자동 소비됩니다. 0에 도달하면 기아 페널티(인력 -10, 신뢰 -8)가 발생합니다.',
+    desc: '매일 7씩 자동 소비됩니다. 0에 도달하면 기아 페널티(인력 -10, 신뢰 -8)가 발생합니다.',
   }),
   material: Object.freeze({
     title: '자재 (M)',
@@ -353,6 +356,21 @@ export function createRenderer({
         : `D-${nextQuota.daysLeft} 납부(${nextQuota.day}일): M ${nextQuota.amount}`
       : '최종 평가일';
 
+    const currentShift = state.shift || 1;
+    const shiftPills =
+      state.phase === PHASES.EVENT
+        ? el(
+            'div',
+            { className: 'shift-pips', 'aria-label': `오늘 교대 진행 (${currentShift}/${SHIFTS_PER_DAY})` },
+            [1, 2, 3].map((s) =>
+              el('span', {
+                className: `shift-pip${s < currentShift ? ' is-done' : ''}${s === currentShift ? ' is-active' : ''}`,
+                text: SHIFT_LABELS[s],
+              }),
+            ),
+          )
+        : null;
+
     return el('header', { className: 'hud-topbar' }, [
       el('div', { className: 'hud-identity' }, [
         createHexEmblem('hud-logo'),
@@ -360,6 +378,7 @@ export function createRenderer({
           el('span', { className: 'hud-hive-code', text: 'HIVE-017' }),
           el('span', { className: 'hud-day', text: `DAY ${String(displayDay).padStart(2, '0')}/${MAX_DAYS}` }),
         ]),
+        shiftPills,
         el('span', { className: 'manager-title-chip', text: `[${meta.selectedTitle || DEFAULT_MANAGER_TITLE}]` }),
         el('span', { className: 'hud-phase-pill', text: PHASE_LABELS[state.phase] || 'ACTIVE' }),
         el('span', {
@@ -432,18 +451,23 @@ export function createRenderer({
     const cells = [];
     for (let d = 1; d <= MAX_DAYS; d += 1) {
       const quota = QUOTA_TABLE[d];
+      const isReportDay = WEEKLY_REPORT_DAYS.includes(d);
       const cls = [
         'tl-cell',
         d < displayDay ? 'is-past' : '',
         d === displayDay ? 'is-current' : '',
         quota ? 'is-quota' : '',
+        isReportDay ? 'is-report-day' : '',
       ]
         .filter(Boolean)
         .join(' ');
+      const tipParts = [`${d}일차`];
+      if (quota) tipParts.push(`할당량 자재 ${quota}`);
+      if (isReportDay) tipParts.push(d === 7 ? '1주차 주간 보고서' : '2주차 최종 보고서');
       cells.push(
         el('div', {
           className: cls,
-          title: quota ? `${d}일차 (정기 할당량: 자재 ${quota})` : `${d}일차`,
+          title: tipParts.join(' · '),
           text: String(d).padStart(2, '0'),
         }),
       );
@@ -631,9 +655,10 @@ export function createRenderer({
       }
 
       const deltaBadges = item.deltas ? buildDeltaBadges(item.deltas) : [];
+      const shiftStr = item.shift && SHIFT_LABELS[item.shift] ? ` ${SHIFT_LABELS[item.shift]}` : '';
       return el('div', { className: 'chronicle-entry' }, [
         el('div', { className: 'chronicle-entry-top' }, [
-          el('span', { className: 'chronicle-day', text: `${dayTag} // ${item.eventId}` }),
+          el('span', { className: 'chronicle-day', text: `${dayTag}${shiftStr} // ${item.eventId}` }),
           item.sender ? el('span', { className: 'chronicle-sub', text: item.sender }) : null,
         ]),
         el('span', {
@@ -839,9 +864,75 @@ export function createRenderer({
       );
     });
 
+    const shiftNum = state.shift || 1;
+    const shiftLabel = SHIFT_LABELS[shiftNum] || `${shiftNum}교대`;
+    const weekNum = state.day <= 7 ? 1 : 2;
+
+    // 직전 선택 결과 비차단 피드백 배너 (별도 결과 화면 없이 즉시 확인)
+    let feedbackStrip = null;
+    if (state.lastChoiceSnapshot) {
+      const snap = state.lastChoiceSnapshot;
+      const snapShiftLabel = SHIFT_LABELS[snap.shift] || '';
+      const snapDeltas = buildDeltaBadges(snap.deltas);
+      const stripChildren = [
+        el('div', { className: 'feedback-strip-top' }, [
+          el('span', {
+            className: 'feedback-strip-tag',
+            text: `직전 집행 · DAY ${String(snap.day).padStart(2, '0')} ${snapShiftLabel} · ${snap.eventTitle} [${snap.choiceId}]`,
+          }),
+          snapDeltas.length > 0 ? el('div', { className: 'feedback-strip-deltas' }, snapDeltas) : null,
+        ]),
+        el('p', { className: 'feedback-strip-body', text: snap.resultText }),
+      ];
+
+      if (snap.newlyUnlockedRecords && snap.newlyUnlockedRecords.length > 0) {
+        const recId = snap.newlyUnlockedRecords[0];
+        const rec = recordMap.get(recId);
+        stripChildren.push(
+          el('div', { className: 'feedback-unlock-row' }, [
+            el('span', { text: `기밀 도감 해금: [${recId}] ${rec ? rec.title : ''}` }),
+            el('button', {
+              type: 'button',
+              className: 'sidebar-seed-copy',
+              text: '기록 열람',
+              onClick: () => actions.openModal('codex'),
+            }),
+          ]),
+        );
+      }
+
+      if (state.lastDailySummary) {
+        const ds = state.lastDailySummary;
+        const autoParts = [`DAY ${String(ds.day).padStart(2, '0')} 자정 자동 정산`];
+        autoParts.push(`생산 F+${ds.foodProd}/M+${ds.matProd}`);
+        autoParts.push(ds.supportActive ? '지원 F+3/M+2' : '지원 중단');
+        if (ds.quota) {
+          autoParts.push(
+            ds.quota.paid
+              ? `할당량(M ${ds.quota.required}) 완납`
+              : `할당량(M ${ds.quota.required}) 미납!`,
+          );
+        }
+        if (ds.starvation) autoParts.push('기아 페널티 발생');
+        if (ds.protectionDamaged) autoParts.push('보호망 손상 W-3');
+
+        const isDailyWarn = ds.starvation || ds.protectionDamaged || (ds.quota && !ds.quota.paid);
+        stripChildren.push(
+          el('div', {
+            className: `feedback-daily-pill${isDailyWarn ? ' is-warn' : ''}`,
+            text: autoParts.join(' · '),
+          }),
+        );
+      }
+
+      feedbackStrip = el('section', { className: 'last-action-strip', 'aria-live': 'polite' }, stripChildren);
+    }
+
     const card = el('section', { className: 'terminal-card' }, [
       el('div', { className: 'feed-header-strip' }, [
-        el('span', { text: `INCOMING TRANSMISSION // DAY ${String(state.day).padStart(2, '0')}` }),
+        el('span', {
+          text: `WEEK ${weekNum} · DAY ${String(state.day).padStart(2, '0')} · ${shiftLabel} 교대 (${shiftNum}/${SHIFTS_PER_DAY})`,
+        }),
         el('span', { text: `PKT-${ev.id}` }),
       ]),
       el('div', { className: 'event-meta' }, [
@@ -854,10 +945,13 @@ export function createRenderer({
       el('h2', { className: 'event-title', text: ev.title }),
       el('p', { className: 'event-body', text: ev.body }),
       el('div', { className: 'choice-list' }, choiceNodes),
-      el('div', { className: 'keyboard-hint', text: '단축키: [1] [2] [3] 명령 선택 · 녹색=이득 / 적색=손실' }),
+      el('div', {
+        className: 'keyboard-hint',
+        text: '단축키: [1] [2] [3] 논스톱 선택 · 7일차/14일차 종료 시 주간 기밀 보고서 발행',
+      }),
     ]);
 
-    return el('main', { className: 'main-stage' }, [card, renderChroniclePanel(state)]);
+    return el('main', { className: 'main-stage' }, [feedbackStrip, card, renderChroniclePanel(state)]);
   }
 
   function renderResultView(state) {
@@ -1067,55 +1161,72 @@ export function createRenderer({
       return renderEventView(state);
     }
 
-    const dayPad = String(log.day).padStart(2, '0');
-    const docId = `BK-017-D${dayPad}-${String(state.seed).slice(-4)}`;
+    const startDay = log.startDay || log.day;
+    const endDay = log.endDay || log.day;
+    const weekNum = log.weekNumber || (endDay <= 7 ? 1 : 2);
+    const daysSpan = log.daysSettled || Math.max(1, endDay - startDay + 1);
+    const startPad = String(startDay).padStart(2, '0');
+    const endPad = String(endDay).padStart(2, '0');
+    const rangeStr = startDay === endDay ? `DAY ${endPad}` : `DAY ${startPad}~${endPad}`;
+    const docId = `BK-017-W${weekNum}-${String(state.seed).slice(-4)}`;
+
     const endingTriggered = Boolean(log.endingId);
     const endingData = log.endingId ? endingMap.get(log.endingId) : null;
     const isFailure = endingData?.type === 'failure';
+    const weekQuotas = Array.isArray(log.quotas) && log.quotas.length > 0
+      ? log.quotas
+      : log.quota
+        ? [log.quota]
+        : [];
+    const failedQuotaCount = weekQuotas.filter((q) => !q.paid).length;
+    const allQuotasPaid = weekQuotas.length > 0 && failedQuotaCount === 0;
     const hasAlert = Boolean(
-      isFailure || log.starvation || (log.quota && !log.quota.paid) || log.protectionPenalty,
+      isFailure || log.starvation || failedQuotaCount > 0 || log.protectionPenalty,
     );
 
-    let stampMain = '정산 승인';
-    let stampSub = `VERIFIED · D${dayPad}`;
+    let stampMain = `${weekNum}주차 승인`;
+    let stampSub = `VERIFIED · W${weekNum}`;
     let stampClass = 'dossier-stamp';
     if (isFailure) {
       stampMain = '긴급 종료';
-      stampSub = `REVOKED · D${dayPad}`;
+      stampSub = `REVOKED · D${endPad}`;
       stampClass = 'dossier-stamp is-danger';
     } else if (endingTriggered) {
-      stampMain = '평가 완료';
-      stampSub = `CLEARED · D${dayPad}`;
+      stampMain = '최종 평가 완료';
+      stampSub = `CLEARED · W${weekNum}`;
       stampClass = 'dossier-stamp is-good';
-    } else if (log.quota && !log.quota.paid) {
-      stampMain = '납부 미달 · 경고';
-      stampSub = `VIOLATION · D${dayPad}`;
+    } else if (failedQuotaCount > 0) {
+      stampMain = '할당량 미달 경고';
+      stampSub = `VIOLATION · W${weekNum}`;
       stampClass = 'dossier-stamp is-danger';
     } else if (log.starvation) {
-      stampMain = '기아 경보 발령';
-      stampSub = `CRITICAL · D${dayPad}`;
+      stampMain = '기아 경보 기록';
+      stampSub = `CRITICAL · W${weekNum}`;
       stampClass = 'dossier-stamp is-danger';
-    } else if (log.quota && log.quota.paid) {
-      stampMain = '납부 승인';
-      stampSub = `APPROVED · D${dayPad}`;
+    } else if (allQuotasPaid) {
+      stampMain = `${weekNum}주차 완납 승인`;
+      stampSub = `APPROVED · W${weekNum}`;
       stampClass = 'dossier-stamp is-good';
     }
 
     const dossierClass = [
       'dossier-card',
       hasAlert ? 'is-alert' : '',
-      !hasAlert && (endingTriggered || (log.quota && log.quota.paid)) ? 'is-good' : '',
+      !hasAlert && (endingTriggered || allQuotasPaid) ? 'is-good' : '',
     ]
       .filter(Boolean)
       .join(' ');
 
+    const supportActiveDays = log.support?.activeDays ?? (log.support?.active ? 1 : 0);
+    const supportSuspendedDays = log.support?.suspendedDays ?? (log.support?.active ? 0 : 1);
+
     const section1Rows = [
       el('tr', {}, [
         el('td', {}, [
-          el('span', { className: 'dossier-item-title', text: '기본 생산 실적' }),
+          el('span', { className: 'dossier-item-title', text: `주간 기본 생산 누계 (${daysSpan}일간)` }),
           el('span', {
             className: 'dossier-item-sub',
-            text: `가동 인력 ${log.beforeResources.workforce}명 산출 (식량 W/14 · 자재 W/9)`,
+            text: `${rangeStr} 기간 가동 인력 기준 일일 생산 합산 (식량 W/14 · 자재 W/9)`,
           }),
         ]),
         el('td', { className: 'col-val' }, [
@@ -1125,33 +1236,34 @@ export function createRenderer({
           ]),
         ]),
       ]),
-      el('tr', { className: log.support.active ? '' : 'row-warn' }, [
+      el('tr', { className: supportSuspendedDays > 0 ? 'row-warn' : '' }, [
         el('td', {}, [
-          el('span', { className: 'dossier-item-title', text: '중앙 보호 지원 보급' }),
+          el('span', { className: 'dossier-item-title', text: '중앙 보호 지원 보급 누계' }),
           el('span', {
             className: 'dossier-item-sub',
-            text: log.support.active
-              ? '감시도 60 미만 유지 — 표준 보호 보급 지급'
-              : '감시도 60 이상 도달 — 보호 지원 자동 중단',
+            text:
+              supportSuspendedDays === 0
+                ? `${supportActiveDays}일 전원 정상 수령 (감시도 60 미만 유지)`
+                : `수령 ${supportActiveDays}일 / 지원 중단 ${supportSuspendedDays}일 (감시도 60 이상 구간 발생)`,
           }),
         ]),
         el('td', { className: 'col-val' }, [
           el(
             'div',
             { className: 'paper-chip-wrap' },
-            log.support.active
+            log.support.food > 0 || log.support.material > 0
               ? [
                   paperChip(`식량 + ${log.support.food}`, 'gain'),
                   paperChip(`자재 + ${log.support.material}`, 'gain'),
                 ]
-              : [paperChip('지급 중단 (0)', 'loss')],
+              : [paperChip('전 기간 지원 중단 (0)', 'loss')],
           ),
         ]),
       ]),
       el('tr', {}, [
         el('td', {}, [
-          el('span', { className: 'dossier-item-title', text: '거주민 일일 식량 소비' }),
-          el('span', { className: 'dossier-item-sub', text: '기초 배급 기준 정액 차감' }),
+          el('span', { className: 'dossier-item-title', text: `거주민 주간 식량 소비 (${daysSpan}일간)` }),
+          el('span', { className: 'dossier-item-sub', text: '기초 배급 기준 매일 식량 - 7 정액 차감 합계' }),
         ]),
         el('td', { className: 'col-val' }, [
           el('div', { className: 'paper-chip-wrap' }, [
@@ -1162,12 +1274,51 @@ export function createRenderer({
     ];
 
     const section2Rows = [];
+    for (const q of weekQuotas) {
+      const qDayText = q.day ? `제${String(q.day).padStart(2, '0')}일차 ` : '';
+      section2Rows.push(
+        el('tr', { className: q.paid ? 'row-success' : 'row-alert' }, [
+          el('td', {}, [
+            el('span', {
+              className: 'dossier-item-title',
+              text: q.paid
+                ? `[감사 통과] ${qDayText}정기 자재 할당량 완납 (요구 M ${q.required})`
+                : `[감사 위반] ${qDayText}정기 자재 할당량 미납 (요구 M ${q.required})`,
+            }),
+            el('span', {
+              className: 'dossier-item-sub',
+              text: q.paid
+                ? '정기 상납 기준 충족 · 감시 등급 하향 반영'
+                : `보유 자재 전량 압수 · 누적 미납 ${state.missedQuota}/3회`,
+            }),
+          ]),
+          el('td', { className: 'col-val' }, [
+            el(
+              'div',
+              { className: 'paper-chip-wrap' },
+              q.paid
+                ? [
+                    paperChip(`자재 - ${Math.abs(q.materialDelta)}`, 'loss'),
+                    paperChip(`감시도 - ${Math.abs(q.scrutinyDelta)}`, 'gain'),
+                  ]
+                : [
+                    paperChip('자재 0', 'loss'),
+                    paperChip(`⚠ 감시도 + ${q.scrutinyDelta}`, 'scrutiny-danger'),
+                    paperChip(`신뢰 - ${Math.abs(q.trustDelta)}`, 'loss'),
+                  ],
+            ),
+          ]),
+        ]),
+      );
+    }
+
     if (log.starvation) {
+      const stDays = log.starvation.days || 1;
       section2Rows.push(
         el('tr', { className: 'row-alert' }, [
           el('td', {}, [
-            el('span', { className: 'dossier-item-title', text: '[경보] 식량 고갈 · 기아 페널티' }),
-            el('span', { className: 'dossier-item-sub', text: '식량 잔고 0 도달에 따른 인력 및 신뢰 손실' }),
+            el('span', { className: 'dossier-item-title', text: `[경보] 식량 고갈 · 기아 페널티 (${stDays}일 발생)` }),
+            el('span', { className: 'dossier-item-sub', text: '주간 내 식량 잔고 0 도달에 따른 누적 인력 및 신뢰 손실' }),
           ]),
           el('td', { className: 'col-val' }, [
             el('div', { className: 'paper-chip-wrap' }, [
@@ -1179,49 +1330,13 @@ export function createRenderer({
       );
     }
 
-    if (log.quota) {
-      section2Rows.push(
-        el('tr', { className: log.quota.paid ? 'row-success' : 'row-alert' }, [
-          el('td', {}, [
-            el('span', {
-              className: 'dossier-item-title',
-              text: log.quota.paid
-                ? `[감사 통과] 정기 자재 할당량 납부 (요구 M ${log.quota.required})`
-                : `[감사 위반] 정기 자재 할당량 미납 (요구 M ${log.quota.required})`,
-            }),
-            el('span', {
-              className: 'dossier-item-sub',
-              text: log.quota.paid
-                ? `누적 납부 성공 ${state.paidCount}회 기록`
-                : `보유 자재 전량 압수 · 누적 미납 ${state.missedQuota}/3회`,
-            }),
-          ]),
-          el('td', { className: 'col-val' }, [
-            el(
-              'div',
-              { className: 'paper-chip-wrap' },
-              log.quota.paid
-                ? [
-                    paperChip(`자재 - ${Math.abs(log.quota.materialDelta)}`, 'loss'),
-                    paperChip(`감시도 - ${Math.abs(log.quota.scrutinyDelta)}`, 'gain'),
-                  ]
-                : [
-                    paperChip('자재 0', 'loss'),
-                    paperChip(`⚠ 감시도 + ${log.quota.scrutinyDelta}`, 'scrutiny-danger'),
-                    paperChip(`신뢰 - ${Math.abs(log.quota.trustDelta)}`, 'loss'),
-                  ],
-            ),
-          ]),
-        ]),
-      );
-    }
-
     if (log.protectionPenalty) {
+      const dmgDays = log.protectionPenalty.days || 1;
       section2Rows.push(
         el('tr', { className: 'row-alert' }, [
           el('td', {}, [
-            el('span', { className: 'dossier-item-title', text: '[설비 손상] 보호망 누수 피해' }),
-            el('span', { className: 'dossier-item-sub', text: '미보수 외곽 차폐막으로 인한 일일 인력 소모' }),
+            el('span', { className: 'dossier-item-title', text: `[설비 손상] 보호망 누수 피해 (${dmgDays}일 누적)` }),
+            el('span', { className: 'dossier-item-sub', text: '미보수 외곽 차폐막 방치로 인한 누적 인력 소모' }),
           ]),
           el('td', { className: 'col-val' }, [
             el('div', { className: 'paper-chip-wrap' }, [
@@ -1238,7 +1353,7 @@ export function createRenderer({
           el('td', {}, [
             el('span', {
               className: 'dossier-item-title',
-              text: isFailure ? '[긴급 명령] 관리 권한 종료 조건 감지' : '[정기 평가] 14일 평가 최종 판정 수신',
+              text: isFailure ? '[긴급 명령] 관리 권한 종료 조건 감지' : '[정기 평가] 2주(14일) 평가 최종 판정 수신',
             }),
             el('span', {
               className: 'dossier-item-sub',
@@ -1259,7 +1374,7 @@ export function createRenderer({
         el('tr', {}, [
           el('td', {}, [
             el('span', { className: 'dossier-item-title', text: '특이 사항 및 제재 없음' }),
-            el('span', { className: 'dossier-item-sub', text: '비납부일 · 설비 및 배급 정상 범위 내 유지' }),
+            el('span', { className: 'dossier-item-sub', text: '해당 기간 설비 및 배급 정상 범위 내 유지' }),
           ]),
           el('td', { className: 'col-val' }, [
             el('div', { className: 'paper-chip-wrap' }, [paperChip('NOMINAL', 'neutral')]),
@@ -1335,7 +1450,7 @@ export function createRenderer({
 
     const graphBox = el('div', { className: 'dossier-graph-box' }, [
       el('div', { className: 'dossier-graph-legend' }, [
-        el('span', { text: '0~100 자원 게이지 및 금일 등락폭 (감시도 60선 = 지원 중단)' }),
+        el('span', { text: '0~100 자원 게이지 및 주간 등락폭 (감시도 60선 = 지원 중단)' }),
         el('div', { className: 'graph-legend-items' }, [
           el('span', { className: 'graph-legend-item' }, [el('span', { className: 'legend-swatch sw-base' }), '유지']),
           el('span', { className: 'graph-legend-item' }, [el('span', { className: 'legend-swatch sw-gain' }), '이득']),
@@ -1352,9 +1467,15 @@ export function createRenderer({
       ]),
     ]);
 
+    const reportTitle = isFailure
+      ? `HIVE-017 긴급 관리 종료 감사 보고서 (${rangeStr})`
+      : endingTriggered
+        ? `HIVE-017 제${weekNum}주차 최종 정산 보고서 (${rangeStr})`
+        : `HIVE-017 제${weekNum}주차 주간 정산 보고서 (${rangeStr})`;
+
     const nextBtnLabel = endingTriggered
       ? '보고서 결재 및 최종 판정서 열람'
-      : `보고서 결재 및 DAY ${String(log.nextDay).padStart(2, '0')} 관제 개시`;
+      : `제${weekNum}주차 보고서 결재 및 DAY ${String(log.nextDay).padStart(2, '0')} (제${weekNum + 1}주차) 개시`;
 
     const punchCol = el('div', { className: 'dossier-punch-col', 'aria-hidden': 'true' }, [
       el('span', { className: 'dossier-punch-hole' }),
@@ -1362,13 +1483,13 @@ export function createRenderer({
       el('span', { className: 'dossier-punch-hole' }),
     ]);
 
-    const dossier = el('article', { className: dossierClass, 'aria-label': `DAY ${dayPad} 일일 정산 기밀 보고서` }, [
+    const dossier = el('article', { className: dossierClass, 'aria-label': reportTitle }, [
       el('div', { className: 'dossier-crease', 'aria-hidden': 'true' }),
       createDossierWatermark(),
       createPaperclipSvg(),
       punchCol,
       el('div', { className: 'dossier-class-bar' }, [
-        el('span', { text: 'CONFIDENTIAL // CLASS-II // II급 기밀 정산 보고서' }),
+        el('span', { text: `CONFIDENTIAL // CLASS-II // 제${weekNum}주차 기밀 감사 보고서` }),
         el('span', { text: `FORM ${docId}` }),
       ]),
       el('div', { className: 'dossier-inner' }, [
@@ -1377,9 +1498,9 @@ export function createRenderer({
             createDossierSealSvg(),
             el('div', { className: 'dossier-title-block' }, [
               el('span', { className: 'dossier-agency', text: 'BEEKEEPER CENTRAL CONTROL · 감사전산과 공식 문서' }),
-              el('h2', { className: 'dossier-title', text: `HIVE-017 제${dayPad}일차 일일 정산 보고서` }),
+              el('h2', { className: 'dossier-title', text: reportTitle }),
               el('div', { className: 'dossier-subject' }, [
-                'SUBJECT: DAILY AUDIT // 검열 코드: ',
+                'SUBJECT: WEEKLY AUDIT // 검열 코드: ',
                 el('span', { className: 'dossier-redacted', text: 'BK-994-X' }),
               ]),
             ]),
@@ -1400,8 +1521,8 @@ export function createRenderer({
             el('span', { className: 'dossier-meta-v', text: 'HIVE-017 (외곽 중계)' }),
           ]),
           el('div', { className: 'dossier-meta-cell' }, [
-            el('span', { className: 'dossier-meta-k', text: '평가 주기' }),
-            el('span', { className: 'dossier-meta-v', text: `DAY ${dayPad} / ${MAX_DAYS}` }),
+            el('span', { className: 'dossier-meta-k', text: '감사 기간' }),
+            el('span', { className: 'dossier-meta-v', text: `제${weekNum}주차 (${rangeStr})` }),
           ]),
           el('div', { className: 'dossier-meta-cell' }, [
             el('span', { className: 'dossier-meta-k', text: '담당 감사관' }),
@@ -1414,14 +1535,14 @@ export function createRenderer({
 
         el('section', { className: 'dossier-section' }, [
           el('div', { className: 'dossier-sec-heading' }, [
-            el('span', { text: 'SECTION 01 // 일일 수지 명세 (생산 · 지원 · 소비)' }),
-            el('span', { text: 'ACCOUNTING' }),
+            el('span', { text: 'SECTION 01 // 주간 수지 누계 명세 (생산 · 지원 · 소비)' }),
+            el('span', { text: 'WEEKLY LEDGER' }),
           ]),
           el('table', { className: 'dossier-table' }, [
             el('thead', {}, [
               el('tr', {}, [
                 el('th', { text: '정산 항목 및 산출 근거' }),
-                el('th', { className: 'col-val', text: '변동 내역' }),
+                el('th', { className: 'col-val', text: '누적 변동' }),
               ]),
             ]),
             el('tbody', {}, section1Rows),
@@ -1430,8 +1551,8 @@ export function createRenderer({
 
         el('section', { className: 'dossier-section' }, [
           el('div', { className: 'dossier-sec-heading' }, [
-            el('span', { text: 'SECTION 02 // 할당량 감사 및 특이 사항' }),
-            el('span', { text: `납부 ${state.paidCount} · 미납 ${state.missedQuota}` }),
+            el('span', { text: 'SECTION 02 // 주간 할당량 감사 및 특이 사항' }),
+            el('span', { text: `누적 납부 ${state.paidCount} · 미납 ${state.missedQuota}` }),
           ]),
           el('table', { className: 'dossier-table' }, [
             el('tbody', {}, section2Rows),
@@ -1440,8 +1561,8 @@ export function createRenderer({
 
         el('section', { className: 'dossier-section' }, [
           el('div', { className: 'dossier-sec-heading' }, [
-            el('span', { text: 'SECTION 03 // 보유 자원 현황 및 일일 등락 그래프' }),
-            el('span', { text: 'AUDIT GRAPH' }),
+            el('span', { text: `SECTION 03 // 제${weekNum}주차 보유 자원 등락 그래프 (${rangeStr})` }),
+            el('span', { text: 'WEEKLY GRAPH' }),
           ]),
           graphBox,
         ]),
@@ -1456,7 +1577,7 @@ export function createRenderer({
           ]),
           el('div', { className: 'dossier-barcode-block' }, [
             createBarcodeSvg(),
-            el('span', { text: `LOG-HASH #${state.seed}-D${dayPad}` }),
+            el('span', { text: `LOG-HASH #${state.seed}-W${weekNum}` }),
           ]),
         ]),
 
@@ -1468,7 +1589,7 @@ export function createRenderer({
             onClick: () => withInputLock(() => actions.proceedFromSettlement()),
           }),
         ]),
-        el('div', { className: 'keyboard-hint', text: '단축키: [Enter] 또는 [Space] 보고서 결재 및 다음 날 진행' }),
+        el('div', { className: 'keyboard-hint', text: '단축키: [Enter] 또는 [Space] 주간 보고서 결재 및 계속 진행' }),
       ]),
     ]);
 
@@ -1476,7 +1597,7 @@ export function createRenderer({
       el('div', { className: 'dossier-folder-tab' }, [
         el('span', { text: 'FILE // HIVE-017' }),
         el('span', { style: 'opacity:0.55;', text: '|' }),
-        el('span', { text: `AUDIT D${dayPad}` }),
+        el('span', { text: `WEEK ${weekNum} (${rangeStr})` }),
       ]),
       el('div', { className: 'dossier-manila-folder' }, [
         el('div', { className: 'dossier-under-sheet', 'aria-hidden': 'true' }),
@@ -1712,20 +1833,20 @@ export function createRenderer({
       bodyChildren.push(
         el('p', {
           className: 'record-body',
-          text: '당신은 외곽 중계 하이브(HIVE-017)의 신규 관리자입니다. 상황실 관제 모니터를 통해 14일간의 정기 평가 동안 좌측의 5개 보유 자원을 관리하고 정기 자재 할당량을 납부하세요.',
+          text: '당신은 외곽 중계 하이브(HIVE-017)의 신규 관리자입니다. 14일(2주)간 매일 3교대(오전·오후·야간) 사건을 논스톱으로 처리하며 5개 보유 자원을 관리하세요. 주간 기밀 보고서는 1주차(7일차)와 2주차(14일차) 종료 시 발행됩니다.',
         }),
         el('div', { className: 'record-item' }, [
-          el('div', { className: 'record-title', text: '선택지 손익 표시 (녹색 이득 / 적색 손실)' }),
+          el('div', { className: 'record-title', text: '선택지 손익 표시 (녹색 이득 / 적색 손실 / 붉은 빗금 감시 경보)' }),
           el('p', {
             className: 'record-body',
-            text: '각 명령 버튼 아래에는 예상 자원 변동이 표시됩니다. 녹색(예: 자재 + 6, 감시도 - 5)은 유리한 이득을, 빨간색(예: 자재 - 6, 감시도 + 8)은 소모 또는 불리한 손실을 뜻합니다.',
+            text: '각 명령 버튼 아래에는 예상 자원 변동이 표시됩니다. 녹색(예: 자재 + 6, 감시도 - 5)은 이득, 빨간색(예: 자재 - 6)은 손실, 붉은 폴리스라인 빗금(⚠ 감시도 + 8)은 감시도 위험 상승을 뜻합니다.',
           }),
         ]),
         el('div', { className: 'record-item' }, [
           el('div', { className: 'record-title', text: '5개 핵심 자원 (0~100)' }),
           el('p', {
             className: 'record-body',
-            text: '식량(F): 매일 6 소모, 0 도달 시 기아 페널티(인력 -10, 신뢰 -8). 자재(M): 할당량 납부 및 설비 보수에 사용. 인력(W): 매일 식량(W/14)·자재(W/9) 생산, 0 도달 시 붕괴. 주민 신뢰(T): 0 도달 시 내부 봉기. 감시도(S): 낮을수록 유리. 60 이상 시 중앙 보호 지원 중단, 100 도달 시 중앙 접수.',
+            text: '식량(F): 매일 7 소모, 0 도달 시 기아 페널티(인력 -10, 신뢰 -8). 자재(M): 할당량 납부 및 설비 보수에 사용. 인력(W): 매일 식량(W/14)·자재(W/9) 생산, 0 도달 시 붕괴. 주민 신뢰(T): 0 도달 시 내부 봉기. 감시도(S): 낮을수록 유리. 60 이상 시 중앙 보호 지원 중단, 100 도달 시 중앙 접수.',
           }),
         ]),
         el('div', { className: 'record-item' }, [

@@ -55,6 +55,8 @@ function generateNewSeed() {
   return ((timePart ^ (perfPart * 2654435761)) >>> 0) || 20261208;
 }
 
+let pendingMigrationToast = null;
+
 const initialSaveLoad = loadSaveState();
 if (initialSaveLoad.status === 'ok' && initialSaveLoad.state) {
   savedRun = initialSaveLoad.state;
@@ -69,7 +71,10 @@ if (initialSaveLoad.status === 'ok' && initialSaveLoad.state) {
   }
 } else {
   state = createInitialState(generateNewSeed(), { phase: PHASES.MENU });
-  if (initialSaveLoad.status === 'corrupted') {
+  if (initialSaveLoad.status === 'migrated') {
+    clearSaveState();
+    pendingMigrationToast = initialSaveLoad.reason;
+  } else if (initialSaveLoad.status === 'corrupted') {
     corruptInfo = initialSaveLoad;
     activeModal = 'corrupted';
   }
@@ -212,9 +217,38 @@ const actions = {
     const next = applyChoice(state, choiceId, eventsData);
     if (next === state) return;
 
-    if (next.unlockedRecords.length > prevUnlockedCount) {
+    const recordUnlocked = next.unlockedRecords.length > prevUnlockedCount;
+    if (recordUnlocked) {
       meta = mergeMetaProgress(meta, { unlockedRecords: next.unlockedRecords });
+    }
+
+    if (next.phase === PHASES.SETTLEMENT) {
+      if (checkAlertTrigger(next)) audio.playAlert();
+      else audio.playSettlement();
+    } else if (next.lastDailySummary) {
+      const ds = next.lastDailySummary;
+      const hadDailyIssue = ds.starvation || ds.protectionDamaged || (ds.quota && !ds.quota.paid);
+      if (hadDailyIssue) audio.playAlert();
+      else if (recordUnlocked) audio.playRecordUnlock();
+      else audio.playSettlement();
+
+      if (ds.quota) {
+        renderer.showToast(
+          ds.quota.paid
+            ? `DAY ${ds.day} 자동 정산 · 할당량(M ${ds.quota.required}) 납부 완료 → DAY ${next.day} 오전`
+            : `DAY ${ds.day} 경고 · 할당량(M ${ds.quota.required}) 미납! → DAY ${next.day} 오전`,
+        );
+      } else if (ds.starvation) {
+        renderer.showToast(`DAY ${ds.day} 기아 경보 발생! (인력 -10, 신뢰 -8) → DAY ${next.day} 오전`);
+      } else {
+        renderer.showToast(`DAY ${ds.day} 교대 종료 · 자동 정산 완료 → DAY ${next.day} 오전`);
+      }
+    } else if (recordUnlocked) {
       audio.playRecordUnlock();
+      const newIds = next.lastChoiceSnapshot?.newlyUnlockedRecords || [];
+      if (newIds.length > 0) {
+        renderer.showToast(`기밀 도감 해금: [${newIds.join(', ')}]`);
+      }
     } else {
       audio.playConfirm();
     }
@@ -429,3 +463,6 @@ window.addEventListener('keydown', (e) => {
 });
 
 renderAll();
+if (pendingMigrationToast) {
+  renderer.showToast(pendingMigrationToast);
+}

@@ -1,5 +1,14 @@
-export const SAVE_SCHEMA_VERSION = 1;
+export const SAVE_SCHEMA_VERSION = 2;
 export const MAX_DAYS = 14;
+export const SHIFTS_PER_DAY = 3;
+
+export const SHIFT_LABELS = Object.freeze({
+  1: '오전',
+  2: '오후',
+  3: '야간',
+});
+
+export const WEEKLY_REPORT_DAYS = Object.freeze([7, 14]);
 
 export const RESOURCE_MIN = 0;
 export const RESOURCE_MAX = 100;
@@ -58,20 +67,22 @@ export const INITIAL_FLAGS = Object.freeze({
   refusedOrder: false,
 });
 
+// 3교대/일(총 42결정) 리듬에 맞춰 재밸런싱된 정기 할당량 테이블
 export const QUOTA_TABLE = Object.freeze({
-  3: 8,
-  6: 12,
-  9: 16,
-  12: 20,
-  14: 16,
+  3: 12,
+  6: 18,
+  9: 24,
+  12: 28,
+  14: 24,
 });
 
 export const QUOTA_DAYS = Object.freeze([3, 6, 9, 12, 14]);
 
-export const FIXED_EVENTS_BY_DAY = Object.freeze({
-  1: 'E019',
-  7: 'E022',
-  14: 'E024',
+// 고정 서사 사건: (일차, 교대) 단위로 배치
+export const FIXED_EVENTS_BY_SLOT = Object.freeze({
+  '1:1': 'E019', // 1일차 오전: 임명 통지
+  '7:3': 'E022', // 7일차 야간: 중간 감사 (1주차 주간 보고서 직전)
+  '14:3': 'E024', // 14일차 야간: 최종 평가 (2주차 최종 보고서 직전)
 });
 
 export const LOW_RISK_ONLY_DAYS = Object.freeze([2, 3]);
@@ -88,7 +99,7 @@ export const PROTECTION_SUPPORT = Object.freeze({
   material: 2,
 });
 
-export const DAILY_FOOD_CONSUMPTION = -6;
+export const DAILY_FOOD_CONSUMPTION = -7;
 
 export const STARVATION_PENALTY = Object.freeze({
   workforce: -10,

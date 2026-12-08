@@ -1,12 +1,14 @@
 import {
-  FIXED_EVENTS_BY_DAY,
+  FIXED_EVENTS_BY_SLOT,
   INITIAL_FLAGS,
   INITIAL_RESOURCES,
+  MAX_DAYS,
   PHASES,
   RESOURCE_KEYS,
   RESOURCE_MAX,
   RESOURCE_MIN,
   SAVE_SCHEMA_VERSION,
+  SHIFTS_PER_DAY,
 } from './constants.js';
 import { normalizeSeed } from './prng.js';
 
@@ -25,12 +27,62 @@ export function clampResources(resources) {
   return clamped;
 }
 
+export function createWeeklyAccumulator(startDay, startResources) {
+  const weekNumber = startDay <= 7 ? 1 : 2;
+  return {
+    weekNumber,
+    startDay,
+    endDay: startDay,
+    daysSettled: 0,
+    startResources: { ...startResources },
+    production: { food: 0, material: 0 },
+    support: { activeDays: 0, suspendedDays: 0, food: 0, material: 0 },
+    consumption: { food: 0 },
+    starvationDays: 0,
+    starvationWorkforceDelta: 0,
+    starvationTrustDelta: 0,
+    protectionDamagedDays: 0,
+    protectionWorkforceDelta: 0,
+    quotas: [], // [{ day, required, paid, materialDelta, scrutinyDelta, trustDelta }]
+  };
+}
+
+function cloneWeeklyAccumulator(acc) {
+  if (!acc) return null;
+  return {
+    ...acc,
+    startResources: { ...acc.startResources },
+    production: { ...acc.production },
+    support: { ...acc.support },
+    consumption: { ...acc.consumption },
+    quotas: acc.quotas.map((q) => ({ ...q })),
+  };
+}
+
+function cloneSettlementLog(log) {
+  if (!log) return null;
+  return {
+    ...log,
+    beforeResources: { ...log.beforeResources },
+    afterResources: { ...log.afterResources },
+    production: { ...log.production },
+    support: { ...log.support },
+    consumption: { ...log.consumption },
+    starvation: log.starvation ? { ...log.starvation } : null,
+    quota: log.quota ? { ...log.quota } : null,
+    quotas: Array.isArray(log.quotas) ? log.quotas.map((q) => ({ ...q })) : [],
+    protectionPenalty: log.protectionPenalty ? { ...log.protectionPenalty } : null,
+  };
+}
+
 export function cloneState(state) {
   return {
     ...state,
     resources: { ...state.resources },
     flags: { ...state.flags },
     seenEvents: [...state.seenEvents],
+    eventLastSeenDay: { ...(state.eventLastSeenDay || {}) },
+    todayEventIds: [...(state.todayEventIds || [])],
     queuedEvents: state.queuedEvents.map((q) => ({ ...q })),
     unlockedRecords: [...state.unlockedRecords],
     history: state.history.map((h) => ({
@@ -38,6 +90,7 @@ export function cloneState(state) {
       ...(h.deltas ? { deltas: { ...h.deltas } } : {}),
       ...(h.afterResources ? { afterResources: { ...h.afterResources } } : {}),
     })),
+    weeklyAccumulator: cloneWeeklyAccumulator(state.weeklyAccumulator),
     lastChoiceSnapshot: state.lastChoiceSnapshot
       ? {
           ...state.lastChoiceSnapshot,
@@ -49,30 +102,20 @@ export function cloneState(state) {
           scheduledEvents: (state.lastChoiceSnapshot.scheduledEvents || []).map((s) => ({ ...s })),
         }
       : null,
-    lastSettlementLog: state.lastSettlementLog
+    lastDailySummary: state.lastDailySummary
       ? {
-          ...state.lastSettlementLog,
-          beforeResources: { ...state.lastSettlementLog.beforeResources },
-          afterResources: { ...state.lastSettlementLog.afterResources },
-          production: { ...state.lastSettlementLog.production },
-          support: { ...state.lastSettlementLog.support },
-          consumption: { ...state.lastSettlementLog.consumption },
-          starvation: state.lastSettlementLog.starvation
-            ? { ...state.lastSettlementLog.starvation }
-            : null,
-          quota: state.lastSettlementLog.quota ? { ...state.lastSettlementLog.quota } : null,
-          protectionPenalty: state.lastSettlementLog.protectionPenalty
-            ? { ...state.lastSettlementLog.protectionPenalty }
-            : null,
+          ...state.lastDailySummary,
+          quota: state.lastDailySummary.quota ? { ...state.lastDailySummary.quota } : null,
         }
       : null,
+    lastSettlementLog: cloneSettlementLog(state.lastSettlementLog),
   };
 }
 
 export function createInitialState(seed = 20261208, options = {}) {
   const normalizedSeed = normalizeSeed(seed);
   const initialPhase = options.phase || PHASES.EVENT;
-  const firstEventId = FIXED_EVENTS_BY_DAY[1];
+  const firstEventId = FIXED_EVENTS_BY_SLOT['1:1'];
   const startsInEvent = initialPhase === PHASES.EVENT;
 
   return {
@@ -80,6 +123,7 @@ export function createInitialState(seed = 20261208, options = {}) {
     seed: normalizedSeed,
     rngState: normalizedSeed,
     day: 1,
+    shift: 1,
     phase: initialPhase,
     resources: { ...INITIAL_RESOURCES },
     flags: { ...INITIAL_FLAGS },
@@ -88,12 +132,16 @@ export function createInitialState(seed = 20261208, options = {}) {
     finalStance: null,
     currentEventId: startsInEvent ? firstEventId : null,
     seenEvents: startsInEvent ? [firstEventId] : [],
+    eventLastSeenDay: startsInEvent ? { [firstEventId]: 1 } : {},
+    todayEventIds: startsInEvent ? [firstEventId] : [],
     queuedEvents: [],
     unlockedRecords: [],
     endingId: null,
     hadCrisis: false,
     everDamaged: false,
+    weeklyAccumulator: createWeeklyAccumulator(1, INITIAL_RESOURCES),
     lastChoiceSnapshot: null,
+    lastDailySummary: null,
     lastSettlementLog: null,
     history: [],
   };
@@ -102,7 +150,10 @@ export function createInitialState(seed = 20261208, options = {}) {
 export function isValidSaveState(candidate) {
   if (!candidate || typeof candidate !== 'object') return false;
   if (candidate.version !== SAVE_SCHEMA_VERSION) return false;
-  if (!Number.isInteger(candidate.day) || candidate.day < 1 || candidate.day > 14) return false;
+  if (!Number.isInteger(candidate.day) || candidate.day < 1 || candidate.day > MAX_DAYS) return false;
+  if (!Number.isInteger(candidate.shift) || candidate.shift < 1 || candidate.shift > SHIFTS_PER_DAY) {
+    return false;
+  }
   if (!Object.values(PHASES).includes(candidate.phase)) return false;
   if (typeof candidate.seed !== 'number' || typeof candidate.rngState !== 'number') return false;
   if (!candidate.resources || typeof candidate.resources !== 'object') return false;

@@ -1,6 +1,6 @@
 import {
   FALLBACK_EVENT_ID,
-  FIXED_EVENTS_BY_DAY,
+  FIXED_EVENTS_BY_SLOT,
   LOW_RISK_ONLY_DAYS,
   MAX_DAYS,
 } from './constants.js';
@@ -34,35 +34,61 @@ function addSeen(seenEvents, eventId) {
   return seenEvents.includes(eventId) ? [...seenEvents] : [...seenEvents, eventId];
 }
 
+function isCooldownSatisfied(event, state) {
+  const todayIds = state.todayEventIds || [];
+  if (todayIds.includes(event.id)) {
+    return false; // 같은 날 중복 출현 금지
+  }
+  const seen = state.seenEvents.includes(event.id);
+  if (!seen) return true;
+  if (!event.repeatable) return false;
+
+  const cooldown = typeof event.cooldownDays === 'number' ? event.cooldownDays : 3;
+  const lastDay = state.eventLastSeenDay?.[event.id];
+  if (typeof lastDay !== 'number') return true;
+  return state.day - lastDay >= cooldown;
+}
+
+function finalizeSelection(eventId, rngState, queuedEvents, state) {
+  return {
+    eventId,
+    rngState,
+    queuedEvents,
+    seenEvents: addSeen(state.seenEvents, eventId),
+    eventLastSeenDay: { ...(state.eventLastSeenDay || {}), [eventId]: state.day },
+    todayEventIds: [...(state.todayEventIds || []), eventId],
+  };
+}
+
 /**
- * B02 사건 결정 우선순위:
- * 1. 고정 서사 사건 (1일 E019, 7일 E022, 14일 E024) — 예약으로 덮어쓰지 않고 이월
- * 2. 예약된 후속 사건 (dueDay <= currentDay) — 등록 순 검사, 1일 최대 1건, 조건 불충족 시 폐기
- *    (2~3일은 lowRisk: true 태그 사건만 허용)
- * 3. 우선 조건부 서사 (10~13일 E023 미등장 + 조건 충족 시)
- * 4. 일반/서사 후보 가중치 추첨 (2~3일은 lowRisk: true만 허용, 예약 대기 중 사건 조기 추첨 방지)
- * 5. 폴백 사건 (E001)
+ * 사건 결정 우선순위 (14일 × 3교대 대응):
+ * 1. 고정 서사 슬롯: 1:1(E019), 7:3(E022), 14:3(E024) — 예약으로 덮어쓰지 않고 이월
+ * 2. 예약된 후속 사건(queuedEvents): dueDay <= currentDay 중 등록 순 검사
+ * 3. 우선 조건부 서사: 10~13일 E023 미등장 + 조건 충족 시
+ * 4. 일반/서사 후보 가중치 추첨 (미등장 사건 우선, 쿨다운 지난 반복 사건 포함, 같은 날 중복 금지)
+ *    - 2~3일은 lowRisk: true 태그 사건만 허용
+ * 5. 폴백 사건(E001)
  */
 export function selectNextEvent(state, events) {
   const eventMap = buildEventMap(events);
   const currentDay = state.day;
+  const currentShift = state.shift || 1;
+  const slotKey = `${currentDay}:${currentShift}`;
   const lowRiskOnly = isLowRiskOnlyDay(currentDay);
 
-  // 14일 이후로 예약된 항목은 폐기
   const prunedQueue = state.queuedEvents
     .filter((entry) => entry && entry.dueDay <= MAX_DAYS)
     .map((entry) => ({ ...entry }));
 
-  // 1. 고정 서사 사건
-  const fixedId = FIXED_EVENTS_BY_DAY[currentDay];
+  // 1. 고정 서사 슬롯
+  const fixedId = FIXED_EVENTS_BY_SLOT[slotKey];
   if (fixedId && eventMap.has(fixedId)) {
-    return {
-      eventId: fixedId,
-      rngState: state.rngState,
-      // 고정 서사일과 충돌한 예약 사건은 덮어쓰지 않고 이월 (14일 이후는 종료/폐기)
-      queuedEvents: currentDay >= MAX_DAYS ? [] : prunedQueue,
-      seenEvents: addSeen(state.seenEvents, fixedId),
-    };
+    return finalizeSelection(
+      fixedId,
+      state.rngState,
+      currentDay >= MAX_DAYS && currentShift >= 3 ? [] : prunedQueue,
+      state,
+    );
   }
 
   // 2. 예약된 후속 사건
@@ -75,37 +101,27 @@ export function selectNextEvent(state, events) {
       continue;
     }
 
-    // 같은 날 여러 개가 도래하면 1개만 처리하고 나머지는 다음 날로 이월
     if (selectedQueuedId !== null) {
       remainingQueue.push(entry);
       continue;
     }
 
     const ev = eventMap.get(entry.eventId);
-    if (!ev) {
-      continue;
-    }
+    if (!ev) continue;
 
-    // 이미 등장한 비반복 사건이거나 날짜 상한을 넘었으면 폐기
     if (!ev.repeatable && state.seenEvents.includes(ev.id)) {
       continue;
     }
     if (typeof ev.dayMax === 'number' && currentDay > ev.dayMax) {
       continue;
     }
-
-    // 조건 불충족 시 폐기
     if (!evaluateConditions(ev.conditions, state)) {
       continue;
     }
-
-    // 2~3일은 lowRisk: true 사건만 허용(예약 사건 포함) — 불허 시 이월
     if (lowRiskOnly && !ev.lowRisk) {
       remainingQueue.push(entry);
       continue;
     }
-
-    // 최소 날짜 전이면 이월
     if (typeof ev.dayMin === 'number' && currentDay < ev.dayMin) {
       remainingQueue.push(entry);
       continue;
@@ -115,15 +131,10 @@ export function selectNextEvent(state, events) {
   }
 
   if (selectedQueuedId !== null) {
-    return {
-      eventId: selectedQueuedId,
-      rngState: state.rngState,
-      queuedEvents: remainingQueue,
-      seenEvents: addSeen(state.seenEvents, selectedQueuedId),
-    };
+    return finalizeSelection(selectedQueuedId, state.rngState, remainingQueue, state);
   }
 
-  // 3. 우선 조건부 서사 (priority: true, 예: 10~13일 E023)
+  // 3. 우선 조건부 서사 (E023)
   const priorityCandidate = events.find((ev) => {
     if (!ev.priority || ev.fixedDay != null) return false;
     if (!ev.repeatable && state.seenEvents.includes(ev.id)) return false;
@@ -133,19 +144,14 @@ export function selectNextEvent(state, events) {
   });
 
   if (priorityCandidate) {
-    return {
-      eventId: priorityCandidate.id,
-      rngState: state.rngState,
-      queuedEvents: remainingQueue,
-      seenEvents: addSeen(state.seenEvents, priorityCandidate.id),
-    };
+    return finalizeSelection(priorityCandidate.id, state.rngState, remainingQueue, state);
   }
 
-  // 4. 일반/서사 후보 가중치 추첨
+  // 4. 일반/서사 후보 가중치 추첨 (아직 보지 못한 신규 사건에 가중치 우선 부여)
   const pendingQueuedIds = new Set(remainingQueue.map((q) => q.eventId));
   const candidates = events.filter((ev) => {
     if (ev.fixedDay != null || ev.priority) return false;
-    if (!ev.repeatable && state.seenEvents.includes(ev.id)) return false;
+    if (!isCooldownSatisfied(ev, state)) return false;
     if (pendingQueuedIds.has(ev.id)) return false;
     if (!isWithinDayRange(ev, currentDay)) return false;
     if (lowRiskOnly && !ev.lowRisk) return false;
@@ -153,26 +159,20 @@ export function selectNextEvent(state, events) {
   });
 
   if (candidates.length > 0) {
+    // 아직 한 번도 등장하지 않은 사건을 우선 소비하여 다양성 극대화
+    const unseenCandidates = candidates.filter((ev) => !state.seenEvents.includes(ev.id));
+    const pool = unseenCandidates.length > 0 ? unseenCandidates : candidates;
+
     const { item, nextState } = pickWeighted(
-      candidates,
+      pool,
       (ev) => (typeof ev.weight === 'number' ? ev.weight : 1),
       state.rngState,
     );
     if (item) {
-      return {
-        eventId: item.id,
-        rngState: nextState,
-        queuedEvents: remainingQueue,
-        seenEvents: addSeen(state.seenEvents, item.id),
-      };
+      return finalizeSelection(item.id, nextState, remainingQueue, state);
     }
   }
 
-  // 5. 폴백 사건 (E001)
-  return {
-    eventId: FALLBACK_EVENT_ID,
-    rngState: state.rngState,
-    queuedEvents: remainingQueue,
-    seenEvents: addSeen(state.seenEvents, FALLBACK_EVENT_ID),
-  };
+  // 5. 폴백 사건 (오늘 이미 나왔더라도 마지막 안전망으로 E001 반환)
+  return finalizeSelection(FALLBACK_EVENT_ID, state.rngState, remainingQueue, state);
 }
