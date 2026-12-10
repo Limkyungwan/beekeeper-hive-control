@@ -8878,3 +8878,308 @@ body.atmo-urgent-popup .hw-monitor-shell {
 .sector-feed-img.is-tint-surge {
   filter: saturate(1.28) contrast(1.14) brightness(0.96);
 }
+
+/* =========================================================
+   v3.5: MON-01 대형 도시 CCTV 확장 + MON-02 콤팩트 2단 가로 계기판 비중 유지
+   ========================================================= */
+@media (min-width: 1500px) {
+  #app {
+    max-width: min(1600px, 100%);
+  }
+}
+
+.control-room-workstation {
+  --mon-left-col: clamp(476px, 42.5vw, 632px);
+}
+
+.mount-arm-v {
+  top: 46%;
+  height: 26%;
+}
+
+.mount-cable-conduit {
+  top: 48%;
+  height: 22%;
+}
+
+.hw-monitor.mon-cctv .sector-viewport.is-clickable {
+  cursor: zoom-in;
+}
+
+.hw-monitor.mon-cctv .sector-caption-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 11px;
+}
+
+.hw-monitor.mon-cctv .sector-caption-text {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.sector-zoom-btn {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: #b4d8e4;
+  background: rgba(107, 155, 175, 0.16);
+  border: 1px solid rgba(124, 178, 198, 0.36);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sector-zoom-btn:hover {
+  background: rgba(107, 155, 175, 0.32);
+  border-color: rgba(154, 212, 232, 0.72);
+  color: #e6f6fc;
+}
+
+/* MON-01 클릭 확대 모달 */
+.cctv-zoom-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sector-viewport.cctv-zoom-viewport {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 7px;
+  border: 1.5px solid rgba(107, 142, 155, 0.45);
+  overflow: hidden;
+}
+
+.cctv-zoom-frame.is-critical .cctv-zoom-viewport {
+  border-color: rgba(255, 76, 72, 0.85);
+  box-shadow: 0 0 28px rgba(255, 56, 56, 0.28);
+}
+
+.cctv-zoom-caption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px;
+  border-radius: 6px;
+  background: rgba(10, 14, 18, 0.85);
+  border: 1px solid rgba(107, 142, 155, 0.28);
+  font-size: 15px;
+  color: var(--text);
+}
+
+.cctv-zoom-caption strong {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+}
+
+/* MON-02: 좌측 열 확장에 맞춰 2단 가로 계기판(좌 5대 게이지 · 우 일일 수지/위험/태그)으로 비중 고정 */
+@media (min-width: 821px) {
+  .hw-monitor.mon-telemetry .hw-monitor-glass.is-telemetry-glass {
+    display: grid;
+    grid-template-columns: minmax(0, 1.36fr) minmax(186px, 1fr);
+    align-items: stretch;
+    overflow: visible;
+  }
+
+  .hw-monitor.mon-telemetry .resource-gauge-list.is-pane-gauges {
+    position: relative;
+    z-index: 4;
+    padding: 6px 9px;
+    gap: 3.5px;
+    justify-content: space-evenly;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .hw-monitor.mon-telemetry .res-row {
+    padding: 4px 8px;
+    gap: 3px;
+  }
+
+  .hw-monitor.mon-telemetry .sidebar-compact-footer.is-pane-footer {
+    position: relative;
+    z-index: 2;
+    border-top: none;
+    border-radius: 0 5px 5px 0;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    background: rgba(8, 11, 15, 0.72);
+  }
+
+  .hw-monitor.mon-telemetry .sidebar-metric-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .hw-monitor.mon-telemetry .balance-pills {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .hw-monitor.mon-telemetry .balance-pill {
+    text-align: center;
+    padding: 2px 2px;
+    font-size: 11px;
+  }
+
+  .hw-monitor.mon-telemetry .mini-status-wrap {
+    margin-top: 2px;
+    gap: 4px;
+  }
+
+  .hw-monitor.mon-telemetry .sidebar-seed-row.is-minimal {
+    margin-top: auto;
+    padding-top: 5px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+  }
+}
+
+/* 대형 1080p+ 화면: MON-01을 거의 네이티브 800x450 크기로 시원하게 확대, MON-02는 콤팩트 유지 */
+@media (min-width: 1500px) and (min-height: 960px) {
+  .control-room-workstation {
+    --mon-left-col: clamp(560px, 46vw, 736px);
+  }
+
+  .hw-monitor.mon-telemetry .resource-gauge-list.is-pane-gauges {
+    padding: 10px 12px;
+    gap: 7px;
+  }
+
+  .hw-monitor.mon-telemetry .res-row {
+    padding: 7px 10px;
+    gap: 5px;
+  }
+
+  .hw-monitor.mon-telemetry .res-name {
+    font-size: 14px;
+  }
+
+  .hw-monitor.mon-telemetry .res-val.is-compact {
+    font-size: 17px;
+  }
+
+  .hw-monitor.mon-telemetry .sidebar-compact-footer.is-pane-footer {
+    padding: 11px 12px;
+    gap: 8px;
+  }
+}
+
+/* 일반 노트북 해상도(<=959px 높이): MON-01 3배 확대 + MON-02 2단 무겹침 */
+@media (min-width: 821px) and (max-height: 959px) {
+  .control-room-workstation {
+    --mon-left-col: clamp(460px, 41.5vw, 566px);
+  }
+
+  .hw-monitor.mon-telemetry .resource-gauge-list.is-pane-gauges {
+    padding: 5px 8px;
+    gap: 3px;
+  }
+
+  .hw-monitor.mon-telemetry .res-row {
+    padding: 3.5px 8px;
+    gap: 2.5px;
+  }
+
+  .hw-monitor.mon-telemetry .sidebar-compact-footer.is-pane-footer {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+}
+
+/* 720p 소형 노트북 해상도(<=780px 높이): MON-01 대형 유지(216px 높이) + MON-02 2단 겹침 0px 완벽 수납 */
+@media (min-width: 821px) and (max-height: 780px) {
+  .control-room-workstation {
+    --mon-left-col: clamp(428px, 40vw, 514px);
+  }
+
+  .hw-monitor.mon-cctv .sector-viewport.is-pane-viewport {
+    aspect-ratio: auto;
+    height: 216px;
+  }
+
+  .hw-monitor.mon-cctv .sector-caption-bar {
+    padding: 3px 9px;
+  }
+
+  .hw-monitor.mon-cctv .sector-caption-text {
+    font-size: 12px;
+  }
+
+  .hw-monitor.mon-telemetry .hw-monitor-glass.is-telemetry-glass {
+    grid-template-columns: minmax(0, 1.32fr) minmax(176px, 1fr);
+  }
+
+  .hw-monitor.mon-telemetry .resource-gauge-list.is-pane-gauges {
+    padding: 3px 7px;
+    gap: 2px;
+  }
+
+  .hw-monitor.mon-telemetry .res-row {
+    min-height: 0;
+    padding: 1.5px 7px;
+    gap: 1.5px;
+  }
+
+  .hw-monitor.mon-telemetry .res-row-top {
+    min-height: 0;
+    line-height: 1.1;
+  }
+
+  .hw-monitor.mon-telemetry .res-icon-box.is-compact {
+    width: 20px;
+    height: 20px;
+  }
+
+  .hw-monitor.mon-telemetry .res-name {
+    font-size: 12px;
+    line-height: 1.1;
+  }
+
+  .hw-monitor.mon-telemetry .res-val.is-compact {
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  .hw-monitor.mon-telemetry .res-bar.is-slim {
+    height: 3.5px;
+  }
+
+  .hw-monitor.mon-telemetry .sidebar-compact-footer.is-pane-footer {
+    padding: 3px 7px;
+    gap: 2.5px;
+  }
+
+  .hw-monitor.mon-telemetry .sidebar-metric-line {
+    gap: 2px;
+  }
+
+  .hw-monitor.mon-telemetry .mini-status-wrap {
+    margin-top: 0;
+    gap: 2.5px;
+  }
+
+  .hw-monitor.mon-telemetry .mini-status-tag {
+    padding: 1px 5px;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+  .hw-monitor.mon-telemetry .sidebar-seed-row.is-minimal {
+    padding-top: 2px;
+  }
+
+  .hw-monitor.mon-telemetry .balance-pill {
+    font-size: 10px;
+    padding: 1px 2px;
+  }
+}

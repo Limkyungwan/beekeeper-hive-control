@@ -548,7 +548,7 @@ export function createRenderer({
     const bottomBezel = el('div', { className: 'monitor-bezel-bottom', 'aria-hidden': 'true' }, [
       el('div', { className: 'bezel-left-meta' }, [
         el('span', { className: 'bezel-screw' }),
-        el('span', { text: 'BEEKEEPER TERMINAL v3.4' }),
+        el('span', { text: 'BEEKEEPER TERMINAL v3.5' }),
       ]),
       el('div', { className: 'bezel-vent' }, [
         el('span'),
@@ -801,31 +801,55 @@ export function createRenderer({
       glassClass: 'is-cctv-glass',
       ariaLabel: `모니터 01 — HIVE-017 도시 중계 화면: ${visual.badge}, ${visual.caption}`,
       screenChildren: [
-        el('div', { className: 'sector-viewport is-pane-viewport' }, [
-          el('img', {
-            src: visual.src,
-            alt: `HIVE-017 구역 현황 (${visual.badge}: ${visual.caption})`,
-            className: imgCls,
-            loading: 'eager',
-          }),
-          renderPlannedVisualOverlay(visual),
-          el('div', { className: 'sector-scanlines', 'aria-hidden': 'true' }),
-          el('div', { className: 'sector-reticle', 'aria-hidden': 'true' }),
-          el('div', { className: 'sector-hud-top' }, [
-            el('span', { className: 'sector-cam-id' }, [
-              el('span', { className: isNormal ? 'led-dot is-green' : 'led-dot is-red' }),
-              'LIVE · CAM-01',
+        el(
+          'div',
+          {
+            className: 'sector-viewport is-pane-viewport is-clickable',
+            role: 'button',
+            tabindex: '0',
+            title: '클릭하여 도시 CCTV 화면 크게 보기',
+            'aria-label': `도시 CCTV 화면 확대 보기 (${visual.badge})`,
+            onClick: () => actions.openModal('cctv'),
+            onKeydown: (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                actions.openModal('cctv');
+              }
+            },
+          },
+          [
+            el('img', {
+              src: visual.src,
+              alt: `HIVE-017 구역 현황 (${visual.badge}: ${visual.caption})`,
+              className: imgCls,
+              loading: 'eager',
+            }),
+            renderPlannedVisualOverlay(visual),
+            el('div', { className: 'sector-scanlines', 'aria-hidden': 'true' }),
+            el('div', { className: 'sector-reticle', 'aria-hidden': 'true' }),
+            el('div', { className: 'sector-hud-top' }, [
+              el('span', { className: 'sector-cam-id' }, [
+                el('span', { className: isNormal ? 'led-dot is-green' : 'led-dot is-red' }),
+                'LIVE · CAM-01',
+              ]),
+              el('span', { className: `sector-status-pill is-${visual.severity}`, text: visual.badge }),
             ]),
-            el('span', { className: `sector-status-pill is-${visual.severity}`, text: visual.badge }),
-          ]),
-          el('div', { className: 'sector-zone-legend', 'aria-hidden': 'true' }, [
-            el('span', { text: '좌 식량창고' }),
-            el('span', { text: '중 거주구역' }),
-            el('span', { text: '우 자재창고' }),
-          ]),
-        ]),
+            el('div', { className: 'sector-zone-legend', 'aria-hidden': 'true' }, [
+              el('span', { text: '좌 식량창고' }),
+              el('span', { text: '중 거주구역' }),
+              el('span', { text: '우 자재창고' }),
+            ]),
+          ],
+        ),
         el('div', { className: 'sector-caption-bar' }, [
           el('span', { className: 'sector-caption-text', text: visual.caption }),
+          el('button', {
+            type: 'button',
+            className: 'sector-zoom-btn',
+            text: '확대',
+            title: '도시 CCTV 전체 해상도로 확대',
+            onClick: () => actions.openModal('cctv'),
+          }),
         ]),
       ],
     });
@@ -1034,7 +1058,7 @@ export function createRenderer({
       tag: 'section',
       unitCode: 'MON-03',
       unitSub,
-      bottomLabel: 'BEEKEEPER MULTI-CONSOLE v3.4',
+      bottomLabel: 'BEEKEEPER MULTI-CONSOLE v3.5',
       bottomRight: state?.seed ? `SEED #${state.seed}` : 'LINKED',
       leds: [
         { label: 'PWR', cls: 'is-green' },
@@ -3237,6 +3261,7 @@ export function createRenderer({
     eventPopupOpen,
     quotaPopupOpen,
     outcomePopup,
+    visualOverrideId = null,
   ) {
     modalRoot.replaceChildren();
     if (!activeModal) {
@@ -3834,6 +3859,55 @@ export function createRenderer({
           onClick: () => actions.closeModal(),
         }),
       );
+    } else if (activeModal === 'cctv' && state) {
+      const visual = resolveCityVisual(state, cityVisuals, visualOverrideId);
+      const imgCls = [
+        'sector-feed-img',
+        visual.blackout ? 'is-blackout' : '',
+        visual.filterClass || '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      const isNormal = visual.severity === 'normal' || visual.severity === 'good';
+      title = `MON-01 광학 중계 확대 · ${visual.badge}`;
+      bodyChildren.push(
+        el('div', { className: `cctv-zoom-frame is-${visual.severity}` }, [
+          el('div', { className: 'sector-viewport cctv-zoom-viewport' }, [
+            el('img', {
+              src: visual.src,
+              alt: `HIVE-017 도시 확대 화면 (${visual.badge}: ${visual.caption})`,
+              className: imgCls,
+            }),
+            renderPlannedVisualOverlay(visual),
+            el('div', { className: 'sector-scanlines', 'aria-hidden': 'true' }),
+            el('div', { className: 'sector-reticle', 'aria-hidden': 'true' }),
+            el('div', { className: 'sector-hud-top' }, [
+              el('span', { className: 'sector-cam-id' }, [
+                el('span', { className: isNormal ? 'led-dot is-green' : 'led-dot is-red' }),
+                `LIVE · CAM-01 · ${state.day}일차 ${SHIFT_LABELS[state.shift] || ''}`,
+              ]),
+              el('span', { className: `sector-status-pill is-${visual.severity}`, text: visual.badge }),
+            ]),
+            el('div', { className: 'sector-zone-legend', 'aria-hidden': 'true' }, [
+              el('span', { text: '좌 · 식량창고 · 수경재배 돔' }),
+              el('span', { text: '중 · 거주구역 · 중앙 광장' }),
+              el('span', { text: '우 · 자재창고 · 발전소 · 크레인' }),
+            ]),
+          ]),
+          el('div', { className: 'cctv-zoom-caption' }, [
+            el('strong', { text: visual.badge }),
+            el('span', { text: visual.caption }),
+          ]),
+        ]),
+      );
+      footerChildren.push(
+        el('button', {
+          type: 'button',
+          className: 'btn btn-sm btn-primary',
+          text: '관제실로 돌아가기 (Esc)',
+          onClick: () => actions.closeModal(),
+        }),
+      );
     } else if (activeModal === 'corrupted') {
       title = '저장 기록 오류';
       bodyChildren.push(
@@ -3870,7 +3944,11 @@ export function createRenderer({
       onClick: () => actions.closeModal(),
     });
 
-    const isWideModal = activeModal === 'tutorial' || activeModal === 'archive' || activeModal === 'chronicle';
+    const isWideModal =
+      activeModal === 'tutorial' ||
+      activeModal === 'archive' ||
+      activeModal === 'chronicle' ||
+      activeModal === 'cctv';
     const backdrop = el(
       'div',
       {
@@ -4359,6 +4437,7 @@ export function createRenderer({
         eventPopupOpen,
         quotaPopupOpen,
         outcomePopup,
+        visualOverrideId,
       );
     }
   }

@@ -1,7 +1,7 @@
 # Antigravity 작업 현황 및 세션 인계서 (BEEKEEPER : HIVE CONTROL)
 
 - **최종 갱신일**: 2026-12-11
-- **현재 버전**: v3.4 (상황별 도시 CCTV 이미지 분포 시스템 재구축 + P1 4종 신규 제작 적용 및 우선순위 제외 완료)
+- **현재 버전**: v3.5 (MON-01 대형 도시 CCTV 3배 확장·클릭 확대 모달 & MON-02 콤팩트 2단 가로 계기판 비중 유지)
 - **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
 - **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 치트: `?debug=1`)
 - **동일 내용 평문 파일**: [WORK_STATUS.txt](./WORK_STATUS.txt)
@@ -39,7 +39,8 @@
 | `e803e11` | v3.1: 몰입 연출·가독성 4대 강화 — 전역 글씨 크기 상향, 긴급상황 20종 적색 점멸 경보, 은밀 이벤트 16종 암전+중앙 전등 스포트라이트, 화면 중앙 신뢰 판정 결과 팝업(`renderOutcomePopup`) |
 | `dbf184e` | v3.2: 3분할 관제실 레이아웃 개편(`console-body.is-tri-split`): 좌상단(HIVE-017 현상태 LIVE 이미지) · 좌하단(현재 5대 자원·일일 수지·태그) · 우측화면(연대기·선택지·주간 보고서·엔딩) 3분할 구성 |
 | `d6e82b4` | v3.3: 관제실 다중 모니터 3대 물리 워크스테이션 전면 재구성(`control-room-workstation` + `createHardwareMonitor`): MON-01 CITY CCTV · MON-02 RESOURCE TELEMETRY(~26.5% 콤팩트) · MON-03 LOG & COMMAND(~73.5% 대형), 데스크 스탠드·거치 암·케이블·720p 무겹침 보정 |
-| `v3.4` | 상황별 도시 CCTV 이미지 분포 계획 수립 및 시스템 재구축(`src/data/cityVisuals.json` 19규칙 + `src/core/cityVisuals.js` 순수 판별기 + `docs/CITY_VISUAL_PLAN.md` + `validate-data.mjs` 실존 검사 + `?debug=1` CCTV 미리보기 + `T17` 단위 테스트): 최우선 P1 4종(`city-dome-breach.jpg` 보호망 부분 파손, `city-dome-collapse.jpg` 보호망 완전 붕괴, `city-rad-storm.jpg` 고농도 방사선 폭풍, `city-reactor-surge.jpg` 주 발전기 역류 폭발)을 기존 `city-normal.jpg` 화풍·구도 앵커 기준으로 제작·화풍 대조·`800×450` 최적화·인게임 스크린샷 검증 후 적용 완료 및 우선순위 대기열 제외(잔여 5종: Batch 2 P2 3종 `VIS_STORAGE_BLIGHT`/`VIS_EPIDEMIC`/`VIS_DRONE_RAID`, Batch 3 P3 2종 `VIS_STRIKE_LOCKDOWN`/`VIS_INDEPENDENT`) |
+| `cb5fd6b` | v3.4: 상황별 도시 CCTV 이미지 분포 계획 수립 및 시스템 재구축(`cityVisuals.json` 19규칙 + `cityVisuals.js` + `CITY_VISUAL_PLAN.md` + `T17`) + Batch 1 P1 4종(`city-dome-breach`, `city-dome-collapse`, `city-rad-storm`, `city-reactor-surge`) 제작·적용 및 우선순위 제외 |
+| `v3.5` | `MON-01` 대형 도시 CCTV 확장 및 `MON-02` 자원 비중 유지 개편: 좌측 열을 `41.5vw~46vw`로 넓혀 `MON-01` 중계 면적을 약 3배 확대(1920px 기준 `#app` 1600px 확장)하고 클릭/`[확대]` 버튼 기반 전체 해상도 CCTV 광학 확대 모달(`activeModal === 'cctv'`) 추가; `MON-02`는 좌 5대 게이지·우 일일수지/위험/태그/시드의 저높이 2단 가로 계기판으로 재구성해 자원 비중을 기존과 동등하게 유지(`1280×720`~`1920×1080`·주간 보고서·확대 모달 5장면 스크린샷 검증 완료) |
 
 ---
 

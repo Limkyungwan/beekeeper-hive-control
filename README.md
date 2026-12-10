@@ -7,7 +7,9 @@
 - **라이브 플레이**: https://limkyungwan.github.io/beekeeper-hive-control/
 - **QA 디버그 모드**: https://limkyungwan.github.io/beekeeper-hive-control/?debug=1
 
-## 주요 특징 (v3.4)
+## 주요 특징 (v3.5)
+
+- **대형 `MON-01` 도시 CCTV (3배 확장 + 클릭 확대) & 콤팩트 2단 `MON-02` 자원 계기판**: 좌측 상단 `MON-01 CITY CCTV`의 폭과 면적을 약 3배 확대(`1366px` 기준 `~550×309px`, `1920px` 기준 `~710×399px`)해 보호망 균열·화재·방사선 번개·시민 대피 등 세부 변화를 색감만이 아니라 형태까지 즉각 읽을 수 있게 개선했으며, 화면 클릭 또는 `[확대]` 버튼으로 전체 해상도 광학 중계 모달을 열 수 있습니다. 좌측 하단 `MON-02 RESOURCE TELEMETRY`는 좌측 5대 자원 게이지 + 우측 일일 수지·재앙 위험·상태 태그·시드의 저높이 2단 가로 계기판으로 재구성해 자원 영역 비중이 불어나지 않도록 유지했습니다.
 
 - **상황별 도시 CCTV 이미지 분포 시스템 (`src/data/cityVisuals.json` · 10종 이미지 실물 적용 + 5종 차기 대기열)**: 기존에 보호망 파손·6종 대재앙·감시 경계 등 모든 비상을 붉은 드론 경고 이미지 1장으로 표시하던 한계를 개선해, 데이터 주도 매니페스트(`cityVisuals.json` 19규칙)와 순수 판별기(`src/core/cityVisuals.js`)로 전면 재구축했습니다. 기존 6종(`city-normal`, `city-starvation`, `city-low-material`, `city-unrest`, `city-low-workforce`, 감시·보안 봉쇄 전용 `city-danger-alert`)에 더해 최우선 P1 4종(**보호망 부분 파손** `city-dome-breach.jpg`, **보호망 완전 붕괴** `city-dome-collapse.jpg`, **고농도 방사선 폭풍** `city-rad-storm.jpg`, **주 발전기 역류 폭발** `city-reactor-surge.jpg`)을 기존 도시 구도·화풍에 맞춰 제작·검증·적용하고 우선순위 대기열에서 제외했습니다([CITY_VISUAL_PLAN.md](./docs/CITY_VISUAL_PLAN.md)). `?debug=1` QA 패널에서 전 상황을 즉시 미리보기할 수 있습니다.
 
