@@ -15,22 +15,41 @@
       {
         "id": "A",
         "label": "연장 근무 승인",
-        "effects": { "material": 12, "workforce": -6, "trust": -5, "scrutiny": -3 },
-        "unlockRecords": ["L001"],
+        "effects": {
+          "material": 9,
+          "workforce": -6,
+          "trust": -5,
+          "scrutiny": -3
+        },
+        "unlockRecords": [
+          "L001"
+        ],
         "result": "야간 교대 경보가 울리며 회수반이 다시 통로로 투입되었다. 자재 수치는 올라갔지만 작업실의 침묵은 더욱 무거워졌다."
       },
       {
         "id": "B",
         "label": "휴식 보장",
-        "effects": { "workforce": 8, "trust": 6, "scrutiny": 4 },
-        "unlockRecords": ["L001"],
+        "effects": {
+          "workforce": 8,
+          "trust": 4,
+          "scrutiny": 4
+        },
+        "unlockRecords": [
+          "L001"
+        ],
         "result": "회수반은 예정된 정비 구역에서 한숨을 돌렸다. 관제국의 평가 기록에는 '현장 통제 미흡' 주석이 추가되었다."
       },
       {
         "id": "C",
         "label": "교대 근무 편성",
-        "effects": { "material": 5, "workforce": -2, "trust": 2 },
-        "unlockRecords": ["L001"],
+        "effects": {
+          "material": 5,
+          "workforce": -2,
+          "trust": 2
+        },
+        "unlockRecords": [
+          "L001"
+        ],
         "result": "인원을 두 조로 나눠 최소한의 회수량을 확보했다. 어느 쪽도 만족하지 않았지만 당장의 충돌은 피했다."
       }
     ]
@@ -51,21 +70,33 @@
       {
         "id": "A",
         "label": "추가 배급",
-        "costs": { "food": 8 },
-        "effects": { "trust": 10 },
+        "costs": {
+          "food": 8
+        },
+        "effects": {
+          "trust": 7
+        },
         "result": "비상 비축고의 봉인을 풀어 가족 단위 배급량을 늘렸다. 줄 서 있던 주민들 사이에서 안도의 숨소리가 퍼졌다."
       },
       {
         "id": "B",
         "label": "현행 배급 유지",
-        "effects": { "trust": -6, "scrutiny": -2 },
+        "effects": {
+          "trust": -6,
+          "scrutiny": -2
+        },
         "result": "중앙 기준표를 그대로 낭독하고 배급창구를 닫았다. 관제 기록은 규범 준수로 남았으나 주민들의 시선은 차갑게 식었다."
       },
       {
         "id": "C",
         "label": "회수 자재 교환",
-        "costs": { "material": 6 },
-        "effects": { "food": 12, "trust": 3 },
+        "costs": {
+          "material": 6
+        },
+        "effects": {
+          "food": 12,
+          "trust": 2
+        },
         "result": "여분 부품을 보급선에 넘기고 압축 식량을 확보했다. 배급소는 진정되었지만 창고의 자재 선반이 눈에 띄게 비었다."
       }
     ]
@@ -86,26 +117,48 @@
       {
         "id": "A",
         "label": "자체 정비",
-        "costs": { "material": 8 },
-        "effects": { "trust": 3 },
-        "setFlags": { "protectionDamaged": false },
-        "unlockRecords": ["L002"],
+        "costs": {
+          "material": 8
+        },
+        "effects": {
+          "trust": 2
+        },
+        "setFlags": {
+          "protectionDamaged": false
+        },
+        "unlockRecords": [
+          "L002"
+        ],
         "result": "내부 자재를 투입해 외곽 센서를 직접 교체했다. 보호망 출력이 안정화되자 주민들도 안심한 기색을 보였다."
       },
       {
         "id": "B",
         "label": "중앙 지원 요청",
-        "effects": { "material": 5, "scrutiny": 7 },
-        "setFlags": { "protectionDamaged": false },
-        "unlockRecords": ["L002"],
+        "effects": {
+          "material": 5,
+          "scrutiny": 7
+        },
+        "setFlags": {
+          "protectionDamaged": false
+        },
+        "unlockRecords": [
+          "L002"
+        ],
         "result": "중앙 정비반이 원격으로 보호망을 복구하고 잉여 자재를 남겼다. 대신 하이브 내부의 모든 센서 로그가 중앙에 동기화되었다."
       },
       {
         "id": "C",
         "label": "점검 연기",
-        "effects": { "material": 4, "trust": -3 },
-        "setFlags": { "protectionDamaged": true },
-        "unlockRecords": ["L002"],
+        "effects": {
+          "material": 4,
+          "trust": -3
+        },
+        "setFlags": {
+          "protectionDamaged": true
+        },
+        "unlockRecords": [
+          "L002"
+        ],
         "result": "보수 일정을 미루고 자재를 아꼈다. 외곽 구역에서는 보호망의 미세한 잡음과 함께 잦은 경보가 울리기 시작했다."
       }
     ]
@@ -125,26 +178,66 @@
       {
         "id": "A",
         "label": "임시 수용",
-        "costs": { "food": 10 },
-        "effects": { "workforce": 10, "trust": 8, "scrutiny": 8 },
-        "setFlags": { "escapedRefugees": true },
-        "schedule": [{ "eventId": "E005", "delayDays": 2 }],
-        "unlockRecords": ["L003"],
+        "costs": {
+          "food": 10
+        },
+        "effects": {
+          "workforce": 10,
+          "trust": 5,
+          "scrutiny": 8
+        },
+        "setFlags": {
+          "escapedRefugees": true
+        },
+        "schedule": [
+          {
+            "eventId": "E005",
+            "delayDays": 2
+          },
+          {
+            "eventId": "E059",
+            "delayDays": 3
+          }
+        ],
+        "unlockRecords": [
+          "L003"
+        ],
         "result": "출입 게이트의 감시 기록을 수동으로 우회해 피난민을 들였다. 일손과 주민의 지지는 늘었지만 관제국의 이상 탐지 경고가 켜졌다."
       },
       {
         "id": "B",
         "label": "외부로 돌려보냄",
-        "effects": { "trust": -8, "scrutiny": -4 },
-        "unlockRecords": ["L003"],
-        "result": "미승인 인원 출입 불가 규정을 통보하고 격벽을 닫았다. 모니터 너머로 멀어지는 발자국을 주민들이 말없이 지켜보았다."
+        "effects": {
+          "trust": -8,
+          "scrutiny": -4
+        },
+        "unlockRecords": [
+          "L003"
+        ],
+        "result": "미승인 인원 출입 불가 규정을 통보하고 격벽을 닫았다. 모니터 너머로 멀어지는 발자국을 주민들이 말없이 지켜보았다.",
+        "setFlags": {
+          "refugeeRejected": true
+        },
+        "schedule": [
+          {
+            "eventId": "E058",
+            "delayDays": 2
+          }
+        ]
       },
       {
         "id": "C",
         "label": "물자만 전달",
-        "costs": { "food": 5 },
-        "effects": { "trust": 3, "scrutiny": 2 },
-        "unlockRecords": ["L003"],
+        "costs": {
+          "food": 5
+        },
+        "effects": {
+          "trust": 2,
+          "scrutiny": 2
+        },
+        "unlockRecords": [
+          "L003"
+        ],
         "result": "외곽 완충 구역에 비상 식량 꾸러미만 내려놓았다. 완전한 수용은 아니었지만 최소한의 선은 지켰다는 평가가 돌았다."
       }
     ]
@@ -160,30 +253,55 @@
     "repeatable": false,
     "lowRisk": false,
     "conditions": {
-      "all": [{ "flag": "escapedRefugees", "value": true }]
+      "all": [
+        {
+          "flag": "escapedRefugees",
+          "value": true
+        }
+      ]
     },
     "body": "수용한 피난민 중 한 명이 폐설비 수리 기술을 보유하고 있다.",
     "choices": [
       {
         "id": "A",
         "label": "자립 설비에 배치",
-        "costs": { "material": 6 },
-        "effects": { "workforce": 8, "trust": 5, "scrutiny": 4 },
-        "result": "비공식 정비 구역에 기술자를 투입해 노후 장치를 되살렸다. 현장 효율이 눈에 띄게 올라갔지만 비인가 작업 흔적이 남았다."
+        "costs": {
+          "material": 6
+        },
+        "effects": {
+          "workforce": 8,
+          "trust": 3,
+          "scrutiny": 4
+        },
+        "result": "비공식 정비 구역에 기술자를 투입해 노후 장치를 되살렸다. 현장 효율이 눈에 띄게 올라갔지만 비인가 작업 흔적이 남았다.",
+        "schedule": [
+          {
+            "eventId": "E060",
+            "delayDays": 2
+          }
+        ]
       },
       {
         "id": "B",
         "label": "공식 인력 등록",
-        "effects": { "material": 10, "workforce": 4, "scrutiny": -5 },
+        "effects": {
+          "material": 7,
+          "workforce": 4,
+          "scrutiny": -5
+        },
         "result": "관제국 전산망에 임시 기술 인력으로 등재했다. 중앙은 회수 설비 가동률 상승을 높게 평가하며 감시 수위를 낮췄다."
       },
       {
         "id": "C",
         "label": "임시 거주 유지",
-        "effects": { "food": -4, "trust": 2 },
+        "effects": {
+          "food": -4,
+          "trust": 2
+        },
         "result": "노출을 피하기 위해 별도 작업 없이 거주 구역에만 머물게 했다. 조용히 식량만 소비되었지만 피난민의 안전은 지켰다."
       }
-    ]
+    ],
+    "arcLabel": "연계 · 피난민 정착"
   },
   {
     "id": "E006",
@@ -200,24 +318,45 @@
       {
         "id": "A",
         "label": "신호 보관",
-        "effects": { "scrutiny": 8, "trust": 2 },
-        "setFlags": { "secretSignal": true },
-        "schedule": [{ "eventId": "E016", "delayDays": 2 }],
-        "unlockRecords": ["L004"],
+        "effects": {
+          "scrutiny": 8,
+          "trust": 2
+        },
+        "setFlags": {
+          "secretSignal": true
+        },
+        "schedule": [
+          {
+            "eventId": "E016",
+            "delayDays": 2
+          }
+        ],
+        "unlockRecords": [
+          "L004"
+        ],
         "result": "수신 로그를 오프라인 저장장치로 옮겨 해독을 지시했다. 중앙 통신망에서 미보고 주파수 감지 경고가 짧게 깜박였다."
       },
       {
         "id": "B",
         "label": "중앙에 전송",
-        "effects": { "material": 8, "scrutiny": -7 },
-        "unlockRecords": ["L004"],
+        "effects": {
+          "material": 6,
+          "scrutiny": -7
+        },
+        "unlockRecords": [
+          "L004"
+        ],
         "result": "암호화 패킷을 그대로 중앙 관제국에 보고했다. 즉시 보급 자재가 배정되었고 해당 주파수는 영구 차단되었다."
       },
       {
         "id": "C",
         "label": "수신기 폐기",
-        "effects": { "trust": -2 },
-        "unlockRecords": ["L004"],
+        "effects": {
+          "trust": -2
+        },
+        "unlockRecords": [
+          "L004"
+        ],
         "result": "불필요한 위험을 없애기 위해 구형 수신기의 회로를 절단했다. 기술 담당자는 아쉬운 표정으로 잔해를 치웠다."
       }
     ]
@@ -238,20 +377,32 @@
       {
         "id": "A",
         "label": "폐기 및 격리",
-        "effects": { "food": -10, "trust": 5 },
+        "effects": {
+          "food": -10,
+          "trust": 3
+        },
         "result": "오염 의심 화물을 즉시 소각로로 보냈다. 식량 재고가 줄었지만 주민들은 단호한 안전 조치에 안도했다."
       },
       {
         "id": "B",
         "label": "정화 처리",
-        "costs": { "material": 8 },
-        "effects": { "food": 8, "workforce": -3 },
+        "costs": {
+          "material": 8
+        },
+        "effects": {
+          "food": 8,
+          "workforce": -3
+        },
         "result": "필터 자재와 작업 인력을 투입해 오염 물질을 걸러냈다. 상당량의 식량을 건졌으나 정화반의 피로가 쌓였다."
       },
       {
         "id": "C",
         "label": "위험 구역 분리",
-        "effects": { "workforce": -7, "trust": -6, "food": 5 },
+        "effects": {
+          "workforce": -7,
+          "trust": -6,
+          "food": 5
+        },
         "result": "오염 흔적이 적은 상자만 골라내 배급에 포함했다. 며칠 뒤 작업반 일부에서 두통과 구토 증세가 보고되었다."
       }
     ]
@@ -271,20 +422,31 @@
       {
         "id": "A",
         "label": "전부 제출",
-        "effects": { "scrutiny": -12, "trust": -8 },
+        "effects": {
+          "scrutiny": -12,
+          "trust": -8
+        },
         "result": "내부 장부와 거주 기록 원본을 일괄 송신했다. 감사관의 평가 점수는 올랐지만 하이브 내부에 깊은 불신이 번졌다."
       },
       {
         "id": "B",
         "label": "업무 기록만 제출",
-        "effects": { "scrutiny": 3, "trust": 4 },
+        "effects": {
+          "scrutiny": 3,
+          "trust": 3
+        },
         "result": "생산·배급 통계만 정리해 회신하고 인력 세부 명단은 보류했다. 감사관은 누락 항목을 지적했으나 주민들은 관리자의 선을 기억했다."
       },
       {
         "id": "C",
         "label": "요청 거부",
-        "effects": { "scrutiny": 13, "trust": 7 },
-        "setFlags": { "refusedOrder": true },
+        "effects": {
+          "scrutiny": 13,
+          "trust": 5
+        },
+        "setFlags": {
+          "refusedOrder": true
+        },
         "result": "현장 자치 규정을 근거로 명단 제출을 거부했다. 중앙 단말기에 붉은 경고 플래그가 점등되었고, 주민 대표단이 지지를 표했다."
       }
     ]
@@ -305,21 +467,50 @@
       {
         "id": "A",
         "label": "충분한 치료",
-        "costs": { "food": 7 },
-        "effects": { "workforce": 4, "trust": 8 },
+        "costs": {
+          "food": 7
+        },
+        "effects": {
+          "workforce": 4,
+          "trust": 5
+        },
         "result": "비상 영양제와 의약 보급을 아낌없이 투입해 부상자를 회복시켰다. 회수반은 관리자가 자신들을 소모품으로 보지 않는다고 전했다."
       },
       {
         "id": "B",
         "label": "기본 응급 처치",
-        "effects": { "workforce": -3, "trust": -2 },
+        "effects": {
+          "workforce": -3,
+          "trust": -2
+        },
         "result": "최소한의 지혈과 진통제만 지급하고 조기 복귀를 지시했다. 작업 속도는 떨어졌고 현장의 사기가 가라앉았다."
       },
       {
         "id": "C",
         "label": "작업 중단",
-        "effects": { "workforce": 5, "material": -6, "trust": 5, "scrutiny": 4 },
-        "result": "당일 회수 일정을 전면 중단하고 안전 점검으로 전환했다. 자재 회수 손실이 중앙 보고서에 고스란히 기록되었다."
+        "effects": {
+          "material": -4,
+          "scrutiny": 3
+        },
+        "result": "당일 회수 일정을 전면 중단하고 안전 점검으로 전환했다. 자재 회수 손실이 중앙 보고서에 고스란히 기록되었다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "긴급 구조 협동",
+          "baseChance": 0.58,
+          "trustScale": 0.008,
+          "minChance": 0.2,
+          "maxChance": 0.92,
+          "successEffects": {
+            "workforce": 6,
+            "trust": 4
+          },
+          "successResult": "평소 관리자를 신뢰하던 인근 교대조까지 자발적으로 뛰어들어 부상자를 전원 무사히 구출했다.",
+          "failEffects": {
+            "workforce": -3,
+            "trust": -2
+          },
+          "failResult": "현장 지휘에 대한 불신으로 구조 동선이 엉키면서 추가 부상자가 발생했다."
+        }
       }
     ]
   },
@@ -339,21 +530,35 @@
       {
         "id": "A",
         "label": "보호망에 의존",
-        "costs": { "material": 6 },
-        "effects": { "scrutiny": -4 },
-        "setFlags": { "protectionDamaged": false },
+        "costs": {
+          "material": 6
+        },
+        "effects": {
+          "scrutiny": -4
+        },
+        "setFlags": {
+          "protectionDamaged": false
+        },
         "result": "고출력 보호망 펄스를 가동해 폭주 설비를 외곽에서 무력화했다. 중앙 관제국은 표준 방어 절차 준수를 승인했다."
       },
       {
         "id": "B",
         "label": "통로 봉쇄",
-        "effects": { "material": -5, "workforce": -4, "trust": 3 },
+        "effects": {
+          "material": -5,
+          "workforce": -4,
+          "trust": 2
+        },
         "result": "격벽을 수동 차단하고 작업반이 직접 설비를 해체했다. 피해는 있었지만 중앙 보호망에 의존하지 않고 위기를 넘겼다."
       },
       {
         "id": "C",
         "label": "회수반 철수",
-        "effects": { "material": -9, "trust": 6, "scrutiny": 5 },
+        "effects": {
+          "material": -9,
+          "trust": 4,
+          "scrutiny": 5
+        },
         "result": "장비와 자재를 포기하고 인원 전원에게 즉각 철수를 명령했다. 인명 피해는 없었으나 설비 손실 문책이 내려왔다."
       }
     ]
@@ -369,27 +574,63 @@
     "repeatable": false,
     "lowRisk": false,
     "conditions": {
-      "all": [{ "resource": "trust", "op": "<=", "value": 55 }]
+      "all": [
+        {
+          "resource": "trust",
+          "op": "<=",
+          "value": 55
+        }
+      ]
     },
     "body": "주민 대표가 배급 기준과 업무 배정의 재검토를 요구한다.",
     "choices": [
       {
         "id": "A",
         "label": "자원 배분 공개",
-        "effects": { "trust": 12, "scrutiny": 5 },
-        "result": "하이브의 재고 장부와 납부 할당량을 전광판에 투명하게 공개했다. 중앙은 보안 위반을 경고했지만 주민들의 분노는 크게 누그러졌다."
+        "effects": {
+          "scrutiny": 4
+        },
+        "result": "하이브의 재고 장부와 납부 할당량을 전광판에 투명하게 공개했다. 중앙은 보안 위반을 경고했지만 주민들의 분노는 크게 누그러졌다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "배급소 공개 중재",
+          "baseChance": 0.56,
+          "trustScale": 0.009,
+          "minChance": 0.18,
+          "maxChance": 0.92,
+          "successEffects": {
+            "trust": 7,
+            "workforce": 3
+          },
+          "successResult": "주민 대표들이 관리자의 설명을 진지하게 받아들이며 자발적인 질서 유지에 합의했다.",
+          "failEffects": {
+            "trust": -5,
+            "food": -4
+          },
+          "failResult": "불신이 폭발한 군중이 발언을 끊고 항의하면서 배급소 일부 식량이 유실되었다.",
+          "failSetFlags": {
+            "strikeActive": true
+          }
+        }
       },
       {
         "id": "B",
         "label": "보상 지급",
-        "costs": { "food": 6 },
-        "effects": { "trust": 9 },
+        "costs": {
+          "food": 6
+        },
+        "effects": {
+          "trust": 6
+        },
         "result": "격무 구역 인원들에게 추가 배급권을 지급해 불만을 달랬다. 배급소 앞의 소란은 조용히 해산되었다."
       },
       {
         "id": "C",
         "label": "규정대로 유지",
-        "effects": { "trust": -8, "scrutiny": -3 },
+        "effects": {
+          "trust": -8,
+          "scrutiny": -3
+        },
         "result": "중앙 지침 변경 권한이 없음을 통보하고 탄원을 기각했다. 관제국은 질서 유지를 치하했으나 주민 대표단은 등을 돌렸다."
       }
     ]
@@ -406,8 +647,16 @@
     "lowRisk": false,
     "conditions": {
       "any": [
-        { "resource": "food", "op": "<=", "value": 25 },
-        { "resource": "material", "op": "<=", "value": 15 }
+        {
+          "resource": "food",
+          "op": "<=",
+          "value": 25
+        },
+        {
+          "resource": "material",
+          "op": "<=",
+          "value": 15
+        }
       ]
     },
     "body": "중앙이 조건부 긴급 지원을 제안한다. 이후 평가에 기록될 것이다.",
@@ -415,22 +664,41 @@
       {
         "id": "A",
         "label": "공식 지원 수락",
-        "effects": { "food": 16, "material": 12, "trust": -5, "scrutiny": 6 },
-        "unlockRecords": ["L005"],
+        "effects": {
+          "food": 16,
+          "material": 9,
+          "trust": -5,
+          "scrutiny": 6
+        },
+        "unlockRecords": [
+          "L005"
+        ],
         "result": "긴급 수송 포드가 식량과 자재를 쏟아냈다. 숨통은 트였지만 중앙의 감독관이 물자 분배 전 과정을 기록하고 돌아갔다."
       },
       {
         "id": "B",
         "label": "지역 자원 재배치",
-        "effects": { "food": 8, "material": 4, "workforce": -5, "trust": 2 },
-        "unlockRecords": ["L005"],
+        "effects": {
+          "food": 8,
+          "material": 4,
+          "workforce": -5,
+          "trust": 2
+        },
+        "unlockRecords": [
+          "L005"
+        ],
         "result": "지원을 사양하고 유휴 구역의 비축분과 설비를 자체 재분배했다. 고된 작업이었지만 외부 채무는 늘리지 않았다."
       },
       {
         "id": "C",
         "label": "지원 거부",
-        "effects": { "trust": 5, "scrutiny": 3 },
-        "unlockRecords": ["L005"],
+        "effects": {
+          "trust": 3,
+          "scrutiny": 3
+        },
+        "unlockRecords": [
+          "L005"
+        ],
         "result": "조건부 지원서를 반려하고 자체 버티기를 선언했다. 관제국은 의아한 응답을 남겼으나 주민들은 자존심을 지켰다고 평가했다."
       }
     ]
@@ -451,23 +719,52 @@
       {
         "id": "A",
         "label": "식량 구매",
-        "costs": { "material": 10 },
-        "effects": { "food": 20, "scrutiny": 5 },
-        "setFlags": { "blackMarketDeal": true },
-        "result": "회수 자재를 넘기고 외곽 교역자에게서 대량의 건조 식량을 들여왔다. 비공식 물류 이동 흔적이 감시망에 스쳤다."
+        "costs": {
+          "material": 10
+        },
+        "effects": {
+          "food": 20,
+          "scrutiny": 5
+        },
+        "setFlags": {
+          "blackMarketDeal": true
+        },
+        "result": "회수 자재를 넘기고 외곽 교역자에게서 대량의 건조 식량을 들여왔다. 비공식 물류 이동 흔적이 감시망에 스쳤다.",
+        "schedule": [
+          {
+            "eventId": "E061",
+            "delayDays": 2
+          }
+        ]
       },
       {
         "id": "B",
         "label": "자재 구매",
-        "costs": { "food": 8 },
-        "effects": { "material": 15, "scrutiny": 5 },
-        "setFlags": { "blackMarketDeal": true },
-        "result": "비축 식량 일부와 맞바꿔 규격 외 부품과 합금을 확보했다. 창고는 채워졌지만 미등록 거래 위험이 커졌다."
+        "costs": {
+          "food": 8
+        },
+        "effects": {
+          "material": 11,
+          "scrutiny": 5
+        },
+        "setFlags": {
+          "blackMarketDeal": true
+        },
+        "result": "비축 식량 일부와 맞바꿔 규격 외 부품과 합금을 확보했다. 창고는 채워졌지만 미등록 거래 위험이 커졌다.",
+        "schedule": [
+          {
+            "eventId": "E061",
+            "delayDays": 2
+          }
+        ]
       },
       {
         "id": "C",
         "label": "교역 거절",
-        "effects": { "scrutiny": -3, "trust": -2 },
+        "effects": {
+          "scrutiny": -3,
+          "trust": -2
+        },
         "result": "미승인 외부 접촉을 금지하고 교역자를 돌려보냈다. 보안 기록은 깨끗이 유지되었지만 아쉽다는 목소리가 남았다."
       }
     ]
@@ -488,24 +785,64 @@
       {
         "id": "A",
         "label": "전면 보수",
-        "costs": { "material": 12 },
-        "effects": { "workforce": -3, "trust": 5 },
-        "setFlags": { "protectionDamaged": false },
+        "costs": {
+          "material": 12
+        },
+        "effects": {
+          "workforce": -3,
+          "trust": 3
+        },
+        "setFlags": {
+          "protectionDamaged": false
+        },
         "result": "가용 자재를 대거 투입해 손상된 방벽 모듈을 완전히 교체했다. 야간 보수로 인력은 지쳤으나 하이브 외벽은 완벽히 복구되었다."
       },
       {
         "id": "B",
         "label": "임시 복구",
-        "costs": { "material": 5 },
-        "effects": { "trust": 1 },
-        "setFlags": { "protectionDamaged": false },
-        "result": "우회 회로를 연결해 균열 구역의 출력을 간신히 되살렸다. 당장의 누수는 막아내어 추가 피해를 차단했다."
+        "costs": {
+          "material": 5
+        },
+        "effects": {},
+        "setFlags": {
+          "protectionDamaged": false
+        },
+        "result": "우회 회로를 연결해 균열 구역의 출력을 간신히 되살렸다. 당장의 누수는 막아내어 추가 피해를 차단했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "현장 긴급 봉합",
+          "baseChance": 0.55,
+          "trustScale": 0.008,
+          "minChance": 0.18,
+          "maxChance": 0.9,
+          "successEffects": {
+            "trust": 3
+          },
+          "successSetFlags": {
+            "protectionDamaged": false
+          },
+          "successResult": "숙련 정비원들이 위험을 무릅쓰고 균열을 정밀 봉합해 적은 자재로 보호망을 완벽히 살려냈다.",
+          "failEffects": {
+            "workforce": -5,
+            "trust": -3
+          },
+          "failSetFlags": {
+            "protectionDamaged": true,
+            "conduitPatched": true
+          },
+          "failResult": "사기가 떨어진 작업반이 무리하게 용접을 서두르다 아크 역류가 발생해 보호망이 끝내 손상되었다."
+        }
       },
       {
         "id": "C",
         "label": "위험 구역 포기",
-        "effects": { "workforce": -8, "trust": -6 },
-        "setFlags": { "protectionDamaged": true },
+        "effects": {
+          "workforce": -8,
+          "trust": -6
+        },
+        "setFlags": {
+          "protectionDamaged": true
+        },
         "result": "외곽 2개 통로를 폐쇄하고 손상 구역을 방치했다. 외부 분진과 충격파가 스며들며 인력 손실이 지속되기 시작했다."
       }
     ]
@@ -521,26 +858,44 @@
     "repeatable": false,
     "lowRisk": false,
     "conditions": {
-      "all": [{ "resource": "scrutiny", "op": "<=", "value": 45 }]
+      "all": [
+        {
+          "resource": "scrutiny",
+          "op": "<=",
+          "value": 45
+        }
+      ]
     },
     "body": "중앙은 추가 생산 실적을 내면 보급 보너스를 지급하겠다고 통보했다.",
     "choices": [
       {
         "id": "A",
         "label": "추가 업무 수락",
-        "effects": { "workforce": -8, "food": 12, "material": 10, "trust": -5, "scrutiny": -6 },
+        "effects": {
+          "workforce": -8,
+          "food": 12,
+          "material": 7,
+          "trust": -5,
+          "scrutiny": -6
+        },
         "result": "특별 할당 작업을 강행해 중앙 보너스 컨테이너를 받아냈다. 물자는 풍족해졌으나 과로로 쓰러진 작업자들이 늘었다."
       },
       {
         "id": "B",
         "label": "현행 업무 유지",
-        "effects": { "trust": 3 },
+        "effects": {
+          "trust": 2
+        },
         "result": "무리한 증산 제안을 정중히 고사하고 정규 일정을 유지했다. 주민들은 일상이 흔들리지 않은 것에 안도했다."
       },
       {
         "id": "C",
         "label": "보너스 대신 휴식 요청",
-        "effects": { "workforce": 6, "trust": 6, "scrutiny": 5 },
+        "effects": {
+          "workforce": 6,
+          "trust": 4,
+          "scrutiny": 5
+        },
         "result": "추가 보급 대신 현장 정비 휴가를 상신해 관철시켰다. 인력은 회복되었지만 관제국은 '생산 의지 부족'을 기록했다."
       }
     ]
@@ -556,33 +911,61 @@
     "repeatable": false,
     "lowRisk": false,
     "conditions": {
-      "all": [{ "flag": "secretSignal", "value": true }]
+      "all": [
+        {
+          "flag": "secretSignal",
+          "value": true
+        }
+      ]
     },
     "body": "이전에 보관한 신호를 기술 담당자가 분석했다. 보호망 밖에도 독자 설비를 운용하는 집단이 존재할 가능성이 제기된다.",
     "choices": [
       {
         "id": "A",
         "label": "자료 보존",
-        "effects": { "trust": 5, "scrutiny": 8 },
-        "unlockRecords": ["L006"],
-        "result": "독자 운용 주파수와 설계 단서를 암호 저장고에 보관했다. 관제국의 패킷 검열 빈도가 눈에 띄게 잦아졌다."
+        "effects": {
+          "trust": 3,
+          "scrutiny": 8
+        },
+        "unlockRecords": [
+          "L006"
+        ],
+        "result": "독자 운용 주파수와 설계 단서를 암호 저장고에 보관했다. 관제국의 패킷 검열 빈도가 눈에 띄게 잦아졌다.",
+        "schedule": [
+          {
+            "eventId": "E066",
+            "delayDays": 2
+          }
+        ]
       },
       {
         "id": "B",
         "label": "중앙에 자료 인계",
-        "effects": { "material": 10, "scrutiny": -7 },
-        "setFlags": { "secretSignal": false },
-        "unlockRecords": ["L006"],
+        "effects": {
+          "material": 10,
+          "scrutiny": -7
+        },
+        "setFlags": {
+          "secretSignal": false
+        },
+        "unlockRecords": [
+          "L006"
+        ],
         "result": "분석 보고서 전체를 중앙 관제국에 넘기고 보상 자재를 수령했다. 외부 집단의 신호는 그날 밤을 끝으로 침묵했다."
       },
       {
         "id": "C",
         "label": "조사 중단",
-        "effects": { "trust": -3 },
-        "unlockRecords": ["L006"],
+        "effects": {
+          "trust": -3
+        },
+        "unlockRecords": [
+          "L006"
+        ],
         "result": "추가 분석을 금지하고 기록을 봉인했다. 기술 담당자는 말없이 단말기 전원을 내렸다."
       }
-    ]
+    ],
+    "arcLabel": "연계 · 외부 신호"
   },
   {
     "id": "E017",
@@ -595,27 +978,44 @@
     "repeatable": false,
     "lowRisk": false,
     "conditions": {
-      "all": [{ "resource": "trust", "op": ">=", "value": 60 }]
+      "all": [
+        {
+          "resource": "trust",
+          "op": ">=",
+          "value": 60
+        }
+      ]
     },
     "body": "주민 대표단은 자원을 공동 관리하고 관리자를 지지할 준비가 됐다고 한다.",
     "choices": [
       {
         "id": "A",
         "label": "대표단의 제안 수용",
-        "effects": { "trust": 8, "scrutiny": 6 },
-        "setFlags": { "unionSupport": true },
+        "effects": {
+          "trust": 5,
+          "scrutiny": 6
+        },
+        "setFlags": {
+          "unionSupport": true
+        },
         "result": "주민 자치 위원회의 공동 관리 체제를 공식 인정했다. 하이브 내부의 결속은 단단해졌고, 중앙의 시선은 더욱 날카로워졌다."
       },
       {
         "id": "B",
         "label": "공식 위원회로 편입",
-        "effects": { "trust": 3, "scrutiny": -5 },
+        "effects": {
+          "trust": 2,
+          "scrutiny": -5
+        },
         "result": "대표단을 중앙 규정에 맞춘 자문 기구로 등록했다. 마찰은 줄었지만 독자적인 움직임은 제약받게 되었다."
       },
       {
         "id": "C",
         "label": "독립 조직 불허",
-        "effects": { "trust": -10, "scrutiny": -6 },
+        "effects": {
+          "trust": -10,
+          "scrutiny": -6
+        },
         "result": "비인가 자치 모임의 해산을 명했다. 중앙 관제국은 즉각 신뢰 등급을 상향했지만, 거주 구역에는 싸늘한 침묵이 깔렸다."
       }
     ]
@@ -635,20 +1035,35 @@
       {
         "id": "A",
         "label": "주민에게 공개",
-        "effects": { "food": 12, "material": 8, "trust": 8, "scrutiny": 5 },
+        "effects": {
+          "food": 12,
+          "material": 8,
+          "trust": 5,
+          "scrutiny": 5
+        },
         "result": "숨겨진 보급 상자를 거주 구역에 개방했다. 식량과 자재가 고르게 분배되었으나 미등록 재고 사용이 중앙 로그에 포착되었다."
       },
       {
         "id": "B",
         "label": "공식 재고로 등록",
-        "effects": { "food": 8, "material": 12, "scrutiny": -5 },
+        "effects": {
+          "food": 8,
+          "material": 12,
+          "scrutiny": -5
+        },
         "result": "발견 물자를 중앙 전산망에 정식 귀속시켰다. 할당량 대비 자재 여유가 늘었고 감사 위험도 줄었다."
       },
       {
         "id": "C",
         "label": "자립 설비용 전환",
-        "costs": { "food": 4 },
-        "effects": { "material": 18, "trust": 2, "scrutiny": 4 },
+        "costs": {
+          "food": 4
+        },
+        "effects": {
+          "material": 13,
+          "trust": 2,
+          "scrutiny": 4
+        },
         "result": "비상 식량 일부를 작업팀에 배정하고 창고의 고순도 부품을 모두 분해 확보했다. 대규모 설비 시험에 쓸 자재가 모였다."
       }
     ]
@@ -669,15 +1084,25 @@
       {
         "id": "A",
         "label": "명령 이행 서약",
-        "effects": { "scrutiny": -5, "trust": -2 },
-        "unlockRecords": ["L001"],
+        "effects": {
+          "scrutiny": -5,
+          "trust": -2
+        },
+        "unlockRecords": [
+          "L001"
+        ],
         "result": "단말기에 표준 복무 서약을 송신했다. 중앙 회선이 녹색으로 안정되었고, 문 밖에서 대기하던 주민 대표가 조용히 발걸음을 돌렸다."
       },
       {
         "id": "B",
         "label": "주민 현황부터 확인",
-        "effects": { "trust": 5, "scrutiny": 2 },
-        "unlockRecords": ["L001"],
+        "effects": {
+          "trust": 5,
+          "scrutiny": 2
+        },
+        "unlockRecords": [
+          "L001"
+        ],
         "result": "서약 회신을 잠시 미루고 배급소와 거주 구역의 현황 보고서를 먼저 열람했다. 관제국은 응답 지연을 기록했으나 현장 분위기는 부드러워졌다."
       }
     ]
@@ -697,23 +1122,46 @@
       {
         "id": "A",
         "label": "복원본 보관",
-        "costs": { "material": 4 },
-        "effects": { "trust": 3, "scrutiny": 6 },
-        "setFlags": { "archiveFound": true },
-        "schedule": [{ "eventId": "E021", "delayDays": 2 }],
-        "unlockRecords": ["L007"],
+        "costs": {
+          "material": 4
+        },
+        "effects": {
+          "trust": 2,
+          "scrutiny": 6
+        },
+        "setFlags": {
+          "archiveFound": true
+        },
+        "schedule": [
+          {
+            "eventId": "E021",
+            "delayDays": 2
+          },
+          {
+            "eventId": "E065",
+            "delayDays": 3
+          }
+        ],
+        "unlockRecords": [
+          "L007"
+        ],
         "result": "보조 저장 매체를 연결해 전임자의 일지를 격리 보관했다. 삭제 명령이 내려졌던 파일 안에는 '계약의 빈틈'이라는 항목이 남아 있었다."
       },
       {
         "id": "B",
         "label": "관제국에 보고",
-        "effects": { "material": 6, "scrutiny": -7 },
+        "effects": {
+          "material": 6,
+          "scrutiny": -7
+        },
         "result": "미폐기 기록의 존재를 중앙에 즉시 신고했다. 원격 삭제 패킷이 전송됨과 동시에 모범 보고 보급품이 입고되었다."
       },
       {
         "id": "C",
         "label": "복원 중단",
-        "effects": { "trust": -3 },
+        "effects": {
+          "trust": -3
+        },
         "result": "전임자의 흔적을 파헤치지 않기로 하고 복구 프로세스를 강제 종료했다. 기술 담당자는 침묵 속에 자리를 떴다."
       }
     ]
@@ -729,32 +1177,53 @@
     "repeatable": false,
     "lowRisk": false,
     "conditions": {
-      "all": [{ "flag": "archiveFound", "value": true }]
+      "all": [
+        {
+          "flag": "archiveFound",
+          "value": true
+        }
+      ]
     },
     "body": "일지의 일부에는 보호 설비를 별도로 운영할 수 있다는 검토 내용이 있다.",
     "choices": [
       {
         "id": "A",
         "label": "기술 검토 승인",
-        "costs": { "material": 8 },
-        "effects": { "trust": 6, "scrutiny": 6 },
-        "unlockRecords": ["L006"],
+        "costs": {
+          "material": 8
+        },
+        "effects": {
+          "trust": 4,
+          "scrutiny": 6
+        },
+        "unlockRecords": [
+          "L006"
+        ],
         "result": "전임자가 남긴 회로도를 바탕으로 독립 보호망의 기초 부품을 조립하기 시작했다. 현장 기술진의 눈빛에 처음으로 희망이 깃들었다."
       },
       {
         "id": "B",
         "label": "정보만 보존",
-        "effects": { "trust": 2, "scrutiny": 2 },
-        "unlockRecords": ["L006"],
+        "effects": {
+          "trust": 2,
+          "scrutiny": 2
+        },
+        "unlockRecords": [
+          "L006"
+        ],
         "result": "당장 자재를 투입하지 않고 설계 문서만 안전하게 백업했다. 때가 오면 언제든 가동 시험을 검토할 수 있을 것이다."
       },
       {
         "id": "C",
         "label": "추가 조사 중지",
-        "effects": { "scrutiny": -4, "trust": -3 },
+        "effects": {
+          "scrutiny": -4,
+          "trust": -3
+        },
         "result": "위험한 시도라 판단하고 검토안을 공식 폐기했다. 중앙과의 마찰은 줄었지만 자립의 단서는 다시 어둠 속으로 사라졌다."
       }
-    ]
+    ],
+    "arcLabel": "연계 · 전임자 기록"
   },
   {
     "id": "E022",
@@ -772,23 +1241,41 @@
       {
         "id": "A",
         "label": "중앙 정책 수용",
-        "effects": { "scrutiny": -12, "trust": -8, "material": 8 },
-        "unlockRecords": ["L008"],
+        "effects": {
+          "scrutiny": -12,
+          "trust": -8,
+          "material": 8
+        },
+        "unlockRecords": [
+          "L008"
+        ],
         "result": "감사관의 현장 통제 권고안에 서명하고 보급 자재를 배정받았다. 감시도는 크게 내려갔지만 주민들은 전임자 때와 다를 바 없다며 실망했다."
       },
       {
         "id": "B",
         "label": "주민 필요를 협상",
-        "effects": { "scrutiny": 4, "trust": 6 },
-        "unlockRecords": ["L008"],
+        "effects": {
+          "scrutiny": 4,
+          "trust": 4
+        },
+        "unlockRecords": [
+          "L008"
+        ],
         "result": "현장의 한계와 생활 여건을 조목조목 제시하며 납부 기준 완화를 요청했다. 감사관은 불쾌한 기색을 숨기지 않았으나 주민 대표단은 고개를 끄덕였다."
       },
       {
         "id": "C",
         "label": "기록 열람 요구",
-        "effects": { "scrutiny": 10, "trust": 4 },
-        "setFlags": { "refusedOrder": true },
-        "unlockRecords": ["L008"],
+        "effects": {
+          "scrutiny": 10,
+          "trust": 3
+        },
+        "setFlags": {
+          "refusedOrder": true
+        },
+        "unlockRecords": [
+          "L008"
+        ],
         "result": "전임 관리자 배제 사유와 평가 기준 원문의 공개를 정식으로 요구했다. 감사관은 무표정한 얼굴로 붉은 도장을 찍고 통신을 종료했다."
       }
     ]
@@ -806,11 +1293,21 @@
     "priority": true,
     "conditions": {
       "all": [
-        { "resource": "trust", "op": ">=", "value": 55 },
+        {
+          "resource": "trust",
+          "op": ">=",
+          "value": 55
+        },
         {
           "any": [
-            { "flag": "archiveFound", "value": true },
-            { "flag": "unionSupport", "value": true }
+            {
+              "flag": "archiveFound",
+              "value": true
+            },
+            {
+              "flag": "unionSupport",
+              "value": true
+            }
           ]
         }
       ]
@@ -820,22 +1317,38 @@
       {
         "id": "A",
         "label": "시험 가동",
-        "costs": { "material": 18 },
-        "effects": { "trust": 10, "scrutiny": 12 },
-        "setFlags": { "independenceReady": true },
-        "unlockRecords": ["L006"],
+        "costs": {
+          "material": 18
+        },
+        "effects": {
+          "trust": 10,
+          "scrutiny": 12
+        },
+        "setFlags": {
+          "independenceReady": true
+        },
+        "unlockRecords": [
+          "L006"
+        ],
         "result": "비축 자재를 총동원해 독립 보호 코어를 점화했다. 3분간의 자체 차폐 유지에 성공하자 환호가 터졌고, 중앙 감시망에는 치명적 전력 이상이 기록되었다."
       },
       {
         "id": "B",
         "label": "기존 체제 유지",
-        "effects": { "material": 6, "scrutiny": -8, "trust": -4 },
+        "effects": {
+          "material": 6,
+          "scrutiny": -8,
+          "trust": -4
+        },
         "result": "시험 가동을 취소하고 준비된 자재를 표준 보수 재고로 되돌렸다. 중앙의 의심은 잦아들었지만 주민들의 기대도 함께 식었다."
       },
       {
         "id": "C",
         "label": "시험 연기",
-        "effects": { "trust": 2, "scrutiny": 3 },
+        "effects": {
+          "trust": 2,
+          "scrutiny": 3
+        },
         "result": "안전 검증을 이유로 가동을 미뤘다. 설비는 여전히 대기 상태로 남았지만 최종 평가까지 남은 시간은 많지 않다."
       }
     ]
@@ -856,27 +1369,45 @@
       {
         "id": "A",
         "label": "정규 보고서 제출",
-        "effects": { "scrutiny": -8, "trust": -4 },
+        "effects": {
+          "scrutiny": -8,
+          "trust": -4
+        },
         "finalStance": "comply",
         "result": "표준 양식에 맞춰 14일간의 운영 보고서와 계약 갱신서를 송신했다. 중앙 회선이 승인 대기로 전환되었고, 하이브의 운명은 체제 안으로 귀속된다."
       },
       {
         "id": "B",
         "label": "자치권 협상",
-        "effects": { "trust": 6, "scrutiny": 5 },
+        "effects": {
+          "trust": 6,
+          "scrutiny": 5
+        },
         "finalStance": "negotiate",
         "result": "보호 계약은 유지하되 주민 자치 조항과 할당량 재산정을 요구하는 수정안을 보냈다. 관제실의 응답 대기음이 길게 이어졌다."
       },
       {
         "id": "C",
         "label": "독자 운용 선언",
-        "costs": { "material": 5 },
-        "effects": { "trust": 8, "scrutiny": 10 },
+        "costs": {
+          "material": 5
+        },
+        "effects": {
+          "trust": 8,
+          "scrutiny": 10
+        },
         "finalStance": "independent",
         "conditions": {
           "all": [
-            { "flag": "independenceReady", "value": true },
-            { "resource": "trust", "op": ">=", "value": 60 }
+            {
+              "flag": "independenceReady",
+              "value": true
+            },
+            {
+              "resource": "trust",
+              "op": ">=",
+              "value": 60
+            }
           ]
         },
         "result": "독립 보호 설비로 전력을 전환하고 중앙 원격 제어 회선을 수동 차단했다. HIVE-017의 단말기 화면에 처음으로 외부 승인이 없는 녹색 상태등이 켜졌다."
@@ -899,20 +1430,31 @@
       {
         "id": "A",
         "label": "신품 필터 교체",
-        "costs": { "material": 4 },
-        "effects": { "workforce": 4, "trust": 3 },
+        "costs": {
+          "material": 4
+        },
+        "effects": {
+          "workforce": 4,
+          "trust": 2
+        },
         "result": "예비 필터를 꺼내 환기 계통을 말끔히 교체했다. 실내 공기가 맑아지자 작업반의 컨디션도 살아났다."
       },
       {
         "id": "B",
         "label": "기존 필터 세척 재사용",
-        "effects": { "material": 2, "workforce": -2 },
+        "effects": {
+          "material": 2,
+          "workforce": -2
+        },
         "result": "고압 세척으로 기존 필터를 재장착해 자재를 아꼈다. 먼지 냄새는 남았지만 급한 고비는 넘겼다."
       },
       {
         "id": "C",
         "label": "중앙 정비 지원 요청",
-        "effects": { "workforce": 2, "scrutiny": 4 },
+        "effects": {
+          "workforce": 2,
+          "scrutiny": 4
+        },
         "result": "중앙 원격 지원으로 환기 압력을 보정했다. 공조 기록이 중앙 감사 서버에 함께 보관되었다."
       }
     ]
@@ -933,19 +1475,32 @@
       {
         "id": "A",
         "label": "신속 하역 투입",
-        "effects": { "food": 6, "material": 4, "workforce": -4, "scrutiny": -2 },
+        "effects": {
+          "food": 6,
+          "material": 4,
+          "workforce": -4,
+          "scrutiny": -2
+        },
         "result": "교대 인원을 총동원해 제한 시간 안에 컨테이너를 비웠다. 물자는 넉넉히 들어왔으나 작업반이 녹초가 되었다."
       },
       {
         "id": "B",
         "label": "정규 교대 대기",
-        "effects": { "food": 3, "trust": 2, "scrutiny": 2 },
+        "effects": {
+          "food": 3,
+          "trust": 2,
+          "scrutiny": 2
+        },
         "result": "무리한 투입을 피하고 정규 교대 시간에 하역을 마쳤다. 관제국은 처리 지연을 메모했다."
       },
       {
         "id": "C",
         "label": "자재 컨테이너 우선 하역",
-        "effects": { "material": 6, "food": -2, "scrutiny": -3 },
+        "effects": {
+          "material": 4,
+          "food": -2,
+          "scrutiny": -3
+        },
         "result": "자재 화물을 우선 회수해 할당량 여유를 확보했다. 일부 신선 식량이 대기 중 폐기되었다."
       }
     ]
@@ -966,20 +1521,32 @@
       {
         "id": "A",
         "label": "이중 순찰 강화",
-        "effects": { "workforce": -4, "scrutiny": -4, "trust": 2 },
+        "effects": {
+          "workforce": -4,
+          "scrutiny": -4,
+          "trust": 2
+        },
         "result": "외곽 통로마다 2인 1조 순찰을 배치했다. 중앙 보안 평가가 개선되었고 거주 구역의 불안도 줄었다."
       },
       {
         "id": "B",
         "label": "자동 센서 증설",
-        "costs": { "material": 3 },
-        "effects": { "workforce": 3 },
+        "costs": {
+          "material": 3
+        },
+        "effects": {
+          "workforce": 3
+        },
         "result": "부품을 투입해 자동 감지 노드를 늘리고 순찰 인력을 휴식시켰다."
       },
       {
         "id": "C",
         "label": "최소 인원 순찰",
-        "effects": { "workforce": 2, "scrutiny": 3, "trust": 2 },
+        "effects": {
+          "workforce": 2,
+          "scrutiny": 3,
+          "trust": 2
+        },
         "result": "최소 경계만 유지하며 인력을 아꼈다. 중앙 관제국은 경비 밀도 저하를 경고했다."
       }
     ]
@@ -1000,20 +1567,31 @@
       {
         "id": "A",
         "label": "작업반 우선 배식",
-        "effects": { "workforce": 5, "trust": -4 },
+        "effects": {
+          "workforce": 5,
+          "trust": -4
+        },
         "result": "중노동 인원에게 열량을 집중해 현장 가동률을 끌어올렸다. 가족 단위 거주민들 사이에서 불만이 새어 나왔다."
       },
       {
         "id": "B",
         "label": "전원 균등 추가 배식",
-        "costs": { "food": 3 },
-        "effects": { "trust": 5 },
+        "costs": {
+          "food": 3
+        },
+        "effects": {
+          "trust": 3
+        },
         "result": "비축 식량을 소량 풀어 모두가 같은 양을 받도록 조율했다. 배급소의 공기가 한결 누그러졌다."
       },
       {
         "id": "C",
         "label": "절약 배식 전환",
-        "effects": { "food": 5, "trust": -4, "workforce": -2 },
+        "effects": {
+          "food": 5,
+          "trust": -4,
+          "workforce": -2
+        },
         "result": "1인당 배식량을 일괄 축소해 재고를 비축했다. 식당에 무거운 침묵이 내려앉았다."
       }
     ]
@@ -1034,19 +1612,29 @@
       {
         "id": "A",
         "label": "전량 수작업 선별",
-        "effects": { "material": 7, "workforce": -4, "trust": -2 },
+        "effects": {
+          "material": 5,
+          "workforce": -4,
+          "trust": -2
+        },
         "result": "분진 속에서 합금 부품을 끝까지 골라냈다. 창고 재고는 크게 늘었지만 작업반의 피로가 쌓였다."
       },
       {
         "id": "B",
         "label": "핵심 부품만 신속 추출",
-        "effects": { "material": 4, "workforce": -1 },
+        "effects": {
+          "material": 3,
+          "workforce": -1
+        },
         "result": "상태가 좋은 부품만 골라내며 무리 없이 자재를 보충했다."
       },
       {
         "id": "C",
         "label": "표준 절차대로 소각",
-        "effects": { "scrutiny": -3, "workforce": 2 },
+        "effects": {
+          "scrutiny": -3,
+          "workforce": 2
+        },
         "result": "중앙 폐기 지침을 그대로 이행하고 인력을 정비 휴식에 투입했다."
       }
     ]
@@ -1067,20 +1655,33 @@
       {
         "id": "A",
         "label": "거주구 난방 우선",
-        "effects": { "trust": 6, "material": -3, "scrutiny": 2 },
+        "effects": {
+          "trust": 4,
+          "material": -3,
+          "scrutiny": 2
+        },
         "result": "거주 구역의 온기를 유지하고 회수 설비 가동을 잠시 늦췄다. 주민들은 관리자의 배려에 감사했다."
       },
       {
         "id": "B",
         "label": "작업장 출력 우선",
-        "effects": { "material": 6, "trust": -4, "scrutiny": -2 },
+        "effects": {
+          "material": 4,
+          "trust": -4,
+          "scrutiny": -2
+        },
         "result": "회수 라인에 전력을 몰아 생산량을 끌어올렸다. 거주 구역의 조명이 어두워지며 한기가 스며들었다."
       },
       {
         "id": "C",
         "label": "예비 축전지 투입",
-        "costs": { "material": 4 },
-        "effects": { "trust": 3, "workforce": 3 },
+        "costs": {
+          "material": 4
+        },
+        "effects": {
+          "trust": 2,
+          "workforce": 3
+        },
         "result": "예비 셀을 소모해 양쪽 구역 모두 정상 출력을 유지했다."
       }
     ]
@@ -1101,19 +1702,29 @@
       {
         "id": "A",
         "label": "전체 로그 즉시 동기화",
-        "effects": { "scrutiny": -5, "trust": -2 },
+        "effects": {
+          "scrutiny": -5,
+          "trust": -2
+        },
         "result": "단말기 기록을 지체 없이 중앙에 전송했다. 감시 수위는 내려갔지만 주민들은 감청을 우려한다."
       },
       {
         "id": "B",
         "label": "표준 헤더만 동기화",
-        "effects": { "scrutiny": -1, "trust": 1 },
+        "effects": {
+          "scrutiny": -1,
+          "trust": 1
+        },
         "result": "필수 인증 패킷만 송신해 충돌 없이 보안 갱신을 마쳤다."
       },
       {
         "id": "C",
         "label": "현장 점검 사유로 지연",
-        "effects": { "scrutiny": 4, "trust": 3, "material": 2 },
+        "effects": {
+          "scrutiny": 4,
+          "trust": 2,
+          "material": 2
+        },
         "result": "동기화를 미루고 비공식 정비 작업을 마무리했다. 관제국 단말기에 지연 경고가 떴다."
       }
     ]
@@ -1134,21 +1745,35 @@
       {
         "id": "A",
         "label": "정수 필터 교체",
-        "costs": { "material": 5 },
-        "effects": { "food": 5, "trust": 4 },
+        "costs": {
+          "material": 5
+        },
+        "effects": {
+          "food": 5,
+          "trust": 3
+        },
         "result": "정수 필터를 새 것으로 바꿔 식수 손실을 막고 주민들의 불안을 잠재웠다."
       },
       {
         "id": "B",
         "label": "끓여 마시라고 공지",
-        "effects": { "food": -2, "trust": -2, "workforce": -1 },
+        "effects": {
+          "food": -2,
+          "trust": -2,
+          "workforce": -1
+        },
         "result": "별도 자재 없이 물을 끓여 마시라는 안내만 내렸다. 불편이 커지며 분위기가 다소 가라앉았다."
       },
       {
         "id": "C",
         "label": "비상 식수 대신 지급",
-        "costs": { "food": 4 },
-        "effects": { "workforce": 4, "trust": 3 },
+        "costs": {
+          "food": 4
+        },
+        "effects": {
+          "workforce": 4,
+          "trust": 2
+        },
         "result": "비축 창고의 깨끗한 물을 풀어 작업반이 지치지 않도록 도왔다."
       }
     ]
@@ -1169,21 +1794,36 @@
       {
         "id": "A",
         "label": "보호망 최대 출력 가동",
-        "costs": { "material": 7 },
-        "effects": { "trust": 4, "scrutiny": -2 },
-        "setFlags": { "protectionDamaged": false },
+        "costs": {
+          "material": 7
+        },
+        "effects": {
+          "trust": 3,
+          "scrutiny": -2
+        },
+        "setFlags": {
+          "protectionDamaged": false
+        },
         "result": "자재를 투입해 외곽 차폐막을 최대 출력으로 끌어올렸다. 폭풍은 하이브 벽면 밖에서 완전히 흩어졌다."
       },
       {
         "id": "B",
         "label": "외곽 작업 전면 철수",
-        "effects": { "workforce": 4, "material": -5, "scrutiny": 3 },
+        "effects": {
+          "workforce": 4,
+          "material": -5,
+          "scrutiny": 3
+        },
         "result": "외부 회수 작업을 중단하고 전 인원을 대피시켰다. 안전은 지켰지만 자재 손실이 발생했다."
       },
       {
         "id": "C",
         "label": "강행 회수 유지",
-        "effects": { "material": 7, "workforce": -6, "trust": -4 },
+        "effects": {
+          "material": 5,
+          "workforce": -6,
+          "trust": -4
+        },
         "result": "폭풍 속에서도 회수 일정을 강행해 자재를 채웠다. 부상자와 불만이 동시에 늘었다."
       }
     ]
@@ -1204,23 +1844,53 @@
       {
         "id": "A",
         "label": "규정대로 압수 및 징계",
-        "effects": { "material": 6, "scrutiny": -6, "trust": -6 },
+        "effects": {
+          "material": 6,
+          "scrutiny": -6,
+          "trust": -6
+        },
         "result": "거래 물품을 회수하고 관련자를 징계했다. 감사관은 엄정한 통제를 호평했지만 현장 분위기가 얼어붙었다."
       },
       {
         "id": "B",
         "label": "비공식 경고 후 묵인",
-        "effects": { "food": 6, "trust": 4, "scrutiny": 6 },
-        "setFlags": { "blackMarketDeal": true },
-        "result": "들여온 식량을 거주구에 돌리고 사건을 덮었다. 중앙 로그에 미해명 보안 공백이 기록되었다."
+        "effects": {
+          "food": 6,
+          "trust": 3,
+          "scrutiny": 6
+        },
+        "setFlags": {
+          "blackMarketDeal": true
+        },
+        "result": "들여온 식량을 거주구에 돌리고 사건을 덮었다. 중앙 로그에 미해명 보안 공백이 기록되었다.",
+        "schedule": [
+          {
+            "eventId": "E062",
+            "delayDays": 2
+          }
+        ]
       },
       {
         "id": "C",
         "label": "관리자 승인 교환으로 전환",
-        "costs": { "material": 4 },
-        "effects": { "food": 8, "trust": 2, "scrutiny": 2 },
-        "setFlags": { "blackMarketDeal": true },
-        "result": "비공식 거래를 공식 보급 조정으로 포장해 식량을 확보했다."
+        "costs": {
+          "material": 4
+        },
+        "effects": {
+          "food": 8,
+          "trust": 2,
+          "scrutiny": 2
+        },
+        "setFlags": {
+          "blackMarketDeal": true
+        },
+        "result": "비공식 거래를 공식 보급 조정으로 포장해 식량을 확보했다.",
+        "schedule": [
+          {
+            "eventId": "E062",
+            "delayDays": 2
+          }
+        ]
       }
     ]
   },
@@ -1240,20 +1910,32 @@
       {
         "id": "A",
         "label": "전 구역 표준 통제 태세",
-        "effects": { "workforce": -4, "scrutiny": -7, "trust": -3 },
+        "effects": {
+          "workforce": -4,
+          "scrutiny": -7,
+          "trust": -3
+        },
         "result": "모든 구역에 이동 제한을 걸고 표준 운영 지표를 송출했다. 감시도가 크게 낮아졌다."
       },
       {
         "id": "B",
         "label": "민감 구역 차폐 가동",
-        "costs": { "material": 5 },
-        "effects": { "scrutiny": 3, "trust": 4 },
+        "costs": {
+          "material": 5
+        },
+        "effects": {
+          "scrutiny": 3,
+          "trust": 3
+        },
         "result": "전자기 차폐막으로 거주구 내부를 가렸다. 주민들은 안심했지만 드론이 신호 간섭을 보고했다."
       },
       {
         "id": "C",
         "label": "평소 운영 그대로 유지",
-        "effects": { "scrutiny": 2, "trust": 2 },
+        "effects": {
+          "scrutiny": 2,
+          "trust": 2
+        },
         "result": "별도 통제 없이 일상 교대를 이어갔다. 드론은 짧은 스캔 뒤 북쪽으로 사라졌다."
       }
     ]
@@ -1274,21 +1956,43 @@
       {
         "id": "A",
         "label": "예비 펌프 부품 교체",
-        "costs": { "material": 6 },
-        "effects": { "workforce": 3, "trust": 2 },
+        "costs": {
+          "material": 6
+        },
+        "effects": {
+          "workforce": 3,
+          "trust": 2
+        },
         "result": "비축 자재로 냉각 펌프를 빠르게 교체해 발전기 온도를 안정시켰다."
       },
       {
         "id": "B",
         "label": "출력을 낮춰 운행",
-        "effects": { "material": -4, "food": -2, "workforce": 2 },
+        "effects": {
+          "material": -4,
+          "food": -2,
+          "workforce": 2
+        },
         "result": "출력을 낮춰 기계를 식히는 동안 생산과 배급이 잠시 줄어들었다."
       },
       {
         "id": "C",
         "label": "수동 냉각으로 강행",
-        "effects": { "material": 4, "workforce": -5, "scrutiny": 3 },
-        "result": "인력을 투입해 손으로 냉각 작업을 이어갔다. 더위와 과로로 작업자 여럿이 쓰러졌다."
+        "effects": {
+          "material": 4,
+          "workforce": -5,
+          "scrutiny": 3
+        },
+        "result": "인력을 투입해 손으로 냉각 작업을 이어갔다. 더위와 과로로 작업자 여럿이 쓰러졌다.",
+        "setFlags": {
+          "conduitPatched": true
+        },
+        "schedule": [
+          {
+            "eventId": "E064",
+            "delayDays": 2
+          }
+        ]
       }
     ]
   },
@@ -1308,19 +2012,28 @@
       {
         "id": "A",
         "label": "공개 간담회 개최",
-        "effects": { "trust": 7, "scrutiny": 5 },
+        "effects": {
+          "trust": 5,
+          "scrutiny": 5
+        },
         "result": "광장에서 하이브 현황을 솔직하게 공유했다. 주민들의 신뢰가 높아졌지만 중앙은 미승인 집회를 기록했다."
       },
       {
         "id": "B",
         "label": "서면 질의만 답변",
-        "effects": { "trust": 2, "scrutiny": -2 },
+        "effects": {
+          "trust": 2,
+          "scrutiny": -2
+        },
         "result": "공식 공지문으로 핵심 질문에만 회신해 무난하게 상황을 정리했다."
       },
       {
         "id": "C",
         "label": "집회 금지 통보",
-        "effects": { "trust": -7, "scrutiny": -5 },
+        "effects": {
+          "trust": -7,
+          "scrutiny": -5
+        },
         "result": "비상 평가 기간 중 단체 면담을 불허했다. 중앙은 질서 유지를 승인했으나 주민들의 원성이 높아졌다."
       }
     ]
@@ -1341,19 +2054,29 @@
       {
         "id": "A",
         "label": "자체 회수팀 보내기",
-        "effects": { "material": 10, "workforce": -4, "scrutiny": 6 },
+        "effects": {
+          "material": 7,
+          "workforce": -4,
+          "scrutiny": 6
+        },
         "result": "바깥으로 회수반을 보내 쓸 만한 부품을 대거 챙겼다. 중앙의 추적 신호가 무단 해체를 감지했다."
       },
       {
         "id": "B",
         "label": "중앙에 위치 보고",
-        "effects": { "material": 4, "scrutiny": -6 },
+        "effects": {
+          "material": 4,
+          "scrutiny": -6
+        },
         "result": "손대지 않고 위치만 알리자 중앙이 감시도를 낮추며 사례 자재를 보냈다."
       },
       {
         "id": "C",
         "label": "위험 구역 접근 금지",
-        "effects": { "workforce": 3, "trust": 2 },
+        "effects": {
+          "workforce": 3,
+          "trust": 2
+        },
         "result": "불필요한 위험을 피하고 회수반을 내부 정비에 돌렸다."
       }
     ]
@@ -1374,21 +2097,53 @@
       {
         "id": "A",
         "label": "식량으로 약품 구하기",
-        "costs": { "food": 6 },
-        "effects": { "workforce": 6, "trust": 5 },
-        "result": "비축 식량 일부를 의료 용품과 바꿔 의무실을 채웠다. 다친 인원들이 빠르게 회복했다."
+        "costs": {
+          "food": 6
+        },
+        "effects": {
+          "workforce": 6,
+          "trust": 3
+        },
+        "result": "비축 식량 일부를 의료 용품과 바꿔 의무실을 채웠다. 다친 인원들이 빠르게 회복했다.",
+        "setFlags": {
+          "clinicExpanded": true
+        },
+        "schedule": [
+          {
+            "eventId": "E072",
+            "delayDays": 3
+          }
+        ]
       },
       {
         "id": "B",
         "label": "자재로 자체 제조",
-        "costs": { "material": 6 },
-        "effects": { "workforce": 5, "trust": 4 },
-        "result": "자재를 들여 기본 의약품을 직접 만들어 채웠다."
+        "costs": {
+          "material": 6
+        },
+        "effects": {
+          "workforce": 5,
+          "trust": 3
+        },
+        "result": "자재를 들여 기본 의약품을 직접 만들어 채웠다.",
+        "setFlags": {
+          "clinicExpanded": true
+        },
+        "schedule": [
+          {
+            "eventId": "E072",
+            "delayDays": 3
+          }
+        ]
       },
       {
         "id": "C",
         "label": "심한 환자만 제한 지급",
-        "effects": { "workforce": -4, "trust": -5, "scrutiny": -2 },
+        "effects": {
+          "workforce": -4,
+          "trust": -5,
+          "scrutiny": -2
+        },
         "result": "약품 지급을 엄격히 줄여 재고를 아꼈다. 가벼운 부상자들의 회복이 늦어지며 불만이 커졌다."
       }
     ]
@@ -1409,21 +2164,34 @@
       {
         "id": "A",
         "label": "요구량 전부 보내기",
-        "costs": { "material": 8 },
-        "effects": { "scrutiny": -7, "trust": -3 },
+        "costs": {
+          "material": 8
+        },
+        "effects": {
+          "scrutiny": -7,
+          "trust": -3
+        },
         "result": "요구된 자재를 바로 수송선에 실어 보냈다. 중앙의 평가가 크게 좋아졌다."
       },
       {
         "id": "B",
         "label": "절반만 지원 협상",
-        "costs": { "material": 4 },
-        "effects": { "scrutiny": -1, "trust": 2 },
+        "costs": {
+          "material": 4
+        },
+        "effects": {
+          "scrutiny": -1,
+          "trust": 2
+        },
         "result": "현장에 꼭 필요한 만큼만 남기고 절반만 보내기로 합의했다."
       },
       {
         "id": "C",
         "label": "할당량 준비를 이유로 거절",
-        "effects": { "scrutiny": 8, "trust": 5 },
+        "effects": {
+          "scrutiny": 8,
+          "trust": 3
+        },
         "result": "우리 하이브의 정기 납부를 이유로 요청을 거절했다. 주민들은 반겼지만 중앙은 경고 기록을 남겼다."
       }
     ]
@@ -1442,8 +2210,15 @@
     "triggerHint": "축소 납부 · 미납 경로",
     "conditions": {
       "any": [
-        { "flag": "underpaidSuspicion", "value": true },
-        { "stat": "missedQuota", "op": ">=", "value": 1 }
+        {
+          "flag": "underpaidSuspicion",
+          "value": true
+        },
+        {
+          "stat": "missedQuota",
+          "op": ">=",
+          "value": 1
+        }
       ]
     },
     "body": "이전 정기 납부에서 기준치를 채우지 못한 기록이 회계망에 걸렸다. 감사관이 창고 실사와 소명 자재 제출을 요구한다.",
@@ -1451,23 +2226,42 @@
       {
         "id": "A",
         "label": "부족분 보충 및 장부 공개",
-        "costs": { "material": 8 },
-        "effects": { "scrutiny": -10, "trust": -4 },
-        "setFlags": { "underpaidSuspicion": false },
+        "costs": {
+          "material": 8
+        },
+        "effects": {
+          "scrutiny": -10,
+          "trust": -4
+        },
+        "setFlags": {
+          "underpaidSuspicion": false
+        },
         "result": "추가 자재를 내놓고 장부를 투명하게 검열받았다. 중앙의 의심은 잦아들었지만 현장 여유분이 크게 줄었다."
       },
       {
         "id": "B",
         "label": "이중 장부로 손실 은폐",
-        "costs": { "material": 3 },
-        "effects": { "scrutiny": 9, "trust": 5, "food": 4 },
+        "costs": {
+          "material": 3
+        },
+        "effects": {
+          "scrutiny": 9,
+          "trust": 3,
+          "food": 4
+        },
         "result": "현장 자재를 지켜내는 대신 가공된 재고표를 송신했다. 주민들은 환호했으나 감사관의 경계심이 더 깊어졌다."
       },
       {
         "id": "C",
         "label": "현장 작업반 실수로 책임 전가",
-        "effects": { "scrutiny": -6, "trust": -9, "workforce": -4 },
-        "setFlags": { "underpaidSuspicion": false },
+        "effects": {
+          "scrutiny": -6,
+          "trust": -9,
+          "workforce": -4
+        },
+        "setFlags": {
+          "underpaidSuspicion": false
+        },
         "result": "납부 차질을 회수반의 집계 오류로 보고하고 징계했다. 감시도는 줄었지만 작업반의 사기가 바닥을 쳤다."
       }
     ]
@@ -1486,8 +2280,15 @@
     "triggerHint": "초과 납부 경로",
     "conditions": {
       "any": [
-        { "flag": "overpaidFavor", "value": true },
-        { "stat": "overpaidCount", "op": ">=", "value": 1 }
+        {
+          "flag": "overpaidFavor",
+          "value": true
+        },
+        {
+          "stat": "overpaidCount",
+          "op": ">=",
+          "value": 1
+        }
       ]
     },
     "body": "기준보다 많은 자재를 선제 납부한 실적이 중앙 물류국에 보고되었다. 우수 관리 구역 특혜로 보급 교환권이 도착했다.",
@@ -1495,19 +2296,39 @@
       {
         "id": "A",
         "label": "식량·의약품 보급 수령",
-        "effects": { "food": 15, "workforce": 7, "trust": 4, "scrutiny": -4 },
+        "effects": {
+          "food": 15,
+          "workforce": 7,
+          "trust": 3,
+          "scrutiny": -4
+        },
         "result": "우수 구역 보급 포드를 수령해 식당과 의무실을 넉넉히 채웠다. 초과 납부의 대가가 현장 안정으로 돌아왔다."
       },
       {
         "id": "B",
         "label": "중앙 선불 자재 계약 수락",
-        "effects": { "material": 14, "workforce": -5, "scrutiny": -6, "trust": -3 },
-        "result": "향후 설비 점검 협조를 약속하고 자재를 먼저 지원받았다. 창고는 채워졌으나 작업반의 부담이 커졌다."
+        "effects": {
+          "material": 10,
+          "workforce": -5,
+          "scrutiny": -6,
+          "trust": -3
+        },
+        "result": "향후 설비 점검 협조를 약속하고 자재를 먼저 지원받았다. 창고는 채워졌으나 작업반의 부담이 커졌다.",
+        "schedule": [
+          {
+            "eventId": "E063",
+            "delayDays": 2
+          }
+        ]
       },
       {
         "id": "C",
         "label": "특혜 반납 및 주민 휴가 요청",
-        "effects": { "trust": 10, "workforce": 6, "scrutiny": 4 },
+        "effects": {
+          "trust": 7,
+          "workforce": 6,
+          "scrutiny": 4
+        },
         "result": "중앙 특혜 대신 주민들의 공식 휴식을 얻어냈다. 관제국은 의아해했지만 하이브 내부의 신뢰가 크게 올랐다."
       }
     ]
@@ -1526,8 +2347,15 @@
     "triggerHint": "비공식 거래 경로 · 감시도 40+",
     "conditions": {
       "all": [
-        { "flag": "blackMarketDeal", "value": true },
-        { "resource": "scrutiny", "op": ">=", "value": 40 }
+        {
+          "flag": "blackMarketDeal",
+          "value": true
+        },
+        {
+          "resource": "scrutiny",
+          "op": ">=",
+          "value": 40
+        }
       ]
     },
     "body": "앞서 진행한 비공식 물자 교환의 이동 경로가 중앙 보안 드론에 포착되었다. 해명이 늦어지면 보안 위반으로 기록된다.",
@@ -1535,22 +2363,40 @@
       {
         "id": "A",
         "label": "미등록 물자 자진 반납",
-        "costs": { "material": 9 },
-        "effects": { "scrutiny": -11, "trust": -4 },
-        "setFlags": { "blackMarketDeal": false },
+        "costs": {
+          "material": 9
+        },
+        "effects": {
+          "scrutiny": -11,
+          "trust": -4
+        },
+        "setFlags": {
+          "blackMarketDeal": false
+        },
         "result": "거래로 들여온 자재 상당수를 관제국에 반납하고 경고로 무마했다. 큰 출혈이었지만 감사 폭탄은 막았다."
       },
       {
         "id": "B",
         "label": "비밀 통로로 흔적 은닉",
-        "effects": { "food": 6, "material": 5, "scrutiny": 11, "trust": 4 },
+        "effects": {
+          "food": 6,
+          "material": 5,
+          "scrutiny": 11,
+          "trust": 3
+        },
         "result": "비공식 물자를 거주구 깊숙이 숨기고 기록을 지웠다. 당장의 자원은 지켰으나 감시도가 위험하게 뛰었다."
       },
       {
         "id": "C",
         "label": "중간 거래자 색출 및 보고",
-        "effects": { "workforce": -6, "trust": -8, "scrutiny": -8 },
-        "setFlags": { "blackMarketDeal": false },
+        "effects": {
+          "workforce": -6,
+          "trust": -8,
+          "scrutiny": -8
+        },
+        "setFlags": {
+          "blackMarketDeal": false
+        },
         "result": "현장 거래 담당자를 중앙에 인계해 관리자의 책임을 덜었다. 하이브 안에 서늘한 침묵이 감돌았다."
       }
     ]
@@ -1568,30 +2414,53 @@
     "special": true,
     "triggerHint": "중앙 명령 거부 경로",
     "conditions": {
-      "all": [{ "flag": "refusedOrder", "value": true }]
+      "all": [
+        {
+          "flag": "refusedOrder",
+          "value": true
+        }
+      ]
     },
     "body": "중앙 지시를 거부했던 전력이 상부에 보고되었다. 관제국은 벌과 자재 납부 또는 인력 징발을 최후 통고했다.",
     "choices": [
       {
         "id": "A",
         "label": "벌과 자재 전액 납부",
-        "costs": { "material": 12 },
-        "effects": { "scrutiny": -12, "trust": -2 },
-        "setFlags": { "refusedOrder": false },
+        "costs": {
+          "material": 12
+        },
+        "effects": {
+          "scrutiny": -12,
+          "trust": -2
+        },
+        "setFlags": {
+          "refusedOrder": false
+        },
         "result": "막대한 자재를 벌과금으로 송출해 징계 절차를 종결했다. 중앙 회선이 안정을 되찾았다."
       },
       {
         "id": "B",
         "label": "주민 대표단과 공동 항의",
-        "effects": { "trust": 10, "scrutiny": 11 },
-        "setFlags": { "unionSupport": true },
+        "effects": {
+          "trust": 7,
+          "scrutiny": 11
+        },
+        "setFlags": {
+          "unionSupport": true
+        },
         "result": "부당한 징계라며 주민들과 함께 공식 항의서를 송신했다. 하이브의 결속은 단단해졌지만 중앙의 분노를 샀다."
       },
       {
         "id": "C",
         "label": "임시 작업 인력 차출로 대체",
-        "effects": { "workforce": -10, "scrutiny": -8, "trust": -5 },
-        "setFlags": { "refusedOrder": false },
+        "effects": {
+          "workforce": -10,
+          "scrutiny": -8,
+          "trust": -5
+        },
+        "setFlags": {
+          "refusedOrder": false
+        },
         "result": "자재 대신 인력을 인근 중앙 시설로 파견해 징계를 대신했다. 남은 인원들의 피로와 원성이 깊어졌다."
       }
     ]
@@ -1610,8 +2479,15 @@
     "triggerHint": "외부 신호 보관 · 신뢰 55+",
     "conditions": {
       "all": [
-        { "flag": "secretSignal", "value": true },
-        { "resource": "trust", "op": ">=", "value": 55 }
+        {
+          "flag": "secretSignal",
+          "value": true
+        },
+        {
+          "resource": "trust",
+          "op": ">=",
+          "value": 55
+        }
       ]
     },
     "body": "보관해 둔 외부 신호로 새 암호가 도착했다. 외곽의 독자 하이브 연대가 야간 사각지대에 보급 포드를 내려놓겠다고 한다.",
@@ -1619,22 +2495,40 @@
       {
         "id": "A",
         "label": "야간 비밀 회수 감행",
-        "effects": { "food": 13, "material": 12, "trust": 6, "scrutiny": 11 },
-        "unlockRecords": ["L006"],
+        "effects": {
+          "food": 13,
+          "material": 9,
+          "trust": 4,
+          "scrutiny": 11
+        },
+        "unlockRecords": [
+          "L006"
+        ],
         "result": "탐조등을 끄고 외곽 투하 지점에서 식량과 고순도 부품을 회수했다. 중앙 레이더에 짧은 미확인 항적이 남았다."
       },
       {
         "id": "B",
         "label": "설계 데이터만 수신",
-        "effects": { "material": 5, "trust": 4, "scrutiny": 4 },
-        "unlockRecords": ["L006"],
+        "effects": {
+          "material": 5,
+          "trust": 3,
+          "scrutiny": 4
+        },
+        "unlockRecords": [
+          "L006"
+        ],
         "result": "위험한 실물 회수는 피하고 독립 보호망 보완 설계도만 암호 수신했다."
       },
       {
         "id": "C",
         "label": "함정 우려로 회선 차단",
-        "effects": { "scrutiny": -6, "trust": -4 },
-        "setFlags": { "secretSignal": false },
+        "effects": {
+          "scrutiny": -6,
+          "trust": -4
+        },
+        "setFlags": {
+          "secretSignal": false
+        },
         "result": "중앙의 함정일 가능성을 경계해 외부 주파수를 영구 폐쇄했다. 기술 담당자가 씁쓸한 표정을 지었다."
       }
     ]
@@ -1652,28 +2546,49 @@
     "special": true,
     "triggerHint": "보유 식량 과잉 (65+)",
     "conditions": {
-      "all": [{ "resource": "food", "op": ">=", "value": 65 }]
+      "all": [
+        {
+          "resource": "food",
+          "op": ">=",
+          "value": 65
+        }
+      ]
     },
     "body": "원격 재고 센서가 HIVE-017의 높은 식량 비축량을 감지했다. 중앙은 인접 취약 구역 지원을 명목으로 잉여 식량 반출을 지시한다.",
     "choices": [
       {
         "id": "A",
         "label": "잉여 식량 반출 협조",
-        "costs": { "food": 16 },
-        "effects": { "material": 9, "scrutiny": -9, "trust": -4 },
+        "costs": {
+          "food": 16
+        },
+        "effects": {
+          "material": 9,
+          "scrutiny": -9,
+          "trust": -4
+        },
         "result": "비축 식량 일부를 수송선에 실어 보내고 사례 자재와 모범 평점을 받았다. 주민들은 아까워하며 한숨을 쉬었다."
       },
       {
         "id": "B",
         "label": "주민 특별 배식으로 선소진",
-        "costs": { "food": 12 },
-        "effects": { "trust": 11, "workforce": 7, "scrutiny": 6 },
+        "costs": {
+          "food": 12
+        },
+        "effects": {
+          "trust": 7,
+          "workforce": 7,
+          "scrutiny": 6
+        },
         "result": "수송선이 오기 전 주민들에게 특별 배식을 실시해 버렸다. 사기와 체력이 크게 올랐지만 중앙은 규정 회피를 의심한다."
       },
       {
         "id": "C",
         "label": "재고 센서 오작동으로 보고",
-        "effects": { "scrutiny": 10, "trust": 3 },
+        "effects": {
+          "scrutiny": 10,
+          "trust": 2
+        },
         "result": "식량을 지키기 위해 센서 오류 보고서를 제출했다. 감사 대기 목록에 HIVE-017이 추가되었다."
       }
     ]
@@ -1691,30 +2606,56 @@
     "special": true,
     "triggerHint": "보유 자재 풍부 (55+)",
     "conditions": {
-      "all": [{ "resource": "material", "op": ">=", "value": 55 }]
+      "all": [
+        {
+          "resource": "material",
+          "op": ">=",
+          "value": 55
+        }
+      ]
     },
     "body": "창고에 대량 적재된 고순도 자재가 중앙의 추가 공출 검토 대상이자 외부 약탈 드론의 표적이 되고 있다.",
     "choices": [
       {
         "id": "A",
         "label": "외벽 방호 및 주거 시설 보강",
-        "costs": { "material": 15 },
-        "effects": { "workforce": 6, "trust": 8, "scrutiny": -3 },
-        "setFlags": { "protectionDamaged": false },
+        "costs": {
+          "material": 15
+        },
+        "effects": {
+          "workforce": 6,
+          "trust": 5,
+          "scrutiny": -3
+        },
+        "setFlags": {
+          "protectionDamaged": false
+        },
         "result": "남는 자재를 아낌없이 투입해 방벽과 거주구를 보강했다. 하이브의 방어력과 주민 만족도가 동시에 뛰었다."
       },
       {
         "id": "B",
         "label": "중앙 특별 공출 선제 상납",
-        "costs": { "material": 16 },
-        "effects": { "scrutiny": -14, "food": 8, "trust": -4 },
-        "setFlags": { "overpaidFavor": true },
+        "costs": {
+          "material": 16
+        },
+        "effects": {
+          "scrutiny": -14,
+          "food": 8,
+          "trust": -4
+        },
+        "setFlags": {
+          "overpaidFavor": true
+        },
         "result": "추가 요구가 내려오기 전에 자재를 선제 상납했다. 중앙 감시도가 극적으로 낮아지고 식량 보급이 배정되었다."
       },
       {
         "id": "C",
         "label": "지하 구역에 분산 은닉",
-        "effects": { "workforce": -5, "scrutiny": 7, "trust": 2 },
+        "effects": {
+          "workforce": -5,
+          "scrutiny": 7,
+          "trust": 2
+        },
         "result": "인력을 동원해 밤새 자재를 분산 보관했다. 창고 수량은 지켜냈지만 미신고 적재 의혹이 남았다."
       }
     ]
@@ -1732,27 +2673,47 @@
     "special": true,
     "triggerHint": "보유 식량 위험 (20 이하)",
     "conditions": {
-      "all": [{ "resource": "food", "op": "<=", "value": 20 }]
+      "all": [
+        {
+          "resource": "food",
+          "op": "<=",
+          "value": 20
+        }
+      ]
     },
     "body": "식량 재고가 바닥을 드러내자 굶주림에 지친 주민들이 배급소 입구를 가로막고 비상 대책을 요구한다.",
     "choices": [
       {
         "id": "A",
         "label": "자재 긴급 매각으로 식량 확보",
-        "costs": { "material": 10 },
-        "effects": { "food": 18, "trust": 6, "scrutiny": 3 },
+        "costs": {
+          "material": 10
+        },
+        "effects": {
+          "food": 18,
+          "trust": 4,
+          "scrutiny": 3
+        },
         "result": "예비 자재를 헐값에 넘겨 긴급 식량을 들여왔다. 배급소 앞의 아우성이 마침내 잦아들었다."
       },
       {
         "id": "B",
         "label": "중앙 비상 구호 차관 신청",
-        "effects": { "food": 16, "scrutiny": 12, "trust": -3 },
+        "effects": {
+          "food": 16,
+          "scrutiny": 12,
+          "trust": -3
+        },
         "result": "높은 감시 대가를 감수하고 중앙 비상 식량을 받았다. 당장 굶주림은 넘겼으나 감시망이 조여 온다."
       },
       {
         "id": "C",
         "label": "보안 통제로 강제 해산",
-        "effects": { "workforce": -6, "trust": -10, "scrutiny": -5 },
+        "effects": {
+          "workforce": -6,
+          "trust": -10,
+          "scrutiny": -5
+        },
         "result": "격벽을 잠그고 강제로 시위를 해산시켰다. 중앙은 질서 유지를 인정했지만 주민들의 분노가 폭발 직전이다."
       }
     ]
@@ -1770,28 +2731,49 @@
     "special": true,
     "triggerHint": "보유 인력 위험 (35 이하)",
     "conditions": {
-      "all": [{ "resource": "workforce", "op": "<=", "value": 35 }]
+      "all": [
+        {
+          "resource": "workforce",
+          "op": "<=",
+          "value": 35
+        }
+      ]
     },
     "body": "누적된 피로와 피해로 가동 인력이 한계선 아래로 추락했다. 이대로면 필수 설비 교대 자체가 멈춰 선다.",
     "choices": [
       {
         "id": "A",
         "label": "비축 식량 집중 투입 · 회복 휴식",
-        "costs": { "food": 10 },
-        "effects": { "workforce": 15, "trust": 6 },
+        "costs": {
+          "food": 10
+        },
+        "effects": {
+          "workforce": 15,
+          "trust": 4
+        },
         "result": "고열량 비축 식량을 풀고 집중 휴식을 보장했다. 지쳐 쓰러졌던 작업자들이 다시 현장으로 돌아왔다."
       },
       {
         "id": "B",
         "label": "자동화 보조 장치 긴급 개조",
-        "costs": { "material": 10 },
-        "effects": { "workforce": 13, "scrutiny": 3 },
+        "costs": {
+          "material": 10
+        },
+        "effects": {
+          "workforce": 13,
+          "scrutiny": 3
+        },
         "result": "자재를 투입해 수동 작업 구간을 임시 자동화했다. 적은 인원으로도 라인을 유지할 숨통이 트였다."
       },
       {
         "id": "C",
         "label": "남은 인원 강제 2교대 전환",
-        "effects": { "material": 6, "workforce": -4, "trust": -9, "scrutiny": -4 },
+        "effects": {
+          "material": 6,
+          "workforce": -4,
+          "trust": -9,
+          "scrutiny": -4
+        },
         "result": "휴식을 전면 취소하고 가동률을 유지했다. 생산은 이어졌으나 현장은 한계 끝자락에 몰렸다."
       }
     ]
@@ -1810,8 +2792,16 @@
     "triggerHint": "감시도 경계 구간 (55~74)",
     "conditions": {
       "all": [
-        { "resource": "scrutiny", "op": ">=", "value": 55 },
-        { "resource": "scrutiny", "op": "<=", "value": 74 }
+        {
+          "resource": "scrutiny",
+          "op": ">=",
+          "value": 55
+        },
+        {
+          "resource": "scrutiny",
+          "op": "<=",
+          "value": 74
+        }
       ]
     },
     "body": "감시도가 중앙 지원 중단 경계선에 다다랐다. 감사관이 마지막 소명 기회라며 협조 증빙을 요구한다.",
@@ -1819,21 +2809,35 @@
       {
         "id": "A",
         "label": "성의 자재 송부 및 감찰 수용",
-        "costs": { "material": 10 },
-        "effects": { "scrutiny": -15, "trust": -4 },
+        "costs": {
+          "material": 10
+        },
+        "effects": {
+          "scrutiny": -15,
+          "trust": -4
+        },
         "result": "추가 자재와 함께 현장 검열을 수용해 감시도를 크게 끌어내렸다. 중앙 보호 지원 회선이 다시 안정되었다."
       },
       {
         "id": "B",
         "label": "거주구 통행 제한 서약",
-        "effects": { "scrutiny": -10, "trust": -9, "workforce": -4 },
+        "effects": {
+          "scrutiny": -10,
+          "trust": -9,
+          "workforce": -4
+        },
         "result": "야간 통제와 보고 의무를 강화하는 서약서에 서명했다. 주민들의 불만이 깊게 쌓였다."
       },
       {
         "id": "C",
         "label": "부당한 감시라며 소명 거부",
-        "effects": { "scrutiny": 7, "trust": 8 },
-        "setFlags": { "refusedOrder": true },
+        "effects": {
+          "scrutiny": 7,
+          "trust": 5
+        },
+        "setFlags": {
+          "refusedOrder": true
+        },
         "result": "관제국의 압박에 굴하지 않겠다고 회신했다. 주민들은 박수를 보냈지만 감시 경고등이 붉게 번쩍였다."
       }
     ]
@@ -1851,30 +2855,56 @@
     "special": true,
     "triggerHint": "감시도 치명 위험 (75+)",
     "conditions": {
-      "all": [{ "resource": "scrutiny", "op": ">=", "value": 75 }]
+      "all": [
+        {
+          "resource": "scrutiny",
+          "op": ">=",
+          "value": 75
+        }
+      ]
     },
     "body": "중앙 직할 회수반의 출동 대기 경보가 단말기에 떴다. 감시도가 100에 닿기 전, 지금 선택이 하이브의 운명을 가른다.",
     "choices": [
       {
         "id": "A",
         "label": "비상 자재·식량 전격 공출",
-        "costs": { "material": 12, "food": 8 },
-        "effects": { "scrutiny": -22, "trust": -6 },
+        "costs": {
+          "material": 12,
+          "food": 8
+        },
+        "effects": {
+          "scrutiny": -22,
+          "trust": -6
+        },
         "result": "창고를 긁어모아 중앙에 긴급 상납하고 원격 접수 명령을 가까스로 보류시켰다."
       },
       {
         "id": "B",
         "label": "감시 중계기 긴급 교란",
-        "costs": { "material": 8 },
-        "effects": { "scrutiny": -13, "workforce": -5, "trust": 6 },
-        "setFlags": { "refusedOrder": true },
+        "costs": {
+          "material": 8
+        },
+        "effects": {
+          "scrutiny": -13,
+          "workforce": -5,
+          "trust": 4
+        },
+        "setFlags": {
+          "refusedOrder": true
+        },
         "result": "기술 담당자와 함께 외곽 감시 중계기에 노이즈를 흘려 중앙 추적을 일시적으로 따돌렸다."
       },
       {
         "id": "C",
         "label": "주민에게 진실 공표 · 결사 결속",
-        "effects": { "trust": 14, "workforce": 7, "scrutiny": 7 },
-        "setFlags": { "unionSupport": true },
+        "effects": {
+          "trust": 10,
+          "workforce": 7,
+          "scrutiny": 7
+        },
+        "setFlags": {
+          "unionSupport": true
+        },
         "result": "중앙의 접수 위협을 숨기지 않고 광장에 알렸다. 하이브 전체가 하나가 되었지만 감시도는 임계치 코앞이다."
       }
     ]
@@ -1893,32 +2923,1916 @@
     "special": true,
     "triggerHint": "대재앙 발생 직후",
     "conditions": {
-      "all": [{ "flag": "disasterSurvived", "value": true }]
+      "all": [
+        {
+          "flag": "disasterSurvived",
+          "value": true
+        }
+      ]
     },
     "body": "직전 대재앙으로 하이브 곳곳에 파손과 혼란이 남았다. 지금 복구 방식을 결정해야 추가 붕괴를 막을 수 있다.",
     "choices": [
       {
         "id": "A",
         "label": "비축 자재 총동원 · 완전 복구",
-        "costs": { "material": 12 },
-        "effects": { "workforce": 10, "trust": 8 },
-        "setFlags": { "protectionDamaged": false, "disasterSurvived": false },
+        "costs": {
+          "material": 12
+        },
+        "effects": {
+          "workforce": 10,
+          "trust": 5
+        },
+        "setFlags": {
+          "protectionDamaged": false,
+          "disasterSurvived": false
+        },
         "result": "자재를 대거 투입해 손상된 구역과 보호망을 완벽히 되살렸다. 주민들이 관리자의 결단력에 환호했다."
       },
       {
         "id": "B",
         "label": "중앙 재난 구호대 호출",
-        "effects": { "food": 10, "material": 8, "scrutiny": 11, "trust": -4 },
-        "setFlags": { "protectionDamaged": false, "disasterSurvived": false },
+        "effects": {
+          "food": 10,
+          "material": 8,
+          "scrutiny": 11,
+          "trust": -4
+        },
+        "setFlags": {
+          "protectionDamaged": false,
+          "disasterSurvived": false
+        },
         "result": "중앙 구호대의 지원으로 시설을 복구하고 보급을 받았다. 대신 하이브 내부의 모든 구역이 감사 기록에 노출되었다."
       },
       {
         "id": "C",
         "label": "주민 자조 복구단 편성",
-        "costs": { "food": 6 },
-        "effects": { "workforce": 6, "trust": 9, "scrutiny": 3 },
-        "setFlags": { "disasterSurvived": false },
+        "costs": {
+          "food": 6
+        },
+        "effects": {
+          "workforce": 6,
+          "trust": 6,
+          "scrutiny": 3
+        },
+        "setFlags": {
+          "disasterSurvived": false
+        },
         "result": "비상 식량을 나눠 주며 주민들과 직접 잔해를 치웠다. 완벽하진 않지만 하이브 스스로 일어설 힘을 확인했다."
+      }
+    ]
+  },
+  {
+    "id": "E053",
+    "title": "거주구 집단 시위",
+    "category": "resident",
+    "sender": "치안 경비조",
+    "dayMin": 4,
+    "dayMax": 13,
+    "weight": 1.5,
+    "repeatable": true,
+    "cooldownDays": 7,
+    "special": true,
+    "arcLabel": "신뢰 위기 · 집단 시위",
+    "triggerHint": "낮은 주민 신뢰 (32 이하)",
+    "conditions": {
+      "all": [
+        {
+          "resource": "trust",
+          "op": "<=",
+          "value": 32
+        }
+      ]
+    },
+    "body": "누적된 불만을 참지 못한 주민 수십 명이 중앙 통로를 가로막고 연좌 시위를 시작했다. 배급표 공개와 작업량 완화를 요구하는 구호가 관제실까지 울려 퍼진다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "직접 현장에 나가 대표단과 협상한다",
+        "effects": {
+          "scrutiny": 3
+        },
+        "result": "시위대 앞에 직접 나서 대화를 시도했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "시위대 직접 협상",
+          "baseChance": 0.56,
+          "trustScale": 0.01,
+          "minChance": 0.2,
+          "maxChance": 0.88,
+          "successEffects": {
+            "trust": 8,
+            "workforce": 3
+          },
+          "successSetFlags": {
+            "strikeActive": false
+          },
+          "successResult": "성난 군중 속에서도 관리자의 진정성이 통해 시위가 평화롭게 해산되었다.",
+          "failEffects": {
+            "trust": -5,
+            "workforce": -4,
+            "food": -4
+          },
+          "failSetFlags": {
+            "strikeActive": true
+          },
+          "failResult": "불신에 찬 주민들이 협상을 거부하며 작업 거부 선언으로 번졌다.",
+          "failSchedule": [
+            {
+              "eventId": "E054",
+              "delayDays": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "B",
+        "label": "비상 식량과 자재를 풀어 요구를 일부 수용한다",
+        "costs": {
+          "food": 7,
+          "material": 5
+        },
+        "effects": {
+          "trust": 9,
+          "scrutiny": 4
+        },
+        "setFlags": {
+          "strikeActive": false
+        },
+        "result": "실질적인 배급 보강과 설비 개선을 약속하자 시위대가 통로를 열고 귀가했다."
+      },
+      {
+        "id": "C",
+        "label": "중앙 보안 프로토콜로 강제 해산시킨다",
+        "effects": {
+          "trust": -8,
+          "workforce": -4,
+          "scrutiny": -6
+        },
+        "setFlags": {
+          "strikeActive": true
+        },
+        "schedule": [
+          {
+            "eventId": "E054",
+            "delayDays": 2
+          }
+        ],
+        "result": "경비 드론이 시위대를 해산시켰고 중앙은 신속한 통제를 기록했으나, 지하에서는 파업 모의가 시작되었다."
+      }
+    ]
+  },
+  {
+    "id": "E054",
+    "title": "회수 작업반 전면 파업",
+    "category": "resident",
+    "sender": "회수반 대표",
+    "dayMin": 4,
+    "dayMax": 13,
+    "weight": 1.6,
+    "repeatable": true,
+    "cooldownDays": 7,
+    "special": true,
+    "mission": true,
+    "arcLabel": "돌발 미션 · 전면 파업",
+    "triggerHint": "신뢰 급락(24 이하) 또는 시위 여파",
+    "conditions": {
+      "any": [
+        {
+          "resource": "trust",
+          "op": "<=",
+          "value": 24
+        },
+        {
+          "flag": "strikeActive",
+          "value": true
+        }
+      ]
+    },
+    "body": "자재 하역장과 회수 라인 전원이 장비를 멈추고 전면 파업에 돌입했다. 오늘 안에 교착 상태를 풀지 못하면 자재 수급과 정기 납부가 크게 흔들린다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "작업반 대표와 신뢰 기반 복귀 합의를 시도한다",
+        "effects": {
+          "scrutiny": 4
+        },
+        "result": "파업 지도부와 긴급 협상 테이블에 마주 앉았다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "파업 복귀 협상",
+          "baseChance": 0.54,
+          "trustScale": 0.011,
+          "minChance": 0.18,
+          "maxChance": 0.9,
+          "successEffects": {
+            "trust": 7,
+            "material": 4,
+            "workforce": 4
+          },
+          "successSetFlags": {
+            "strikeActive": false,
+            "unionSupport": true
+          },
+          "successResult": "대표단이 교대 휴식 보장을 조건으로 즉시 조업 재개에 합의해 라인이 다시 가동되었다.",
+          "failEffects": {
+            "material": -7,
+            "workforce": -5,
+            "trust": -4
+          },
+          "failSetFlags": {
+            "strikeActive": true
+          },
+          "failResult": "협상이 결렬되며 야간 조업이 전면 중단되었고, 일부 작업자가 자재 창고로 향했다.",
+          "failSchedule": [
+            {
+              "eventId": "E055",
+              "delayDays": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "B",
+        "label": "비축 식량을 특별 수당으로 지급해 달랜다",
+        "costs": {
+          "food": 9
+        },
+        "effects": {
+          "trust": 8,
+          "material": 2,
+          "scrutiny": 3
+        },
+        "setFlags": {
+          "strikeActive": false
+        },
+        "result": "식량 특별 배급표가 배포되자 작업반이 장비를 다시 켜고 현장으로 돌아갔다."
+      },
+      {
+        "id": "C",
+        "label": "미복귀자 배급 정지를 선언하고 강제 투입한다",
+        "effects": {
+          "material": 3,
+          "workforce": -7,
+          "trust": -9,
+          "scrutiny": -5
+        },
+        "setFlags": {
+          "strikeActive": true
+        },
+        "schedule": [
+          {
+            "eventId": "E055",
+            "delayDays": 1
+          }
+        ],
+        "result": "위협 끝에 일부 라인이 돌아갔지만, 분노한 작업자들 사이에서 노골적인 태업이 번지기 시작했다."
+      }
+    ]
+  },
+  {
+    "id": "E055",
+    "title": "야간 자재 창고 태업 적발",
+    "category": "facility",
+    "sender": "창고 관리반",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1.3,
+    "repeatable": false,
+    "special": true,
+    "arcLabel": "연계 · 파업 여파",
+    "triggerHint": "파업 여파 또는 신뢰 저하",
+    "conditions": {
+      "any": [
+        {
+          "flag": "strikeActive",
+          "value": true
+        },
+        {
+          "resource": "trust",
+          "op": "<=",
+          "value": 30
+        }
+      ]
+    },
+    "body": "누군가 자재 창고의 하역 크레인 제어판을 고의로 훼손하고 부품 상자를 숨겨 두었다. 파업의 앙금이 시설 태업으로 번진 상황이다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "책임 추궁 대신 자진 복구를 호소한다",
+        "effects": {
+          "material": -3
+        },
+        "result": "관내 방송으로 처벌 없는 자진 반납과 대화를 요청했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "자진 반납 호소",
+          "baseChance": 0.52,
+          "trustScale": 0.01,
+          "minChance": 0.18,
+          "maxChance": 0.88,
+          "successEffects": {
+            "material": 6,
+            "trust": 6
+          },
+          "successSetFlags": {
+            "strikeActive": false
+          },
+          "successResult": "이튿날 새벽 빼돌린 부품들이 창고 앞에 고스란히 돌아왔고 현장의 적대감도 가라앉았다.",
+          "failEffects": {
+            "material": -6,
+            "trust": -4
+          },
+          "failResult": "호소는 냉소만 불러왔고 파손된 제어판 수리에 추가 자재가 빠져나갔다."
+        }
+      },
+      {
+        "id": "B",
+        "label": "예비 자재를 투입해 조용히 설비부터 복구한다",
+        "costs": {
+          "material": 8
+        },
+        "effects": {
+          "trust": 2,
+          "scrutiny": -2
+        },
+        "setFlags": {
+          "strikeActive": false
+        },
+        "result": "소동을 키우지 않고 밤새 제어판을 교체해 하역장 기능을 정상화했다."
+      },
+      {
+        "id": "C",
+        "label": "중앙 보안 로그로 주동자를 색출해 격리한다",
+        "effects": {
+          "material": -4,
+          "workforce": -6,
+          "trust": -7,
+          "scrutiny": -6
+        },
+        "setFlags": {
+          "strikeActive": false
+        },
+        "result": "주동자 세 명이 작업반에서 배제되었고 창고는 조용해졌지만 거주구의 공기는 얼어붙었다."
+      }
+    ]
+  },
+  {
+    "id": "E056",
+    "title": "주민 자발 정비단 결성",
+    "category": "resident",
+    "sender": "주민 기술 모임",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1.5,
+    "repeatable": false,
+    "special": true,
+    "arcLabel": "고신뢰 보답 · 주민 연대",
+    "triggerHint": "높은 주민 신뢰 (70 이상)",
+    "conditions": {
+      "all": [
+        {
+          "resource": "trust",
+          "op": ">=",
+          "value": 70
+        }
+      ]
+    },
+    "body": "관리자의 운영에 깊은 신뢰를 느낀 퇴근 주민들이 스스로 공구를 모아 야간 자율 정비단을 꾸렸다. 보수 없이 설비 점검과 폐자재 분류를 돕겠다고 제안한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "정비단을 공식 승인하고 자재 회수 라인에 투입한다",
+        "effects": {
+          "material": 8,
+          "workforce": 5,
+          "trust": 4,
+          "scrutiny": 3
+        },
+        "setFlags": {
+          "civicBrigade": true,
+          "protectionDamaged": false
+        },
+        "schedule": [
+          {
+            "eventId": "E057",
+            "delayDays": 2
+          }
+        ],
+        "result": "주민 정비단이 외곽 배관과 폐자재 야적장을 밤새 정리해 알짜 자재를 대거 확보했다."
+      },
+      {
+        "id": "B",
+        "label": "식량 창고와 거주구 설비 개선에 집중시킨다",
+        "effects": {
+          "food": 10,
+          "workforce": 4,
+          "trust": 5
+        },
+        "setFlags": {
+          "civicBrigade": true
+        },
+        "schedule": [
+          {
+            "eventId": "E057",
+            "delayDays": 2
+          }
+        ],
+        "result": "수경재배실과 배급 설비가 눈에 띄게 효율화되며 하이브 전체에 활기가 돌았다."
+      },
+      {
+        "id": "C",
+        "label": "중앙 감시를 우려해 비공식 소규모 지원만 받는다",
+        "effects": {
+          "material": 4,
+          "food": 4,
+          "scrutiny": -2
+        },
+        "result": "눈에 띄지 않는 범위에서 주민들의 도움을 받아 조용히 비축을 보강했다."
+      }
+    ]
+  },
+  {
+    "id": "E057",
+    "title": "주민 제보망의 사전 경고",
+    "category": "info",
+    "sender": "자발 정비단 연락책",
+    "dayMin": 7,
+    "dayMax": 13,
+    "weight": 1.4,
+    "repeatable": false,
+    "special": true,
+    "arcLabel": "연계 · 주민 정비단",
+    "triggerHint": "주민 정비단 결성 & 고신뢰",
+    "conditions": {
+      "all": [
+        {
+          "flag": "civicBrigade",
+          "value": true
+        },
+        {
+          "resource": "trust",
+          "op": ">=",
+          "value": 60
+        }
+      ]
+    },
+    "body": "야간 순찰을 돌던 주민 정비단이 중앙 감찰 드론의 사각지대와 오래된 매립 자재 구역을 동시에 발견해 몰래 보고해 왔다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "주민들과 함께 매립 자재를 신속히 인양한다",
+        "effects": {
+          "scrutiny": 2
+        },
+        "result": "정비단과 합동으로 야간 인양 작업에 착수했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "합동 야간 인양",
+          "baseChance": 0.65,
+          "trustScale": 0.009,
+          "minChance": 0.35,
+          "maxChance": 0.94,
+          "successEffects": {
+            "material": 12,
+            "trust": 4
+          },
+          "successResult": "완벽한 호흡 덕분에 드론에 들키지 않고 고순도 합금 자재를 창고로 옮겼다.",
+          "failEffects": {
+            "material": 4,
+            "scrutiny": 7
+          },
+          "failResult": "작업 도중 소음이 새어 나가 일부 자재만 회수하고 서둘러 철수했다."
+        }
+      },
+      {
+        "id": "B",
+        "label": "드론 경로 정보를 활용해 감찰 기록을 깔끔히 정리한다",
+        "effects": {
+          "scrutiny": -10,
+          "trust": 3
+        },
+        "result": "사전 대비 덕분에 불시 감찰 구간을 완벽히 통과하며 중앙 경계 수치를 크게 낮췄다."
+      },
+      {
+        "id": "C",
+        "label": "안전이 우선이니 현장 접근을 금지하고 정보만 보관한다",
+        "effects": {
+          "workforce": 3,
+          "trust": 2
+        },
+        "result": "무리한 야간 작업을 피하고 주민들의 휴식과 안전을 지켰다."
+      }
+    ]
+  },
+  {
+    "id": "E058",
+    "title": "외곽 피난민 야영지의 절박한 진입",
+    "category": "external",
+    "sender": "외벽 경비 초소",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1.3,
+    "repeatable": false,
+    "arcLabel": "연계 · 피난민 거절",
+    "triggerHint": "이전 피난민 수용 거절의 여파",
+    "conditions": {
+      "all": [
+        {
+          "flag": "refugeeRejected",
+          "value": true
+        }
+      ]
+    },
+    "body": "앞서 돌려보낸 피난민들이 떠나지 못하고 외벽 아래 임시 천막을 친 채 버티고 있었다. 분진 폭풍이 다가오자 그들이 비상 환기구를 통해 진입을 시도한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "지금이라도 문을 열어 임시 거주를 허용한다",
+        "costs": {
+          "food": 7
+        },
+        "effects": {
+          "workforce": 7,
+          "trust": 5,
+          "scrutiny": 7
+        },
+        "setFlags": {
+          "escapedRefugees": true,
+          "refugeeRejected": false
+        },
+        "schedule": [
+          {
+            "eventId": "E059",
+            "delayDays": 2
+          }
+        ],
+        "result": "늦게나마 게이트를 열어 피난민들을 들였다. 기존 주민들도 안도의 한숨을 내쉬었다."
+      },
+      {
+        "id": "B",
+        "label": "진입은 막되 비상 식량과 방진포만 밖으로 내어준다",
+        "costs": {
+          "food": 4,
+          "material": 3
+        },
+        "effects": {
+          "trust": 2,
+          "scrutiny": 2
+        },
+        "setFlags": {
+          "refugeeRejected": false
+        },
+        "result": "물자를 건네받은 피난민들은 다음 거점을 향해 어둠 속으로 발걸음을 옮겼다."
+      },
+      {
+        "id": "C",
+        "label": "환기구를 완전 용접하고 중앙에 침입 시도를 신고한다",
+        "effects": {
+          "scrutiny": -7,
+          "trust": -7,
+          "material": -2
+        },
+        "setFlags": {
+          "refugeeRejected": false
+        },
+        "result": "중앙 관제국은 규정 준수를 승인했지만, 외벽 너머에서 들리던 울음소리가 며칠간 주민들 입에 오르내렸다."
+      }
+    ]
+  },
+  {
+    "id": "E059",
+    "title": "구주민과 피난민의 배급 갈등",
+    "category": "resident",
+    "sender": "배급소 관리자",
+    "dayMin": 6,
+    "dayMax": 13,
+    "weight": 1.3,
+    "repeatable": false,
+    "arcLabel": "연계 · 피난민 정착",
+    "triggerHint": "피난민 수용 이후 도시 변화",
+    "conditions": {
+      "all": [
+        {
+          "flag": "escapedRefugees",
+          "value": true
+        }
+      ]
+    },
+    "body": "새로 합류한 피난민들의 식량 배급을 두고 기존 거주민들 사이에서 불만이 터져 나왔다. 배급 줄에서 언성이 높아지며 몸싸움 직전까지 치달았다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "양측 대표를 모아 신뢰 기반 공동 규약을 중재한다",
+        "effects": {},
+        "result": "구주민과 피난민 대표를 관제실 화상 회의로 연결해 중재에 나섰다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "공동체 갈등 중재",
+          "baseChance": 0.56,
+          "trustScale": 0.009,
+          "minChance": 0.2,
+          "maxChance": 0.92,
+          "successEffects": {
+            "trust": 6,
+            "workforce": 4
+          },
+          "successResult": "관리자의 공정한 중재에 양측이 합의하며 피난민들도 정식 교대 인력으로 녹아들었다.",
+          "failEffects": {
+            "trust": -6,
+            "workforce": -3
+          },
+          "failResult": "불신이 남아 있던 구주민들이 반발해 한동안 작업반 사이의 협력이 크게 둔화되었다."
+        }
+      },
+      {
+        "id": "B",
+        "label": "비축 식량을 추가 방출해 모두의 배급량을 맞춘다",
+        "costs": {
+          "food": 8
+        },
+        "effects": {
+          "trust": 6,
+          "workforce": 2
+        },
+        "result": "풍족해진 배급량 덕분에 양측의 날 선 분위기가 빠르게 누그러졌다."
+      },
+      {
+        "id": "C",
+        "label": "피난민 조의 자재 회수 할당량을 늘려 형평성을 맞춘다",
+        "effects": {
+          "material": 6,
+          "workforce": -3,
+          "trust": -3
+        },
+        "result": "구주민들의 불만은 줄고 자재도 늘었지만, 피난민 구역에는 깊은 피로와 소외감이 쌓였다."
+      }
+    ]
+  },
+  {
+    "id": "E060",
+    "title": "피난민 기술자의 폐허 회수 작전",
+    "category": "external",
+    "sender": "피난민 기술반",
+    "dayMin": 6,
+    "dayMax": 13,
+    "weight": 1.4,
+    "repeatable": false,
+    "mission": true,
+    "arcLabel": "돌발 미션 · 피난민 연계",
+    "triggerHint": "피난민 기술자 합류 이후 돌발 미션",
+    "conditions": {
+      "all": [
+        {
+          "flag": "escapedRefugees",
+          "value": true
+        }
+      ]
+    },
+    "body": "합류한 피난민 기술자가 보호망 밖 구형 물류창고의 암호 키를 기억해 냈다. 위험한 외곽이지만 지금 출동하면 대량의 고등급 자재를 회수할 수 있다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "합동 원정대를 꾸려 전면 회수 작전을 감행한다",
+        "costs": {
+          "food": 4
+        },
+        "effects": {
+          "scrutiny": 4
+        },
+        "result": "피난민 기술자를 선두로 합동 원정대가 외곽 게이트를 통과했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "폐허 창고 합동 인양",
+          "baseChance": 0.58,
+          "trustScale": 0.009,
+          "minChance": 0.22,
+          "maxChance": 0.92,
+          "successEffects": {
+            "material": 14,
+            "trust": 4
+          },
+          "successResult": "구주민과 피난민이 완벽히 호흡을 맞춰 봉인 창고에서 귀중한 합금 자재를 가득 싣고 귀환했다.",
+          "failEffects": {
+            "material": 3,
+            "workforce": -6,
+            "trust": -3
+          },
+          "failResult": "외곽 진입 중 팀 간 의사소통이 어긋나 소량만 챙긴 채 부상자를 안고 퇴각했다."
+        }
+      },
+      {
+        "id": "B",
+        "label": "소규모 정찰조만 보내 안전한 부품만 챙긴다",
+        "effects": {
+          "material": 5,
+          "workforce": -2
+        },
+        "result": "큰 위험 없이 외곽 입구의 자재 상자 몇 개만 신속히 회수했다."
+      },
+      {
+        "id": "C",
+        "label": "외곽 출동은 너무 위험하다며 작전을 취소한다",
+        "effects": {
+          "workforce": 2,
+          "scrutiny": -3
+        },
+        "result": "인명 손실 위험을 원천 차단하고 내부 정비에 집중했다."
+      }
+    ]
+  },
+  {
+    "id": "E061",
+    "title": "밀수 브로커의 야간 위험 의뢰",
+    "category": "external",
+    "sender": "익명 중계 채널",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1.3,
+    "repeatable": false,
+    "mission": true,
+    "arcLabel": "돌발 미션 · 암시장 연계",
+    "triggerHint": "이전 비공식 거래 전력의 후속",
+    "conditions": {
+      "all": [
+        {
+          "flag": "blackMarketDeal",
+          "value": true
+        }
+      ]
+    },
+    "body": "지난 거래의 밀수 브로커가 다시 연락해 왔다. 중앙 보급선에서 흘러나온 군용 자재 화물을 오늘 밤 비밀 통로로 넘겨줄 테니 거래할지 결정하라고 한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "식량을 건네고 밀수 자재 화물을 인수한다",
+        "costs": {
+          "food": 8
+        },
+        "effects": {
+          "scrutiny": 6
+        },
+        "result": "야간 소등 시간, 밀수 통로로 운반 인력을 보냈다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "야간 밀수 은닉 작전",
+          "baseChance": 0.54,
+          "trustScale": 0.008,
+          "minChance": 0.2,
+          "maxChance": 0.9,
+          "successEffects": {
+            "material": 13
+          },
+          "successSetFlags": {
+            "smugglerDebt": true
+          },
+          "successResult": "주민 운반조가 입을 맞춘 덕분에 감시망을 피하고 대량의 자재를 창고로 옮겼다.",
+          "successSchedule": [
+            {
+              "eventId": "E062",
+              "delayDays": 2
+            }
+          ],
+          "failEffects": {
+            "material": 4,
+            "scrutiny": 10,
+            "trust": -3
+          },
+          "failSetFlags": {
+            "smugglerDebt": true
+          },
+          "failResult": "현장에서 내부 밀고가 터질 뻔한 소동이 벌어져 물자 일부만 챙긴 채 감시도가 크게 올랐다.",
+          "failSchedule": [
+            {
+              "eventId": "E062",
+              "delayDays": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "B",
+        "label": "더 이상 엮이지 않겠다며 채널을 영구 차단한다",
+        "effects": {
+          "scrutiny": -4,
+          "trust": 2
+        },
+        "setFlags": {
+          "blackMarketDeal": false,
+          "smugglerDebt": false
+        },
+        "result": "중계 코드를 삭제하고 비공식 거래선과의 연결을 완전히 끊어냈다."
+      },
+      {
+        "id": "C",
+        "label": "브로커의 접선 좌표를 중앙 관제국에 역제보한다",
+        "effects": {
+          "scrutiny": -11,
+          "trust": -5,
+          "material": 3
+        },
+        "setFlags": {
+          "blackMarketDeal": false,
+          "smugglerDebt": false
+        },
+        "result": "중앙 회수반이 밀수 조직을 소탕하고 포상 자재를 남겼지만, 지하 상인들의 원성이 높아졌다."
+      }
+    ]
+  },
+  {
+    "id": "E062",
+    "title": "중앙 세관의 불시 창고 수색",
+    "category": "order",
+    "sender": "중앙 물류 세관",
+    "dayMin": 6,
+    "dayMax": 13,
+    "weight": 1.4,
+    "repeatable": false,
+    "arcLabel": "연계 · 암시장 여파",
+    "triggerHint": "비공식 거래 흔적 추적",
+    "conditions": {
+      "any": [
+        {
+          "flag": "smugglerDebt",
+          "value": true
+        },
+        {
+          "flag": "blackMarketDeal",
+          "value": true
+        }
+      ]
+    },
+    "body": "중앙 세관 조사반이 예고 없이 도크에 착륙했다. 미등록 물품 유입 정황을 포착했다며 자재 창고와 거주구 창고를 전면 수색하겠다고 통보한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "주민들의 협조를 얻어 미등록 물자를 긴급 은폐한다",
+        "effects": {
+          "scrutiny": 3
+        },
+        "result": "세관원이 입구를 통과하기 전 창고반과 주민들에게 은폐를 지시했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "세관 수색 은폐 협조",
+          "baseChance": 0.52,
+          "trustScale": 0.01,
+          "minChance": 0.16,
+          "maxChance": 0.9,
+          "successEffects": {
+            "scrutiny": -4,
+            "trust": 4
+          },
+          "successSetFlags": {
+            "smugglerDebt": false
+          },
+          "successResult": "주민들이 한마음으로 장부와 상자를 감춰 주어 세관 조사반이 빈손으로 철수했다.",
+          "failEffects": {
+            "material": -9,
+            "scrutiny": 13,
+            "trust": -4
+          },
+          "failSetFlags": {
+            "smugglerDebt": false,
+            "underpaidSuspicion": true
+          },
+          "failResult": "수색 도중 숨겨 둔 밀수 상자가 발각되어 자재가 압수되고 감시도가 치솟았다."
+        }
+      },
+      {
+        "id": "B",
+        "label": "정규 자재를 벌과금 명목으로 내어주고 조사를 종결한다",
+        "costs": {
+          "material": 9
+        },
+        "effects": {
+          "scrutiny": -7
+        },
+        "setFlags": {
+          "blackMarketDeal": false,
+          "smugglerDebt": false
+        },
+        "result": "상당한 자재를 내준 대가로 세관 조사 보고서는 단순 재고 오차로 종결되었다."
+      },
+      {
+        "id": "C",
+        "label": "미등록 재고를 자진 신고하고 압수 처분을 받는다",
+        "effects": {
+          "material": -6,
+          "food": -6,
+          "scrutiny": -3,
+          "trust": -3
+        },
+        "setFlags": {
+          "blackMarketDeal": false,
+          "smugglerDebt": false
+        },
+        "result": "창고 일부 물자가 몰수되었지만 추가 징계 없이 상황이 정리되었다."
+      }
+    ]
+  },
+  {
+    "id": "E063",
+    "title": "중앙 선전 방송국 설치 지시",
+    "category": "order",
+    "sender": "중앙 홍보국",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1.2,
+    "repeatable": false,
+    "arcLabel": "연계 · 중앙 통제",
+    "triggerHint": "중앙 순응 또는 낮은 감시도",
+    "conditions": {
+      "any": [
+        {
+          "flag": "overpaidFavor",
+          "value": true
+        },
+        {
+          "resource": "scrutiny",
+          "op": "<=",
+          "value": 38
+        }
+      ]
+    },
+    "body": "중앙 홍보국이 HIVE-017 거주구 광장에 상시 선전 스피커와 규정 안내 전광판을 설치하라고 지시했다. 협조하면 식량 보급을 얹어 주겠다고 한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "광장에 선전 방송 설비를 전면 설치한다",
+        "effects": {
+          "food": 8,
+          "scrutiny": -8,
+          "trust": -6
+        },
+        "setFlags": {
+          "propagandaInstalled": true
+        },
+        "schedule": [
+          {
+            "eventId": "E067",
+            "delayDays": 2
+          }
+        ],
+        "result": "광장 전역에 중앙의 보호 계약 찬양 방송이 울려 퍼지기 시작했다. 주민들의 표정이 어두워졌다."
+      },
+      {
+        "id": "B",
+        "label": "음량을 최소로 줄여 형식적으로만 설치한다",
+        "costs": {
+          "material": 3
+        },
+        "effects": {
+          "scrutiny": -3,
+          "trust": 1
+        },
+        "setFlags": {
+          "propagandaInstalled": true
+        },
+        "schedule": [
+          {
+            "eventId": "E067",
+            "delayDays": 3
+          }
+        ],
+        "result": "규정상 설치 완료 보고를 올리면서도 거주구 소음을 최소화했다."
+      },
+      {
+        "id": "C",
+        "label": "전력 부족을 이유로 설치를 정중히 거절한다",
+        "effects": {
+          "scrutiny": 7,
+          "trust": 5
+        },
+        "setFlags": {
+          "refusedOrder": true
+        },
+        "result": "중앙의 눈총을 샀지만 주민들은 광장의 고요함을 지켜 준 결정을 환영했다."
+      }
+    ]
+  },
+  {
+    "id": "E064",
+    "title": "응급 보수 변압기 냉각관 파열",
+    "category": "facility",
+    "sender": "동력 제어실",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1.5,
+    "repeatable": false,
+    "mission": true,
+    "arcLabel": "돌발 미션 · 임시 보수 후폭풍",
+    "triggerHint": "이전 임시 응급 처치의 대가",
+    "conditions": {
+      "all": [
+        {
+          "flag": "conduitPatched",
+          "value": true
+        }
+      ]
+    },
+    "body": "앞서 임시방편으로 막아 둔 발전 계통 냉각관이 압력을 견디지 못하고 끝내 파열되었다! 뜨거운 증기가 작업 구역으로 뿜어져 나오고 있다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "예비 자재를 대량 투입해 배관 전체를 정식 교체한다",
+        "costs": {
+          "material": 10
+        },
+        "effects": {
+          "workforce": -2,
+          "trust": 3
+        },
+        "setFlags": {
+          "conduitPatched": false
+        },
+        "result": "큰 자재가 빠져나갔지만 노후 배관을 완전히 새것으로 갈아 끼워 위험을 뿌리 뽑았다."
+      },
+      {
+        "id": "B",
+        "label": "현장 기술반을 믿고 최소 자재로 긴급 차단 작전을 지휘한다",
+        "costs": {
+          "material": 4
+        },
+        "effects": {},
+        "result": "증기 속으로 긴급 정비조를 투입해 밸브 봉쇄 작전을 시작했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "냉각관 긴급 봉쇄",
+          "baseChance": 0.55,
+          "trustScale": 0.009,
+          "minChance": 0.18,
+          "maxChance": 0.9,
+          "successEffects": {
+            "trust": 4,
+            "workforce": -2
+          },
+          "successSetFlags": {
+            "conduitPatched": false
+          },
+          "successResult": "현장 정비원들이 두려움을 이기고 정확히 압력 밸브를 잠가 피해를 최소화했다.",
+          "failEffects": {
+            "workforce": -8,
+            "material": -5,
+            "trust": -4
+          },
+          "failSetFlags": {
+            "conduitPatched": false,
+            "protectionDamaged": true
+          },
+          "failResult": "차단이 지연되며 증기 화상 환자가 발생하고 외곽 보호망 전력까지 흔들렸다."
+        }
+      },
+      {
+        "id": "C",
+        "label": "해당 블록 전력을 통째로 내리고 자재 창고를 봉쇄한다",
+        "effects": {
+          "material": -8,
+          "workforce": -4,
+          "trust": -4
+        },
+        "setFlags": {
+          "conduitPatched": false
+        },
+        "result": "폭발은 막았지만 침수된 창고의 자재 상당수가 손상되어 폐기되었다."
+      }
+    ]
+  },
+  {
+    "id": "E065",
+    "title": "전임 관리자의 비밀 은닉고 발견",
+    "category": "info",
+    "sender": "시설 수색반",
+    "dayMin": 7,
+    "dayMax": 13,
+    "weight": 1.3,
+    "repeatable": false,
+    "arcLabel": "연계 · 전임자 기록",
+    "triggerHint": "전임자 일지 해독 결과",
+    "conditions": {
+      "all": [
+        {
+          "flag": "archiveFound",
+          "value": true
+        }
+      ]
+    },
+    "body": "전임 관리자 016의 일지에 적힌 배관 도면 좌표를 따라가자, 벽면 이중 격벽 뒤에서 미등록 비상 창고가 모습을 드러냈다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "은닉된 자재와 비상 식량을 하이브 비축고로 옮긴다",
+        "effects": {
+          "material": 10,
+          "food": 8,
+          "scrutiny": 5,
+          "trust": 3
+        },
+        "result": "전임자가 다음 관리자를 위해 남겨 둔 귀중한 자재와 압축 식량이 숨통을 틔워 주었다."
+      },
+      {
+        "id": "B",
+        "label": "자립 차폐 코어용 희귀 부품만 회수하고 나머지는 봉인한다",
+        "effects": {
+          "material": 6,
+          "trust": 5,
+          "scrutiny": 2
+        },
+        "unlockRecords": [
+          "L006"
+        ],
+        "result": "자립 설비에 필수적인 부품과 회로 기록을 조용히 확보했다."
+      },
+      {
+        "id": "C",
+        "label": "미등록 은닉 창고를 중앙 관제국에 공식 보고한다",
+        "effects": {
+          "scrutiny": -11,
+          "material": 4,
+          "trust": -4
+        },
+        "result": "중앙 회수반이 창고 내용물 대부분을 가져갔지만 관리자의 투명성이 높이 평가되었다."
+      }
+    ]
+  },
+  {
+    "id": "E066",
+    "title": "인접 하이브 HIVE-014 암호 교신",
+    "category": "info",
+    "sender": "구형 장거리 수신기",
+    "dayMin": 7,
+    "dayMax": 13,
+    "weight": 1.3,
+    "repeatable": false,
+    "arcLabel": "연계 · 외부 신호",
+    "triggerHint": "외부 신호 응답의 후속",
+    "conditions": {
+      "all": [
+        {
+          "flag": "secretSignal",
+          "value": true
+        }
+      ]
+    },
+    "body": "폐쇄 수신기에서 HIVE-014 관리자의 암호 문장이 도착했다. 그들은 식량이 바닥나고 있으며, 자재 혹은 자립 회로 기록과 맞교환하자고 제안한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "식량을 내어주고 자재 화물을 비밀 교환한다",
+        "costs": {
+          "food": 9
+        },
+        "effects": {
+          "material": 12,
+          "scrutiny": 7,
+          "trust": 2
+        },
+        "result": "무인 중계 카트를 통해 야간 물물교환이 성사되어 귀한 자재를 확보했다."
+      },
+      {
+        "id": "B",
+        "label": "자립 차폐망 회로 데이터만 공유받고 연대를 약속한다",
+        "costs": {
+          "food": 4
+        },
+        "effects": {
+          "trust": 5,
+          "scrutiny": 6
+        },
+        "setFlags": {
+          "archiveFound": true
+        },
+        "unlockRecords": [
+          "L006"
+        ],
+        "result": "HIVE-014가 보낸 차폐 회로 설계도가 단말기에 저장되었다. 자립의 가능성이 한층 선명해졌다."
+      },
+      {
+        "id": "C",
+        "label": "중앙 감청 위험이 크므로 교신을 종료한다",
+        "effects": {
+          "scrutiny": -5
+        },
+        "setFlags": {
+          "secretSignal": false
+        },
+        "result": "수신기 전원을 완전히 내려 외부 교신 흔적을 지웠다."
+      }
+    ]
+  },
+  {
+    "id": "E067",
+    "title": "선전 방송 해킹 소동",
+    "category": "order",
+    "sender": "광장 통제반",
+    "dayMin": 7,
+    "dayMax": 13,
+    "weight": 1.3,
+    "repeatable": false,
+    "arcLabel": "연계 · 선전 방송",
+    "triggerHint": "선전 방송 설치 이후 돌발 상황",
+    "conditions": {
+      "all": [
+        {
+          "flag": "propagandaInstalled",
+          "value": true
+        }
+      ]
+    },
+    "body": "광장에 설치한 중앙 선전 스피커에서 정규 방송 대신 \"할당량은 착취다\"라는 익명의 변조 음성이 30초간 송출되었다! 중앙 감시망이 반응하기 직전이다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "배선 노이즈 사고로 위장하고 주민들의 협조를 구한다",
+        "effects": {},
+        "result": "현장 기술자들과 입을 맞춰 단순 회로 혼선 보고서를 작성했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "송출 사고 은폐 협조",
+          "baseChance": 0.55,
+          "trustScale": 0.009,
+          "minChance": 0.2,
+          "maxChance": 0.9,
+          "successEffects": {
+            "scrutiny": -3,
+            "trust": 4
+          },
+          "successResult": "목격 주민들 모두가 단순 잡음이었다고 증언해 중앙 조사를 무사히 넘겼다.",
+          "failEffects": {
+            "scrutiny": 11,
+            "trust": -3
+          },
+          "failResult": "녹음 로그가 중앙 서버로 넘어가며 사상 통제 미흡 경고가 날아들었다."
+        }
+      },
+      {
+        "id": "B",
+        "label": "선전 스피커를 아예 철거하고 주민 편에 선다",
+        "effects": {
+          "trust": 7,
+          "scrutiny": 9
+        },
+        "setFlags": {
+          "propagandaInstalled": false,
+          "unionSupport": true
+        },
+        "result": "광장의 스피커가 철거되자 주민들 사이에서 환호가 터졌지만 중앙 감시도가 크게 뛰었다."
+      },
+      {
+        "id": "C",
+        "label": "광장 출입 기록을 중앙에 넘겨 용의자를 색출한다",
+        "effects": {
+          "scrutiny": -9,
+          "trust": -8,
+          "workforce": -3
+        },
+        "result": "중앙 감사관이 신속한 보고를 치하했지만 거주구 전체가 침묵에 잠겼다."
+      }
+    ]
+  },
+  {
+    "id": "E068",
+    "title": "하역장 대형 크레인 와이어 단선",
+    "category": "facility",
+    "sender": "하역 도크 관제",
+    "dayMin": 4,
+    "dayMax": 13,
+    "weight": 1.2,
+    "repeatable": false,
+    "mission": true,
+    "arcLabel": "돌발 미션 · 물류 사고",
+    "triggerHint": "자재 하역장 긴급 사고",
+    "body": "컨테이너 적재를 준비하던 대형 크레인의 주 와이어가 끊어지며 자재 팔레트가 허공에 위태롭게 매달렸다! 당장 조치하지 않으면 적재 자재가 추락해 파손된다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "예비 고장력 와이어와 자재를 투입해 안전하게 내린다",
+        "costs": {
+          "material": 8
+        },
+        "effects": {
+          "trust": 2,
+          "workforce": 1
+        },
+        "result": "예비 자재를 써서 보조 윈치를 즉시 결속해 화물과 인원을 모두 무사히 지켜냈다."
+      },
+      {
+        "id": "B",
+        "label": "하역반 전원을 동원해 수동 도르래로 화물을 받아낸다",
+        "effects": {
+          "workforce": -3
+        },
+        "result": "크레인 아래로 숙련 하역반이 투입되어 수동 하역 작전을 시작했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "수동 크레인 긴급 하역",
+          "baseChance": 0.56,
+          "trustScale": 0.009,
+          "minChance": 0.2,
+          "maxChance": 0.92,
+          "successEffects": {
+            "material": 2,
+            "trust": 3
+          },
+          "successResult": "하역반이 완벽한 호흡으로 팔레트를 안전 착지시켜 자재 손실을 막아냈다.",
+          "failEffects": {
+            "material": -9,
+            "workforce": -4,
+            "trust": -3
+          },
+          "failResult": "와이어가 끝내 끊어지며 자재 상자가 바닥에 충돌해 상당한 손실과 부상이 생겼다."
+        }
+      },
+      {
+        "id": "C",
+        "label": "인명 피해부터 막기 위해 작업자를 대피시키고 화물을 포기한다",
+        "effects": {
+          "material": -9,
+          "trust": 3
+        },
+        "result": "다친 사람은 없었지만 추락한 자재 화물이 산산조각 나 창고 재고가 크게 줄었다."
+      }
+    ]
+  },
+  {
+    "id": "E069",
+    "title": "외곽 보호망 지주 부식 균열",
+    "category": "facility",
+    "sender": "외벽 구조 진단반",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1.2,
+    "repeatable": false,
+    "mission": true,
+    "arcLabel": "돌발 미션 · 설비 노후",
+    "triggerHint": "보호망 구조 피로 경보",
+    "body": "외곽 보호망을 떠받치는 남쪽 주 지주에서 심각한 금속 피로 균열이 발견되었다. 방치하면 돔 차폐망 전체가 손상될 수 있다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "대량의 보강 자재를 투입해 지주를 완전 보수한다",
+        "costs": {
+          "material": 10
+        },
+        "effects": {
+          "trust": 3,
+          "scrutiny": -2
+        },
+        "setFlags": {
+          "protectionDamaged": false
+        },
+        "result": "두꺼운 합금 보강재를 덧대 지주를 완벽히 복구했다. 자재 창고는 얇아졌지만 돔은 단단해졌다."
+      },
+      {
+        "id": "B",
+        "label": "최소 자재로 주민 합동 용접 보강을 시도한다",
+        "costs": {
+          "material": 4
+        },
+        "effects": {
+          "workforce": -2
+        },
+        "result": "기술 주민들과 함께 고소 작업대에 올라 합동 용접을 시작했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "보호망 지주 합동 용접",
+          "baseChance": 0.55,
+          "trustScale": 0.009,
+          "minChance": 0.2,
+          "maxChance": 0.92,
+          "successEffects": {
+            "trust": 4
+          },
+          "successSetFlags": {
+            "protectionDamaged": false
+          },
+          "successResult": "숙련 용접공들의 헌신 덕분에 절반도 안 되는 자재로 지주 강도를 복원했다.",
+          "failEffects": {
+            "workforce": -4,
+            "trust": -3
+          },
+          "failSetFlags": {
+            "protectionDamaged": true,
+            "conduitPatched": true
+          },
+          "failResult": "용접 부위가 다시 벌어지며 보호망 출력에 결함이 생겼다."
+        }
+      },
+      {
+        "id": "C",
+        "label": "자재를 아끼고 임시 지지대만 세워 버틴다",
+        "effects": {
+          "trust": -3
+        },
+        "setFlags": {
+          "protectionDamaged": true,
+          "conduitPatched": true
+        },
+        "schedule": [
+          {
+            "eventId": "E064",
+            "delayDays": 2
+          }
+        ],
+        "result": "임시 지지대로 당장 붕괴는 막았지만 돔에서 불길한 진동이 계속 울린다."
+      }
+    ]
+  },
+  {
+    "id": "E070",
+    "title": "지하 수경재배실 펌프 침수",
+    "category": "facility",
+    "sender": "식량 재배 관리조",
+    "dayMin": 4,
+    "dayMax": 13,
+    "weight": 1.2,
+    "repeatable": false,
+    "mission": true,
+    "arcLabel": "돌발 미션 · 식량 설비",
+    "triggerHint": "수경재배실 비상 경보",
+    "body": "좌측 식량창고와 연결된 지하 수경재배실의 순환 펌프가 역류하며 침수되었다. 자재를 들여 교체하거나 인력을 급파해 배수해야 한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "예비 펌프 자재를 즉시 투입해 설비를 복구한다",
+        "costs": {
+          "material": 8
+        },
+        "effects": {
+          "food": 4,
+          "trust": 2
+        },
+        "result": "신규 펌프 모듈을 장착해 재배실 작물 피해를 막고 수확량까지 끌어올렸다."
+      },
+      {
+        "id": "B",
+        "label": "주민 자원봉사조와 함께 수동 배수 및 응급 수리에 나선다",
+        "effects": {
+          "workforce": -3
+        },
+        "result": "양수기와 양동이를 든 긴급 배수조가 지하실로 내려갔다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "수경재배실 긴급 배수",
+          "baseChance": 0.56,
+          "trustScale": 0.009,
+          "minChance": 0.2,
+          "maxChance": 0.92,
+          "successEffects": {
+            "food": 3,
+            "trust": 4
+          },
+          "successResult": "주민들이 팔을 걷어붙이고 물을 퍼낸 끝에 재배실 작물 대부분을 지켜냈다.",
+          "failEffects": {
+            "food": -9,
+            "workforce": -3,
+            "trust": -3
+          },
+          "failResult": "배수가 늦어지며 하단 재배 구역의 작물이 썩어 식량 재고에 큰 타격이 생겼다."
+        }
+      },
+      {
+        "id": "C",
+        "label": "침수 구역을 격리 폐쇄하고 자재와 인력을 보존한다",
+        "effects": {
+          "food": -10,
+          "trust": -2
+        },
+        "result": "침수된 재배 구역의 작물을 포기하는 대신 자재와 인력 소모를 피했다."
+      }
+    ]
+  },
+  {
+    "id": "E071",
+    "title": "폐기 구역 대형 합금 컨테이너 발굴",
+    "category": "external",
+    "sender": "외곽 탐사반",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1.1,
+    "repeatable": false,
+    "mission": true,
+    "arcLabel": "돌발 미션 · 자원 발굴",
+    "triggerHint": "대형 자재 확보 기회",
+    "body": "외곽 폐기 지대 토사 아래서 구시대 수송용 합금 컨테이너가 발견되었다. 자재가 절실한 상황이지만 지반이 불안정해 위험 부담이 크다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "작업반을 믿고 전면 인양 작전을 실행한다",
+        "costs": {
+          "food": 4
+        },
+        "effects": {
+          "scrutiny": 3
+        },
+        "result": "탐사반과 회수반이 도르래를 걸고 컨테이너 인양을 시작했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "합금 컨테이너 전면 인양",
+          "baseChance": 0.54,
+          "trustScale": 0.01,
+          "minChance": 0.18,
+          "maxChance": 0.92,
+          "successEffects": {
+            "material": 14,
+            "trust": 3
+          },
+          "successResult": "지반이 무너지기 직전 컨테이너를 통째로 끌어올려 막대한 자재를 확보했다!",
+          "failEffects": {
+            "material": 3,
+            "workforce": -7,
+            "trust": -4
+          },
+          "failResult": "토사가 무너져 내려 작업원 여럿이 다쳤고 부서진 잔해 일부만 챙겨 복귀했다."
+        }
+      },
+      {
+        "id": "B",
+        "label": "겉면의 안전한 철판만 조금 분해해 돌아온다",
+        "effects": {
+          "material": 5,
+          "workforce": -2
+        },
+        "result": "욕심내지 않고 당장 쓸 수 있는 합금판만 안전하게 떼어 왔다."
+      },
+      {
+        "id": "C",
+        "label": "발굴 좌표를 중앙 관제국에 보고해 점수를 딴다",
+        "effects": {
+          "scrutiny": -7,
+          "material": 2
+        },
+        "result": "중앙 회수선이 현장을 접수하며 관리자 보고 실적을 인정해 주었다."
+      }
+    ]
+  },
+  {
+    "id": "E072",
+    "title": "의무실 예방 접종 캠페인 성과",
+    "category": "resident",
+    "sender": "의무실 주임",
+    "dayMin": 7,
+    "dayMax": 13,
+    "weight": 1.3,
+    "repeatable": false,
+    "arcLabel": "연계 · 의무실 확충",
+    "triggerHint": "이전 의무실 투자 결실",
+    "conditions": {
+      "all": [
+        {
+          "flag": "clinicExpanded",
+          "value": true
+        }
+      ]
+    },
+    "body": "앞서 약품과 설비를 보강해 준 의무실이 계절성 호흡기 감염을 초기에 차단했다. 건강해진 작업 인력이 교대 현장으로 복귀하고 있다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "회복된 인력을 자재 정비·회수 라인에 투입한다",
+        "effects": {
+          "workforce": 7,
+          "material": 5,
+          "trust": 3
+        },
+        "result": "건강한 교대조가 합류하면서 현장 분위기와 자재 회수 효율이 함께 살아났다."
+      },
+      {
+        "id": "B",
+        "label": "의무실 성과를 거주구에 알리고 주민 휴식을 장려한다",
+        "effects": {
+          "workforce": 5,
+          "trust": 7,
+          "food": 3
+        },
+        "result": "거주구 곳곳에서 관리자에 대한 호평이 돌며 공동체 결속이 단단해졌다."
+      }
+    ]
+  },
+  {
+    "id": "E073",
+    "title": "임시 어린이 교실 개설 청원",
+    "category": "resident",
+    "sender": "거주구 부모 모임",
+    "dayMin": 2,
+    "dayMax": 11,
+    "weight": 1,
+    "repeatable": false,
+    "lowRisk": true,
+    "arcLabel": "도시 서사 · 거주구 생활",
+    "body": "부모들이 비어 있는 소형 보조 창고를 아이들 임시 교실로 꾸미고 싶다며 최소한의 보온 자재 지원을 청원했다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "보온 자재를 지원해 안전한 교실을 만들어 준다",
+        "costs": {
+          "material": 6
+        },
+        "effects": {
+          "trust": 6,
+          "scrutiny": 2
+        },
+        "schedule": [
+          {
+            "eventId": "E078",
+            "delayDays": 3
+          }
+        ],
+        "result": "보조 창고에 따뜻한 조명과 책상이 놓였다. 아이들의 웃음소리가 오랜만에 거주구에 퍼졌다."
+      },
+      {
+        "id": "B",
+        "label": "자재 지원은 어렵지만 빈 공간 사용만 허가한다",
+        "effects": {
+          "trust": 2
+        },
+        "result": "주민들이 스스로 버려진 상자를 모아 소박한 교실을 꾸몄다."
+      },
+      {
+        "id": "C",
+        "label": "모든 공간은 물류 비축용이라며 청원을 반려한다",
+        "effects": {
+          "material": 3,
+          "trust": -5,
+          "scrutiny": -3
+        },
+        "result": "창고는 자재 적재 공간으로 남았지만 부모들의 어깨가 축 처졌다."
+      }
+    ]
+  },
+  {
+    "id": "E074",
+    "title": "야간 배급 창고 도난 사건",
+    "category": "resident",
+    "sender": "배급소 당직자",
+    "dayMin": 3,
+    "dayMax": 13,
+    "weight": 1,
+    "repeatable": true,
+    "cooldownDays": 6,
+    "lowRisk": true,
+    "body": "새벽 사이 식량 배급고의 보조 자물쇠가 뜯겨 나가고 압축 식량 상자 몇 개가 사라졌다. 절박한 누군가의 소행으로 보인다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "처벌하지 않을 테니 자진 반납하라고 신뢰에 호소한다",
+        "effects": {},
+        "result": "거주구 게시판에 익명 반납함 설치와 배급 상담 안내를 띄웠다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "식량 자진 반납 호소",
+          "baseChance": 0.54,
+          "trustScale": 0.01,
+          "minChance": 0.18,
+          "maxChance": 0.9,
+          "successEffects": {
+            "food": 4,
+            "trust": 4
+          },
+          "successResult": "다음 날 아침 반납함에 식량 대부분이 돌아왔고, 굶던 세대에 공식 배급이 연결되었다.",
+          "failEffects": {
+            "food": -6,
+            "trust": -3
+          },
+          "failResult": "식량은 돌아오지 않았고 창고 보안이 허술하다는 소문만 퍼졌다."
+        }
+      },
+      {
+        "id": "B",
+        "label": "거주구 전체를 불시 수색하고 야간 통금을 건다",
+        "effects": {
+          "food": 2,
+          "trust": -6,
+          "scrutiny": -4
+        },
+        "result": "사라진 식량 일부를 되찾았지만, 강압적인 수색에 주민들의 반감이 깊어졌다."
+      },
+      {
+        "id": "C",
+        "label": "소동을 막기 위해 손실로 처리하고 자물쇠만 보강한다",
+        "costs": {
+          "material": 3
+        },
+        "effects": {
+          "food": -5,
+          "trust": 2
+        },
+        "result": "창고 잠금장치를 새로 바꾸고 조용히 사건을 덮었다."
+      }
+    ]
+  },
+  {
+    "id": "E075",
+    "title": "노후 난방관 동파 경보",
+    "category": "facility",
+    "sender": "거주구 설비팀",
+    "dayMin": 4,
+    "dayMax": 13,
+    "weight": 1.1,
+    "repeatable": false,
+    "body": "갑작스러운 외곽 한파로 중앙 거주구로 향하는 노후 난방 배관에 동파 균열이 생겼다. 자재를 들여 교체하거나 임시 보온으로 버텨야 한다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "자재를 투입해 난방 배관을 전면 교체한다",
+        "costs": {
+          "material": 7
+        },
+        "effects": {
+          "trust": 5,
+          "workforce": 3
+        },
+        "result": "거주구 난방이 완전히 복구되자 주민들이 추위를 잊고 다음 교대를 준비할 수 있었다."
+      },
+      {
+        "id": "B",
+        "label": "폐천과 테이프로 임시 보온만 해 두고 넘긴다",
+        "effects": {
+          "trust": -2,
+          "workforce": -2
+        },
+        "setFlags": {
+          "conduitPatched": true
+        },
+        "schedule": [
+          {
+            "eventId": "E064",
+            "delayDays": 2
+          }
+        ],
+        "result": "자재는 아꼈지만 약해진 배관 계통에 부담이 쌓이기 시작했다."
+      },
+      {
+        "id": "C",
+        "label": "거주구 난방을 줄이고 작업장 열원만 우선 유지한다",
+        "effects": {
+          "material": 3,
+          "trust": -6,
+          "workforce": -4,
+          "scrutiny": -2
+        },
+        "result": "공장 기계는 얼지 않았지만 차가운 숙소에서 밤을 보낸 주민들 사이에 감기가 돌았다."
+      }
+    ]
+  },
+  {
+    "id": "E076",
+    "title": "중앙 수송선 화물 품질 검사 강화",
+    "category": "order",
+    "sender": "중앙 물류 검수관",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1.1,
+    "repeatable": true,
+    "cooldownDays": 6,
+    "body": "중앙 검수관이 최근 외곽 하이브 납품 자재에서 불순물이 발견됐다며, HIVE-017도 추가 보강 자재를 미리 내놓거나 현장 재검수를 받으라고 통보했다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "보강 자재를 즉시 제출해 검수 절차를 무난히 넘긴다",
+        "costs": {
+          "material": 7
+        },
+        "effects": {
+          "scrutiny": -6
+        },
+        "result": "깔끔한 자재 납품으로 검수관이 만족하며 보고서에 이상 없음을 기록했다."
+      },
+      {
+        "id": "B",
+        "label": "작업반과 함께 밤샘 정밀 재선별 검수에 도전한다",
+        "effects": {
+          "workforce": -3
+        },
+        "result": "창고 자재 전량을 펼쳐 놓고 작업반과 함께 불순물 재선별에 착수했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "자재 정밀 재선별",
+          "baseChance": 0.56,
+          "trustScale": 0.009,
+          "minChance": 0.2,
+          "maxChance": 0.92,
+          "successEffects": {
+            "scrutiny": -4,
+            "trust": 3
+          },
+          "successResult": "작업반이 꼼꼼히 품질을 맞춰 준 덕분에 추가 자재 손실 없이 검수를 통과했다.",
+          "failEffects": {
+            "material": -6,
+            "scrutiny": 6,
+            "trust": -2
+          },
+          "failResult": "급하게 마친 선별에서 불량품이 적발되어 대체 자재를 뜯기고 감시도까지 올랐다."
+        }
+      },
+      {
+        "id": "C",
+        "label": "과도한 검수 요구라며 규정 항의를 보낸다",
+        "effects": {
+          "scrutiny": 8,
+          "trust": 4
+        },
+        "setFlags": {
+          "refusedOrder": true
+        },
+        "result": "당장 자재는 지켰지만 중앙 물류국이 HIVE-017을 요주의 구역으로 표시했다."
+      }
+    ]
+  },
+  {
+    "id": "E077",
+    "title": "외곽 폐설비 고압 케이블 절단 사고",
+    "category": "facility",
+    "sender": "전력 정비반",
+    "dayMin": 3,
+    "dayMax": 12,
+    "weight": 1,
+    "repeatable": true,
+    "cooldownDays": 6,
+    "lowRisk": true,
+    "body": "회수 구역으로 이어지는 고압 전력 케이블이 낙하물에 맞아 절단되었다. 복구하지 않으면 작업 효율과 설비 안전이 떨어진다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "규격 자재를 투입해 케이블을 정식 복구한다",
+        "costs": {
+          "material": 6
+        },
+        "effects": {
+          "workforce": 3,
+          "trust": 2
+        },
+        "result": "안정적인 전력 공급이 되살아나며 회수 구역 조명이 다시 밝아졌다."
+      },
+      {
+        "id": "B",
+        "label": "정비반의 숙련도를 믿고 우회 배선을 연결한다",
+        "effects": {
+          "workforce": -2
+        },
+        "result": "예비 전선을 끌어와 임시 우회 배선 작업에 돌입했다.",
+        "outcomeCheck": {
+          "type": "trust",
+          "label": "고압선 우회 배선",
+          "baseChance": 0.58,
+          "trustScale": 0.008,
+          "minChance": 0.22,
+          "maxChance": 0.92,
+          "successEffects": {
+            "material": 2,
+            "trust": 2
+          },
+          "successResult": "정비반이 깔끔하게 우회 회로를 잡아 자재를 아끼고 전력도 되살렸다.",
+          "failEffects": {
+            "workforce": -5,
+            "material": -4
+          },
+          "failResult": "합선 불꽃이 튀며 정비원이 다치고 보조 배전반 부품까지 타 버렸다."
+        }
+      },
+      {
+        "id": "C",
+        "label": "해당 구간을 차단하고 저전력 모드로 운용한다",
+        "effects": {
+          "material": -4,
+          "workforce": -2,
+          "trust": -2
+        },
+        "result": "사고 위험은 피했지만 작업장 일부가 멈춰 자재 확보량이 줄어들었다."
+      }
+    ]
+  },
+  {
+    "id": "E078",
+    "title": "임시 교실 아이들의 감사 벽화",
+    "category": "resident",
+    "sender": "거주구 대표",
+    "dayMin": 5,
+    "dayMax": 13,
+    "weight": 1.3,
+    "repeatable": false,
+    "arcLabel": "연계 · 임시 교실",
+    "triggerHint": "임시 어린이 교실 지원의 결실",
+    "body": "앞서 자재를 내어 만들어 준 임시 교실 아이들이 거주구 중앙 통로 벽면에 빛나는 육각 돔과 도시 그림을 그려 놓았다. 퇴근하던 작업반들이 발걸음을 멈추고 미소 짓는다.",
+    "choices": [
+      {
+        "id": "A",
+        "label": "벽화를 보존하고 교실에 간식 식량을 조금 더 보낸다",
+        "costs": {
+          "food": 4
+        },
+        "effects": {
+          "trust": 8,
+          "workforce": 5
+        },
+        "result": "작은 배려가 하이브 전체의 사기를 크게 끌어올렸다. 주민들이 내일 교대를 자원하고 있다."
+      },
+      {
+        "id": "B",
+        "label": "격려 메시지만 전하고 현 상태를 유지한다",
+        "effects": {
+          "trust": 5,
+          "workforce": 3
+        },
+        "result": "화려하진 않지만 사람 사는 온기가 돔 안쪽 통로에 조용히 머물렀다."
       }
     ]
   }

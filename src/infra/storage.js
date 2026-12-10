@@ -13,10 +13,11 @@ const DEFAULT_META = Object.freeze({
   selectedTitle: DEFAULT_MANAGER_TITLE,
   completedRuns: 0,
   settings: {
+    settingsRev: 2,
     muted: false,
     volume: 0.65,
     crtEnabled: true,
-    hoverPreviewOnly: false,
+    hoverPreviewOnly: true,
   },
 });
 
@@ -88,12 +89,16 @@ export function loadSaveState() {
   }
   try {
     const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object' && (parsed.version === 1 || parsed.version === 2)) {
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      (parsed.version === 1 || parsed.version === 2 || parsed.version === 3)
+    ) {
       return {
         status: 'migrated',
         state: null,
         reason:
-          'v2.1(납부 수량 선택·대재앙·특수 사건) 업데이트로 이전 진행 기록을 새로 초기화했습니다. (도감·엔딩·업적은 유지됩니다.)',
+          'v3.0(신뢰 확률 분기·연쇄 돌발 미션·밸런스 개편) 업데이트로 이전 진행 기록을 새로 초기화했습니다. (도감·엔딩·업적은 유지됩니다.)',
       };
     }
     if (!isValidSaveState(parsed)) {
@@ -166,6 +171,7 @@ export function loadMeta() {
           ? parsed.completedRuns
           : 0,
       settings: {
+        settingsRev: 2,
         muted: Boolean(parsed.settings?.muted ?? DEFAULT_META.settings.muted),
         volume:
           typeof parsed.settings?.volume === 'number' && Number.isFinite(parsed.settings.volume)
@@ -175,8 +181,9 @@ export function loadMeta() {
           typeof parsed.settings?.crtEnabled === 'boolean'
             ? parsed.settings.crtEnabled
             : DEFAULT_META.settings.crtEnabled,
+        // v3.0(settingsRev >= 2) 기본값: '마우스 올릴 때만'(true). 기존 v1 설정은 1회 기본값 전환 후 사용자 변경 유지
         hoverPreviewOnly:
-          typeof parsed.settings?.hoverPreviewOnly === 'boolean'
+          (parsed.settings?.settingsRev ?? 1) >= 2 && typeof parsed.settings?.hoverPreviewOnly === 'boolean'
             ? parsed.settings.hoverPreviewOnly
             : DEFAULT_META.settings.hoverPreviewOnly,
       },

@@ -142,9 +142,12 @@ for (const ev of events) {
 }
 
 let specialEventCount = 0;
+let missionEventCount = 0;
+let outcomeCheckCount = 0;
 for (const ev of events) {
   const ctx = `Event ${ev.id}`;
   if (ev.special) specialEventCount += 1;
+  if (ev.mission) missionEventCount += 1;
   if (!ev.title || !ev.body || !ev.sender) {
     fail(`${ctx}: missing title, body, or sender`);
   }
@@ -250,6 +253,55 @@ for (const ev of events) {
 
     if (ch.conditions) {
       validateConditionTree(ch.conditions, `${chCtx}.conditions`);
+    }
+
+    if (ch.outcomeCheck) {
+      outcomeCheckCount += 1;
+      const oc = ch.outcomeCheck;
+      const ocCtx = `${chCtx}.outcomeCheck`;
+      if (typeof oc !== 'object') {
+        fail(`${ocCtx}: must be an object`);
+      } else {
+        if (typeof oc.baseChance !== 'number' || oc.baseChance < 0 || oc.baseChance > 1) {
+          fail(`${ocCtx}: baseChance must be number in [0, 1]`);
+        }
+        if (oc.trustScale !== undefined && typeof oc.trustScale !== 'number') {
+          fail(`${ocCtx}: trustScale must be number`);
+        }
+        if (!oc.successResult || !oc.failResult) {
+          fail(`${ocCtx}: missing successResult or failResult`);
+        }
+        for (const effKey of ['successEffects', 'failEffects']) {
+          if (oc[effKey]) {
+            for (const [k, v] of Object.entries(oc[effKey])) {
+              if (!RESOURCE_KEYS.includes(k)) fail(`${ocCtx}.${effKey}: invalid resource key "${k}"`);
+              if (typeof v !== 'number') fail(`${ocCtx}.${effKey}: "${k}" must be number`);
+            }
+          }
+        }
+        for (const flagGroup of ['successSetFlags', 'failSetFlags']) {
+          if (oc[flagGroup]) {
+            for (const [k, v] of Object.entries(oc[flagGroup])) {
+              if (!FLAG_KEYS.includes(k)) fail(`${ocCtx}.${flagGroup}: invalid flag key "${k}"`);
+              if (typeof v !== 'boolean') fail(`${ocCtx}.${flagGroup}: "${k}" must be boolean`);
+            }
+          }
+        }
+        for (const schedGroup of ['successSchedule', 'failSchedule']) {
+          if (oc[schedGroup]) {
+            if (!Array.isArray(oc[schedGroup])) {
+              fail(`${ocCtx}.${schedGroup}: must be array`);
+            } else {
+              for (const item of oc[schedGroup]) {
+                if (!eventIds.has(item.eventId)) fail(`${ocCtx}.${schedGroup}: broken target "${item.eventId}"`);
+                if (!Number.isInteger(item.delayDays) || item.delayDays < 1) {
+                  fail(`${ocCtx}.${schedGroup}: delayDays must be positive integer`);
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 
@@ -368,5 +420,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[VALIDATE OK] ${events.length} events (${specialEventCount} special), ${disasters.length} disasters, ${records.length} records, ${endings.length} endings, ${achievements.length} achievements, ${intro.scenes.length} intro scenes verified with 0 errors.`,
+  `[VALIDATE OK] ${events.length} events (${specialEventCount} special, ${missionEventCount} missions, ${outcomeCheckCount} trust checks), ${disasters.length} disasters, ${records.length} records, ${endings.length} endings, ${achievements.length} achievements, ${intro.scenes.length} intro scenes verified with 0 errors.`,
 );

@@ -7,6 +7,7 @@ import { ENDING_IDS, PHASES, QUOTA_TABLE } from '../src/core/constants.js';
 import { computeDisasterChance, rollDailyDisaster } from '../src/core/disasters.js';
 import {
   applyChoice,
+  computeOutcomeSuccessChance,
   getChoiceAvailability,
   getQuotaOptions,
   proceedFromSettlement,
@@ -15,6 +16,7 @@ import {
   submitQuota,
 } from '../src/core/engine.js';
 import { selectNextEvent } from '../src/core/events.js';
+import { analyzePlayStyle } from '../src/core/playstyle.js';
 import { createInitialState } from '../src/core/state.js';
 
 const events = JSON.parse(
@@ -27,7 +29,7 @@ const achievements = JSON.parse(
   readFileSync(new URL('../src/data/achievements.json', import.meta.url), 'utf8'),
 );
 
-test('T01: 1일차 1교대 E019 A 선택 시 즉시 2교대 진입 및 v2.1 수입·지출 정산 공식 검증', () => {
+test('T01: 1일차 1교대 E019 A 선택 시 즉시 2교대 진입 및 v3.0 수입·지출 정산 공식 검증', () => {
   let state = createInitialState(12345, { phase: PHASES.MENU });
   state = startGame(state, events);
 
@@ -35,32 +37,32 @@ test('T01: 1일차 1교대 E019 A 선택 시 즉시 2교대 진입 및 v2.1 수�
   assert.equal(state.shift, 1);
   assert.equal(state.currentEventId, 'E019');
 
-  // 초기 자원 44/38/60/45/28 -> E019 A (scrutiny -5, trust -2) => 44/38/60/43/23
+  // 초기 자원 46/38/58/44/28 -> E019 A (scrutiny -5, trust -2) => 46/38/58/42/23
   state = applyChoice(state, 'A', events);
   assert.equal(state.phase, PHASES.EVENT);
   assert.equal(state.day, 1);
   assert.equal(state.shift, 2);
   assert.deepEqual(state.resources, {
-    food: 44,
+    food: 46,
     material: 38,
-    workforce: 60,
-    trust: 43,
+    workforce: 58,
+    trust: 42,
     scrutiny: 23,
   });
   assert.ok(state.unlockedRecords.includes('L001'));
 
-  // 직접 정산 검증 (W=60, S=23 -> foodProd=4, matProd=6, sup=+2/+2, foodCons=-11, matUpkeep=-4, fatigue=-2)
-  // F: 44 + 4 + 2 - 11 = 39 | M: 38 + 6 + 2 - 4 = 42 | W: 60 - 2 = 58 | T: 43 | S: 23
+  // 직접 정산 검증 (W=58, S=23 -> foodProd=3(÷15), matProd=4(÷12), sup=+2/+2, foodCons=-9, matUpkeep=-4, fatigue=-2)
+  // F: 46 + 3 + 2 - 9 = 42 | M: 38 + 4 + 2 - 4 = 40 | W: 58 - 2 = 56 | T: 42 | S: 23
   const settleTest = { ...state, phase: PHASES.RESULT };
   const afterDay1 = runSettlement(settleTest, events);
   assert.equal(afterDay1.phase, PHASES.EVENT);
   assert.equal(afterDay1.day, 2);
   assert.equal(afterDay1.shift, 1);
   assert.deepEqual(afterDay1.resources, {
-    food: 39,
-    material: 42,
-    workforce: 58,
-    trust: 43,
+    food: 42,
+    material: 40,
+    workforce: 56,
+    trust: 42,
     scrutiny: 23,
   });
 });
@@ -72,9 +74,9 @@ test('T02: S=59 지원 O / S=60 지원 X / 5일차+ 감시 압박(+3) / S>=100 T
   s59.resources = { food: 50, material: 50, workforce: 75, trust: 50, scrutiny: 59 };
   s59 = runSettlement(s59, events);
   assert.equal(s59.lastDailySummary.supportActive, true);
-  // F: 50 + 5 + 2 - 11 = 46, M: 50 + 7 + 2 - 4 = 55, W: 75 - 2 = 73
-  assert.equal(s59.resources.food, 46);
-  assert.equal(s59.resources.material, 55);
+  // F: 50 + 5 + 2 - 9 = 48, M: 50 + 6(75/12) + 2 - 4 = 54, W: 75 - 2 = 73
+  assert.equal(s59.resources.food, 48);
+  assert.equal(s59.resources.material, 54);
   assert.equal(s59.resources.workforce, 73);
   assert.equal(s59.endingId, null);
 
@@ -84,9 +86,9 @@ test('T02: S=59 지원 O / S=60 지원 X / 5일차+ 감시 압박(+3) / S>=100 T
   s60.resources = { food: 50, material: 50, workforce: 75, trust: 50, scrutiny: 60 };
   s60 = runSettlement(s60, events);
   assert.equal(s60.lastDailySummary.supportActive, false);
-  // F: 50 + 5 - 11 = 44, M: 50 + 7 - 4 = 53, S: 60 + 3 = 63
-  assert.equal(s60.resources.food, 44);
-  assert.equal(s60.resources.material, 53);
+  // F: 50 + 5 - 9 = 46, M: 50 + 6 - 4 = 52, S: 60 + 3 = 63
+  assert.equal(s60.resources.food, 46);
+  assert.equal(s60.resources.material, 52);
   assert.equal(s60.resources.scrutiny, 63);
   assert.equal(s60.endingId, null);
 
@@ -102,11 +104,11 @@ test('T02: S=59 지원 O / S=60 지원 X / 5일차+ 감시 압박(+3) / S>=100 T
 });
 
 test('T03: 납부 기준치 일치 시 standard 성공(paidCount+1), 부족 시 skip 처리(missedQuota+1, S+22)', () => {
-  const req3 = QUOTA_TABLE[3]; // 14
-  // W=40(matProd=4), S=60(sup=0), matUpkeep=-4 -> 자재 순변동 0!
+  const req3 = QUOTA_TABLE[3]; // 15
+  // W=48(matProd=4), S=60(sup=0), matUpkeep=-4 -> 자재 순변동 0!
   let passState = createInitialState(200, { phase: PHASES.RESULT });
   passState.day = 3;
-  passState.resources = { food: 50, material: req3, workforce: 40, trust: 50, scrutiny: 60 };
+  passState.resources = { food: 50, material: req3, workforce: 48, trust: 50, scrutiny: 60 };
   passState = runSettlement(passState, events);
   assert.equal(passState.lastDailySummary.quota.tier, 'standard');
   assert.equal(passState.lastDailySummary.quota.paid, true);
@@ -118,7 +120,7 @@ test('T03: 납부 기준치 일치 시 standard 성공(paidCount+1), 부족 시 
   // 1 부족 -> auto에서 skip 처리 (자재 보존, S+22, T-5, missedQuota+1)
   let failState = createInitialState(200, { phase: PHASES.RESULT });
   failState.day = 3;
-  failState.resources = { food: 50, material: req3 - 1, workforce: 40, trust: 50, scrutiny: 60 };
+  failState.resources = { food: 50, material: req3 - 1, workforce: 48, trust: 50, scrutiny: 60 };
   failState = runSettlement(failState, events);
   assert.equal(failState.lastDailySummary.quota.tier, 'skip');
   assert.equal(failState.lastDailySummary.quota.missed, true);
@@ -274,7 +276,7 @@ test('T07: E023 조건 충족 시 10~13일 우선 등장 및 14일 E024 C -> 납
 test('T08: src/core 순수성 검사 (브라우저 전역·Math.random 미사용)', () => {
   const coreDir = new URL('../src/core/', import.meta.url);
   const files = readdirSync(coreDir).filter((f) => f.endsWith('.js'));
-  assert.ok(files.length >= 7);
+  assert.ok(files.length >= 8);
   const forbidden = [/\bwindow\b/, /\bdocument\b/, /\blocalStorage\b/, /Math\.random\s*\(/];
   for (const file of files) {
     const content = readFileSync(new URL(file, coreDir), 'utf8');
@@ -375,24 +377,24 @@ test('T11: 매 납부일 자재 제출 4단계 선택(많이 냄/평균치/적�
   // 3일차 야간 선택 -> PHASES.QUOTA 진입
   const quotaState = applyChoice(base, 'C', events);
   assert.equal(quotaState.phase, PHASES.QUOTA);
-  assert.equal(quotaState.pendingQuota.required, QUOTA_TABLE[3]); // 14
+  assert.equal(quotaState.pendingQuota.required, QUOTA_TABLE[3]); // 15
 
   const opts = getQuotaOptions(quotaState);
   assert.deepEqual(
     opts.map((o) => [o.id, o.amount, o.available]),
     [
-      ['overpay', 21, true],
-      ['standard', 14, true],
-      ['underpay', 7, true],
+      ['overpay', 23, true],
+      ['standard', 15, true],
+      ['underpay', 8, true],
       ['skip', 0, true],
     ],
   );
 
-  // 1) 많이 냄 (overpay): 자재 -21, 감시도 -12, paidCount +1, overpaidFavor=true
+  // 1) 많이 냄 (overpay): 자재 -23, 감시도 -12, paidCount +1, overpaidFavor=true
   const afterOver = submitQuota(quotaState, 'overpay', events);
   assert.equal(afterOver.phase, PHASES.EVENT);
   assert.equal(afterOver.day, 4);
-  assert.equal(afterOver.resources.material, quotaState.resources.material - 21);
+  assert.equal(afterOver.resources.material, quotaState.resources.material - 23);
   assert.equal(afterOver.resources.scrutiny, quotaState.resources.scrutiny - 12);
   assert.equal(afterOver.paidCount, 1);
   assert.equal(afterOver.overpaidCount, 1);
@@ -400,9 +402,9 @@ test('T11: 매 납부일 자재 제출 4단계 선택(많이 냄/평균치/적�
   // 멱등성: 이미 완료된 상태에 submitQuota 재호출 무시
   assert.deepEqual(submitQuota(afterOver, 'overpay', events), afterOver);
 
-  // 2) 적게 냄 (underpay): 자재 -7, 감시도 +9, paidCount 변화 X, missedQuota 변화 X, underpaidSuspicion=true
+  // 2) 적게 냄 (underpay): 자재 -8, 감시도 +9, paidCount 변화 X, missedQuota 변화 X, underpaidSuspicion=true
   const afterUnder = submitQuota(quotaState, 'underpay', events);
-  assert.equal(afterUnder.resources.material, quotaState.resources.material - 7);
+  assert.equal(afterUnder.resources.material, quotaState.resources.material - 8);
   assert.equal(afterUnder.resources.scrutiny, quotaState.resources.scrutiny + 9);
   assert.equal(afterUnder.paidCount, 0);
   assert.equal(afterUnder.missedQuota, 0);
@@ -496,4 +498,128 @@ test('T13: 경로·보유 자원·감시도 기반 특수 사건(E041~E052) 우�
   lowFood.resources = { food: 15, material: 30, workforce: 55, trust: 50, scrutiny: 30 };
   const pickFood = selectNextEvent(lowFood, events);
   assert.equal(pickFood.eventId, 'E048');
+});
+
+test('T14: 주민 신뢰도 기반 확률 분기(outcomeCheck) 계산, 결정론성 및 성공·실패 분기 검증', () => {
+  const e055 = events.find((e) => e.id === 'E055');
+  const checkSpec = e055.choices[0].outcomeCheck;
+
+  const lowTrustState = createInitialState(1401, { phase: PHASES.EVENT });
+  lowTrustState.resources.trust = 20;
+  const highTrustState = createInitialState(1401, { phase: PHASES.EVENT });
+  highTrustState.resources.trust = 85;
+
+  const pLow = computeOutcomeSuccessChance(lowTrustState, checkSpec);
+  const pHigh = computeOutcomeSuccessChance(highTrustState, checkSpec);
+  assert.ok(pHigh > pLow, '주민 신뢰가 높을수록 성공 확률이 높아야 한다');
+  assert.ok(pLow >= checkSpec.minChance && pHigh <= checkSpec.maxChance);
+
+  // 결정론성: 동일 시드·상태에서 applyChoice 2회 결과가 완전히 동일
+  const base = createInitialState(1402, { phase: PHASES.EVENT });
+  base.day = 6;
+  base.shift = 1;
+  base.currentEventId = 'E055';
+  base.flags.strikeActive = true;
+  base.resources = { food: 40, material: 30, workforce: 55, trust: 50, scrutiny: 30 };
+  const r1 = applyChoice(base, 'A', events);
+  const r2 = applyChoice(base, 'A', events);
+  assert.deepEqual(r1, r2);
+  assert.equal(r1.lastChoiceSnapshot.outcome.checked, true);
+  assert.equal(r1.playStats.trustChecksTotal, 1);
+
+  // 여러 시드 중 성공과 실패가 모두 실제로 분기되는지 검증
+  let sawSuccess = false;
+  let sawFail = false;
+  for (let seed = 1; seed <= 80; seed += 1) {
+    const probe = createInitialState(seed, { phase: PHASES.EVENT });
+    probe.day = 6;
+    probe.shift = 1;
+    probe.currentEventId = 'E055';
+    probe.flags.strikeActive = true;
+    probe.resources = { food: 40, material: 30, workforce: 55, trust: 50, scrutiny: 30 };
+    const out = applyChoice(probe, 'A', events);
+    if (out.lastChoiceSnapshot.outcome.succeeded) {
+      sawSuccess = true;
+      assert.equal(out.flags.strikeActive, false);
+      assert.equal(out.playStats.trustChecksPassed, 1);
+    } else {
+      sawFail = true;
+      assert.equal(out.playStats.trustChecksFailed, 1);
+    }
+    if (sawSuccess && sawFail) break;
+  }
+  assert.ok(sawSuccess && sawFail, '시드 변화에 따라 성공·실패 분기가 모두 발생해야 한다');
+});
+
+test('T15: 신뢰 반응 특수 사건(시위 E053 · 파업 E054 · 정비단 E056) 및 선택 연쇄 예약 검증', () => {
+  // 1) 저신뢰(trust <= 32) -> E053 거주구 시위 우선 출현
+  const lowTrust = createInitialState(1501, { phase: PHASES.EVENT });
+  lowTrust.day = 5;
+  lowTrust.shift = 1;
+  lowTrust.todayEventIds = [];
+  lowTrust.resources = { food: 45, material: 35, workforce: 55, trust: 28, scrutiny: 30 };
+  const pickLow = selectNextEvent(lowTrust, events);
+  assert.equal(pickLow.eventId, 'E053');
+
+  // 2) 고신뢰(trust >= 70) -> E056 주민 자발 정비단 출현 -> A 선택 시 civicBrigade=true & E057 예약
+  const highTrust = createInitialState(1502, { phase: PHASES.EVENT });
+  highTrust.day = 6;
+  highTrust.shift = 1;
+  highTrust.todayEventIds = [];
+  highTrust.resources = { food: 45, material: 35, workforce: 55, trust: 74, scrutiny: 30 };
+  const pickHigh = selectNextEvent(highTrust, events);
+  assert.equal(pickHigh.eventId, 'E056');
+
+  highTrust.currentEventId = 'E056';
+  highTrust.seenEvents = pickHigh.seenEvents;
+  const afterBrigade = applyChoice(highTrust, 'A', events);
+  assert.equal(afterBrigade.flags.civicBrigade, true);
+  assert.ok(afterBrigade.queuedEvents.some((q) => q.eventId === 'E057' && q.dueDay === 8));
+
+  // 3) 선택 연쇄: E004 B(피난민 거절) -> refugeeRejected=true & E058 후속 사건 예약
+  const refRun = createInitialState(1503, { phase: PHASES.EVENT });
+  refRun.day = 4;
+  refRun.shift = 1;
+  refRun.currentEventId = 'E004';
+  const afterRef = applyChoice(refRun, 'B', events);
+  assert.equal(afterRef.flags.refugeeRejected, true);
+  assert.ok(afterRef.queuedEvents.some((q) => q.eventId === 'E058'));
+});
+
+test('T16: 엔딩 플레이 스타일 분석기(analyzePlayStyle) 성향별 요약 및 지표 검증', () => {
+  // 친중앙 충성 성향
+  const orgState = createInitialState(1601, { phase: PHASES.ENDING });
+  orgState.endingId = ENDING_IDS.MODEL_HIVE;
+  orgState.finalStance = 'comply';
+  orgState.paidCount = 5;
+  orgState.overpaidCount = 3;
+  orgState.resources = { food: 35, material: 45, workforce: 55, trust: 38, scrutiny: 18 };
+  orgState.playStats.orgScore = 90;
+  orgState.playStats.residentScore = 20;
+  orgState.playStats.materialGained = 60;
+  const orgStyle = analyzePlayStyle(orgState);
+  assert.equal(orgStyle.code, 'STYLE-ORG');
+  assert.ok(orgStyle.orgLeanPct > orgStyle.residentLeanPct);
+  assert.equal(orgStyle.orgLeanPct + orgStyle.residentLeanPct, 100);
+  assert.ok(orgStyle.summaryLines.length >= 2);
+
+  // 친주민 방패 성향
+  const resState = createInitialState(1602, { phase: PHASES.ENDING });
+  resState.endingId = ENDING_IDS.INDEPENDENT_HIVE;
+  resState.finalStance = 'independent';
+  resState.flags.civicBrigade = true;
+  resState.flags.unionSupport = true;
+  resState.resources = { food: 48, material: 28, workforce: 60, trust: 82, scrutiny: 54 };
+  resState.playStats.residentScore = 110;
+  resState.playStats.orgScore = 15;
+  resState.playStats.trustChecksTotal = 4;
+  resState.playStats.trustChecksPassed = 4;
+  const resStyle = analyzePlayStyle(resState);
+  assert.equal(resStyle.code, 'STYLE-RES');
+  assert.ok(resStyle.residentLeanPct > resStyle.orgLeanPct);
+  assert.ok(resStyle.highlights.some((h) => h.text.includes('신뢰 작전 4/4')));
+  assert.equal(
+    resStyle.resourceShares.food + resStyle.resourceShares.material + resStyle.resourceShares.workforce,
+    100,
+  );
 });

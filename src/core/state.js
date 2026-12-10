@@ -120,11 +120,39 @@ function clonePendingQuota(pq) {
   };
 }
 
+export function createInitialPlayStats() {
+  return {
+    residentScore: 0,
+    orgScore: 0,
+    foodGained: 0,
+    materialGained: 0,
+    workforceGained: 0,
+    foodSpent: 0,
+    materialSpent: 0,
+    trustChecksTotal: 0,
+    trustChecksPassed: 0,
+    trustChecksFailed: 0,
+    missionsTotal: 0,
+    missionsSucceeded: 0,
+    specialEventsSeen: 0,
+    chainedEventsSeen: 0,
+    choicesMade: 0,
+  };
+}
+
+function clonePlayStats(stats) {
+  return {
+    ...createInitialPlayStats(),
+    ...(stats || {}),
+  };
+}
+
 export function cloneState(state) {
   return {
     ...state,
     resources: { ...state.resources },
     flags: { ...state.flags },
+    playStats: clonePlayStats(state.playStats),
     seenEvents: [...state.seenEvents],
     eventLastSeenDay: { ...(state.eventLastSeenDay || {}) },
     todayEventIds: [...(state.todayEventIds || [])],
@@ -136,6 +164,7 @@ export function cloneState(state) {
       ...(h.deltas ? { deltas: { ...h.deltas } } : {}),
       ...(h.afterResources ? { afterResources: { ...h.afterResources } } : {}),
       ...(h.setFlags ? { setFlags: { ...h.setFlags } } : {}),
+      ...(h.outcome ? { outcome: { ...h.outcome } } : {}),
     })),
     weeklyAccumulator: cloneWeeklyAccumulator(state.weeklyAccumulator),
     pendingQuota: clonePendingQuota(state.pendingQuota),
@@ -155,6 +184,7 @@ export function cloneState(state) {
           setFlags: { ...(state.lastChoiceSnapshot.setFlags || {}) },
           newlyUnlockedRecords: [...(state.lastChoiceSnapshot.newlyUnlockedRecords || [])],
           scheduledEvents: (state.lastChoiceSnapshot.scheduledEvents || []).map((s) => ({ ...s })),
+          outcome: state.lastChoiceSnapshot.outcome ? { ...state.lastChoiceSnapshot.outcome } : null,
         }
       : null,
     lastDailySummary: state.lastDailySummary
@@ -188,6 +218,7 @@ export function createInitialState(seed = 20261208, options = {}) {
     phase: initialPhase,
     resources: { ...INITIAL_RESOURCES },
     flags: { ...INITIAL_FLAGS },
+    playStats: createInitialPlayStats(),
     paidCount: 0,
     missedQuota: 0,
     overpaidCount: 0,

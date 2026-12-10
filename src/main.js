@@ -174,16 +174,8 @@ function triggerResourceDeltaFlash(beforeResources, afterResources) {
       hasAny = true;
     }
   }
-  if (!hasAny) {
-    recentResourceDeltas = null;
-    return;
-  }
-  recentResourceDeltas = diff;
-  deltaFlashTimer = setTimeout(() => {
-    deltaFlashTimer = null;
-    recentResourceDeltas = null;
-    renderer.clearResourceDeltaBadges();
-  }, 2600);
+  // v3.0: 다음 선택/행동이 일어날 때까지 직전 자원 변동 배지를 유지한다 (2.6초 자동 삭제 제거)
+  recentResourceDeltas = hasAny ? diff : null;
 }
 
 function awardAchievementsIfAny(nextState) {
@@ -485,6 +477,15 @@ const actions = {
       if (newIds.length > 0) {
         renderer.showToast(`새 도감 해금: [${newIds.join(', ')}]`);
       }
+    } else if (next.lastChoiceSnapshot?.outcome?.checked) {
+      const oc = next.lastChoiceSnapshot.outcome;
+      if (oc.succeeded) {
+        audio.playRecordUnlock();
+        renderer.showToast(`[${oc.label} 성공 · ${oc.chance}%] 주민들의 협조로 작전을 완수했습니다.`);
+      } else {
+        audio.playAlert();
+        renderer.showToast(`[${oc.label} 실패 · ${oc.chance}%] 현장 협조 부족으로 차질이 생겼습니다.`);
+      }
     } else {
       audio.playConfirm();
     }
@@ -518,6 +519,7 @@ const actions = {
     if (!state || state.phase !== PHASES.SETTLEMENT) return;
     const next = proceedFromSettlement(state);
     if (next === state) return;
+    recentResourceDeltas = null;
 
     if (next.phase === PHASES.ENDING && next.endingId) {
       eventPopupOpen = false;
@@ -645,6 +647,11 @@ const actions = {
     };
     saveMeta(meta);
     audio.playHover();
+    renderer.showToast(
+      meta.settings.hoverPreviewOnly
+        ? '선택지 예상 변동: 마우스 올릴 때만 표시로 변경했습니다.'
+        : '선택지 예상 변동: 항상 표시로 변경했습니다.',
+    );
     renderAll();
   },
 

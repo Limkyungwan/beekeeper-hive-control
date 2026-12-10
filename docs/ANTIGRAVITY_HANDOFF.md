@@ -1,7 +1,7 @@
 # Antigravity 작업 현황 및 세션 인계서 (BEEKEEPER : HIVE CONTROL)
 
-- **최종 갱신일**: 2026-12-08
-- **현재 버전**: v2.2.4 (5장면 세계관 오프닝 인트로 도입 · 아카이브/안내 가독성 & 자원 아이콘 가이드)
+- **최종 갱신일**: 2026-12-10
+- **현재 버전**: v3.0 (신뢰도 확률 분기·시위/파업/정비단 특수 사건, 자재·인력 재밸런싱, 78사건 연쇄·돌발 미션, 6종 도시 이미지 완성, 지속형 변동 배지, `마우스 올릴 때만` 기본 전환, 엔딩 운영 스타일 분석, 주간 보고서 전면 개편)
 - **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
 - **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 치트: `?debug=1`)
 - **동일 내용 평문 파일**: [WORK_STATUS.txt](./WORK_STATUS.txt)
@@ -34,7 +34,8 @@
 | `5ab5d35` | v2.2.1: 배경 전체 관제 연대기 + 하단 보고 열기 바 복원 및 옛 브라운관(CRT) 볼록 유리 사건·납부 선택 팝업 적용 |
 | `fd8cc21` | v2.2.2: 선택 팝업 간헐적 깜빡임 버그 수정(`deltaFlashTimer` 전체 재렌더 제거 -> `clearResourceDeltaBadges()` 부분 갱신 + `lastAnimatedPopupKey` 최초 1회 점등 가드), 눈이 편안한 CRT 미세 노이즈·완만한 형광 스윕 추가(`crt-off`/`prefers-reduced-motion` 존중), 정기 납부 팝업에 트럭 vs 컨테이너 비교 후 선정된 **열린 철제 컨테이너 박스(`CTR-017`)** 실시간 4단계(150%/100%/50%/0%) 크레이트 적재 SVG 뷰포트 적용 |
 | `d340e7d` | v2.2.3: 긴 줄글 가독성 전면 개선(`splitReadableSentences` / `renderReadableLines` / `renderReadableParagraphs` + `word-break: keep-all`): 아카이브 기밀 도감·엔딩(요약+에필로그 문단 구분)·업적, 사건 브리핑, 연대기, 엔딩 화면, 툴팁에 문장부호 기반 줄바꿈 및 문단 구분 적용; 게임 안내(`tutorial`) 모달을 기존 5대 자원 아이콘(`createResourceIcon`) 기반 카드·2단 수입/지출 비교·4단계 납부 칩 그리드로 전면 재구성 |
-| `v2.2.4` | 세계관 오프닝 인트로 도입(`src/data/intro.json` 5장면 + `validate-data.mjs` 검증 + `storage.js` `introSeen` 기록): 최초 방문 자동 재생(약 25~30초), 장면별 산업·관제 시각 연출(외부 위협 레이더 SVG → BEEKEEPER 보호망 도식 SVG → 하이브 전경 → HIVE-017 전임자 배제 → 중앙 관제국 권한 이관 및 `업무 시작`), 클릭/키보드 진행·건너뛰기·메뉴 `오프닝 인트로` 재시청 및 `?intro=1` 지원 |
+| `9476f83` | v2.2.4: 세계관 오프닝 인트로 도입(`src/data/intro.json` 5장면 + `validate-data.mjs` 검증 + `storage.js` `introSeen` 기록): 최초 방문 자동 재생(약 25~30초), 장면별 산업·관제 시각 연출, 클릭/키보드 진행·건너뛰기·메뉴 `오프닝 인트로` 재시청 및 `?intro=1` 지원 |
+| `v3.0` | 대규모 서사·신뢰·밸런스·UI 개편 (9대 개선): (1) 선택 직후 자원 변동 배지 다음 선택까지 유지, (2) `선택지 예상 변동 표시` 기본값 `마우스 올릴 때만` 전환(‘호버’ 용어 제거 + 메뉴/팝업/안내 설정 안내), (3) 6번째 도시 상태 이미지 `public/images/city-low-workforce.jpg` 생성·적용, (4) 주민 신뢰 기반 사건 성공률 분기(`outcomeCheck` 20건) 및 시위(`E053`)·파업(`E054`)·태업(`E055`)/자발 정비단(`E056`)·제보망(`E057`) 특수 사건 + 툴팁/안내 갱신, (5) 자재·인력 밸런스 재조정(초기 46/38/58/44/28, 자재 생산 `÷12`, 식량 소비 `-9`, 납부 `15/22/26/30/26`, 유지·긴급 자재 소모 미션), (6~7) 선택 연쇄·돌발 미션(8건) 포함 총 **78사건**·플래그 18종 확장, (8) 엔딩 **관리자 운영 스타일 분석**(`src/core/playstyle.js`), (9) 주간 보고서 전면 개편(01 무계산식 통합 수입/지출 · 02 납부 실패/재앙 위주 간결화 · 03 대형 히어로 자원 변화 그래프), `SAVE_SCHEMA_VERSION = 4`, `T01~T16` |
 
 ---
 
@@ -55,32 +56,34 @@ beekeeper-hive-control/
 ├── src/
 │   ├── main.js                        # 상태 관리, 팝업 제어(eventPopupOpen), 실시간 델타 플래시, 키보드 단축키
 │   ├── core/                          # 순수 게임 로직 (브라우저 전역·Math.random 금지)
-│   │   ├── constants.js               # 상수, 3교대, 납부 4단계, 수입·지출 공식, 대재앙 설정, 플래그 11종
+│   │   ├── constants.js               # 상수, 3교대, 납부 4단계, v3.0 수입·지출 공식, 대재앙 설정, 플래그 18종
 │   │   ├── prng.js                    # Mulberry32 결정론적 시드 난수 생성기
-│   │   ├── state.js                   # 초기 상태 생성(v3), pendingQuota, 주간 누적기, clamp
+│   │   ├── state.js                   # 초기 상태 생성(v4), pendingQuota, playStats, 주간 누적기, clamp
 │   │   ├── conditions.js              # 선언적 조건 평가기 (all/any, resource/flag/stat)
 │   │   ├── disasters.js               # 확률적 대재앙 발생 확률 계산 및 결정론적 추첨
-│   │   ├── events.js                  # 사건 우선순위, 특수 사건(하루 1건), 쿨다운, 당일 중복 방지
-│   │   ├── engine.js                  # 선택 적용, 4단계 납부(submitQuota), 일일/주간 정산, 6엔딩 판정
-│   │   └── achievements.js            # 12종 업적 달성 판정
+│   │   ├── events.js                  # 사건 우선순위, 특수/연쇄 사건(하루 1건), 쿨다운, 당일 중복 방지
+│   │   ├── engine.js                  # 선택 적용, 신뢰 확률 판정(outcomeCheck), 4단계 납부, 정산, 6엔딩 판정
+│   │   ├── achievements.js            # 12종 업적 달성 판정
+│   │   └── playstyle.js               # 엔딩 관리자 운영 스타일 분석기 (순수 함수)
 │   ├── data/
-│   │   ├── events.json                # 52개 사건 (핵심 24 + 교대 16 + 조건부 특수 12)
+│   │   ├── events.json                # 78개 사건 (핵심 24 + 교대 16 + 특수/신뢰/연쇄/돌발미션 38)
 │   │   ├── disasters.json             # 6개 확률적 대재앙 (DIS_RAD_STORM 등)
 │   │   ├── records.json               # 8개 기밀 도감 (L001~L008)
 │   │   ├── endings.json               # 6개 엔딩 (생존 3, 실패 3)
-│   │   └── achievements.json          # 12개 업적 및 관리자 칭호
+│   │   ├── achievements.json          # 12개 업적 및 관리자 칭호
+│   │   └── intro.json                 # 5장면 세계관 오프닝 인트로 원고
 │   ├── infra/
-│   │   ├── storage.js                 # LocalStorage 저장/복원, v1/v2->v3 자동 마이그레이션, 오류 복구
+│   │   ├── storage.js                 # LocalStorage 저장/복원, v1~v3->v4 마이그레이션, settingsRev 2 기본값 갱신
 │   │   └── audio.js                   # Web Audio API 5종 신스 효과음
 │   └── ui/
-│       ├── renderer.js                # 상황실 모니터 UI, 연대기, 사건·납부 팝업, 일일 수지·재앙 위험, 종이 보고서
+│       ├── renderer.js                # 통제실 모니터, 6종 LIVE 도시 화면, 연대기, CRT/컨테이너 팝업, 개편 주간 보고서, 엔딩 스타일 분석
 │       ├── debugPanel.js              # ?debug=1 QA 디버그 패널
-│       └── styles/main.css            # 모니터 프레임, 한 화면 레이아웃, 납부·대재앙·특수사건 UI, 종이 문서
+│       └── styles/main.css            # 모니터 프레임, 한 화면 레이아웃, 돌발 미션·신뢰 판정·히어로 그래프·스타일 분석 UI
 ├── scripts/
-│   ├── validate-data.mjs              # JSON 무결성 검증 (52사건 / 6재앙 / 8도감 / 6엔딩 / 12업적)
-│   └── simulate.mjs                   # 300판 밸런스 + 초보·실패 경로 + 재앙/납부/특수사건 시뮬레이터
+│   ├── validate-data.mjs              # JSON 무결성 검증 (78사건 / 6재앙 / 8도감 / 6엔딩 / 12업적 / 5인트로)
+│   └── simulate.mjs                   # 300판 밸런스 + 초보·실패 경로 + 신뢰/연쇄/재앙/납부 시뮬레이터
 └── tests/
-    └── engine.test.mjs                # Node 내장 테스트 러너(node --test) 단위 테스트 (T01~T13)
+    └── engine.test.mjs                # Node 내장 테스트 러너(node --test) 단위 테스트 (T01~T16)
 ```
 
 ---
@@ -97,8 +100,8 @@ npm install
 
 ### 변경 후 필수 검증 명령어
 ```bash
-npm run validate   # 52사건 / 6대재앙 / 8도감 / 6엔딩 / 12업적 무결성 검증
-npm test           # T01~T13 단위 테스트 (src/core 순수성 검사 T08 포함)
+npm run validate   # 78사건 / 6대재앙 / 8도감 / 6엔딩 / 12업적 / 5인트로 무결성 검증
+npm test           # T01~T16 단위 테스트 (src/core 순수성 검사 T08 포함)
 npm run simulate   # 300판 밸런스 + 300시드 실패 경로 (크래시 0건, 6엔딩 도달)
 npm run build      # Vite 프로덕션 빌드 (dist/)
 ```

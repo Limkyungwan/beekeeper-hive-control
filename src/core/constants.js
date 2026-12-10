@@ -1,4 +1,4 @@
-export const SAVE_SCHEMA_VERSION = 3;
+export const SAVE_SCHEMA_VERSION = 4;
 export const MAX_DAYS = 14;
 export const SHIFTS_PER_DAY = 3;
 
@@ -29,12 +29,12 @@ export const RESOURCE_META = Object.freeze({
   scrutiny: Object.freeze({ key: 'scrutiny', code: 'S', label: '감시도', higherIsBetter: false }),
 });
 
-// 난이도 상향 v2.1 초기 자원
+// v3.0 자재·인력·신뢰 밸런스 조정 초기 자원
 export const INITIAL_RESOURCES = Object.freeze({
-  food: 44,
+  food: 46,
   material: 38,
-  workforce: 60,
-  trust: 45,
+  workforce: 58,
+  trust: 44,
   scrutiny: 28,
 });
 
@@ -44,12 +44,19 @@ export const FLAG_KEYS = Object.freeze([
   'independenceReady',
   'unionSupport',
   'escapedRefugees',
+  'refugeeRejected',
   'secretSignal',
   'refusedOrder',
   'overpaidFavor',
   'underpaidSuspicion',
   'blackMarketDeal',
+  'smugglerDebt',
   'disasterSurvived',
+  'strikeActive',
+  'civicBrigade',
+  'conduitPatched',
+  'propagandaInstalled',
+  'clinicExpanded',
 ]);
 
 export const FLAG_LABELS = Object.freeze({
@@ -58,12 +65,19 @@ export const FLAG_LABELS = Object.freeze({
   independenceReady: '자립 설비 준비',
   unionSupport: '주민 연대 확보',
   escapedRefugees: '피난민 수용',
+  refugeeRejected: '피난민 거절',
   secretSignal: '외부 신호 보관',
   refusedOrder: '중앙 명령 거부',
   overpaidFavor: '초과 납부 우수 실적',
   underpaidSuspicion: '회계 감찰 대상',
   blackMarketDeal: '비공식 거래 전력',
+  smugglerDebt: '밀수 조직 연계',
   disasterSurvived: '대재앙 피해 잔존',
+  strikeActive: '현장 파업·동요',
+  civicBrigade: '주민 자발 정비단',
+  conduitPatched: '배관 응급 처치',
+  propagandaInstalled: '중앙 선전 방송',
+  clinicExpanded: '의무실 확충',
 });
 
 export const INITIAL_FLAGS = Object.freeze({
@@ -72,12 +86,19 @@ export const INITIAL_FLAGS = Object.freeze({
   independenceReady: false,
   unionSupport: false,
   escapedRefugees: false,
+  refugeeRejected: false,
   secretSignal: false,
   refusedOrder: false,
   overpaidFavor: false,
   underpaidSuspicion: false,
   blackMarketDeal: false,
+  smugglerDebt: false,
   disasterSurvived: false,
+  strikeActive: false,
+  civicBrigade: false,
+  conduitPatched: false,
+  propagandaInstalled: false,
+  clinicExpanded: false,
 });
 
 export const STAT_LABELS = Object.freeze({
@@ -90,13 +111,13 @@ export const STAT_LABELS = Object.freeze({
 
 export const VALID_STAT_KEYS = Object.freeze(Object.keys(STAT_LABELS));
 
-// 정기 자재 납부 기준 테이블 (v2.1 상향)
+// 정기 자재 납부 기준 테이블 (v3.0 자재 압박 상향)
 export const QUOTA_TABLE = Object.freeze({
-  3: 14,
+  3: 15,
   6: 22,
-  9: 28,
-  12: 32,
-  14: 28,
+  9: 26,
+  12: 30,
+  14: 26,
 });
 
 export const QUOTA_DAYS = Object.freeze([3, 6, 9, 12, 14]);
@@ -161,10 +182,10 @@ export const FIXED_EVENTS_BY_SLOT = Object.freeze({
 export const LOW_RISK_ONLY_DAYS = Object.freeze([2, 3]);
 export const FALLBACK_EVENT_ID = 'E001';
 
-// 얻는 자원 (일일 수입)
+// 얻는 자원 (일일 수입 — v3.0 인력→자재 생산 너프: 자연 과잉 축적 차단)
 export const PRODUCTION_DIVISORS = Object.freeze({
   food: 15,
-  material: 10,
+  material: 12,
 });
 
 export const PROTECTION_SUPPORT = Object.freeze({
@@ -174,7 +195,7 @@ export const PROTECTION_SUPPORT = Object.freeze({
 });
 
 export const DAILY_BONUSES = Object.freeze({
-  highTrustThreshold: 76,
+  highTrustThreshold: 72,
   highTrustWorkforce: 2,
   highTrustFood: 2,
   lowScrutinyThreshold: 20,
@@ -182,7 +203,7 @@ export const DAILY_BONUSES = Object.freeze({
 });
 
 // 쓰는 자원 (일일 지출 · 유지비)
-export const DAILY_FOOD_CONSUMPTION = -11;
+export const DAILY_FOOD_CONSUMPTION = -9;
 
 export const DAILY_EXPENSES = Object.freeze({
   foodConsumption: DAILY_FOOD_CONSUMPTION,
@@ -216,12 +237,12 @@ export const PROTECTION_DAMAGED_MATERIAL_DELTA = -2;
 export const DISASTER_CONFIG = Object.freeze({
   minDay: 4,
   maxDay: 13,
-  baseChance: 0.24,
+  baseChance: 0.20,
   damagedBonus: 0.14,
-  highScrutinyBonus: 0.09,
+  highScrutinyBonus: 0.08,
   pityStepDays: 4,
   pityBonus: 0.10,
-  maxChance: 0.48,
+  maxChance: 0.42,
   cooldownDays: 3,
   maxPerRun: 3,
 });

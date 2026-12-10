@@ -58,7 +58,7 @@ function finalizeSelection(eventId, rngState, queuedEvents, state, eventMap) {
     seenEvents: addSeen(state.seenEvents, eventId),
     eventLastSeenDay: { ...(state.eventLastSeenDay || {}), [eventId]: state.day },
     todayEventIds: [...(state.todayEventIds || []), eventId],
-    todayHadSpecial: Boolean(state.todayHadSpecial || ev?.special),
+    todayHadSpecial: Boolean(state.todayHadSpecial || ev?.special || ev?.mission),
   };
 }
 
@@ -153,7 +153,7 @@ export function selectNextEvent(state, events) {
 
   const pendingQueuedIds = new Set(remainingQueue.map((q) => q.eventId));
 
-  // 4. 경로 · 보유 자원 · 감시도 조건부 특수 사건 (하루 최대 1건)
+  // 4. 경로 · 보유 자원 · 감시도 · 신뢰도 조건부 특수 사건 (하루 최대 1건)
   if (!state.todayHadSpecial && !lowRiskOnly) {
     const specialCandidates = events.filter((ev) => {
       if (!ev.special || ev.fixedDay != null || ev.priority) return false;
@@ -177,7 +177,7 @@ export function selectNextEvent(state, events) {
     }
   }
 
-  // 5. 일반/서사 후보 가중치 추첨 (아직 보지 못한 신규 사건에 가중치 우선 부여)
+  // 5. 일반/서사/돌발 미션 후보 가중치 추첨 (아직 보지 못한 신규 사건 우선, 연계 조건 사건 가중치 우대)
   const candidates = events.filter((ev) => {
     if (ev.fixedDay != null || ev.priority || ev.special) return false;
     if (!isCooldownSatisfied(ev, state)) return false;
@@ -193,7 +193,10 @@ export function selectNextEvent(state, events) {
 
     const { item, nextState } = pickWeighted(
       pool,
-      (ev) => (typeof ev.weight === 'number' ? ev.weight : 1),
+      (ev) => {
+        const baseW = typeof ev.weight === 'number' ? ev.weight : 1;
+        return ev.conditions ? baseW * 1.35 : baseW;
+      },
       state.rngState,
     );
     if (item) {

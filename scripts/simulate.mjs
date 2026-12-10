@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { ENDING_IDS, MAX_DAYS, PHASES, QUOTA_TABLE, SHIFTS_PER_DAY } from '../src/core/constants.js';
 import {
   applyChoice,
+  computeOutcomeSuccessChance,
   getChoiceAvailability,
   getQuotaOptions,
   proceedFromSettlement,
@@ -19,10 +20,17 @@ const disasters = JSON.parse(
 );
 const eventMap = new Map(events.map((e) => [e.id, e]));
 
-function netDelta(choice, key) {
+function netDelta(choice, key, state = null) {
   const cost = choice.costs?.[key] || 0;
   const eff = choice.effects?.[key] || 0;
-  return eff - cost;
+  let expected = eff - cost;
+  if (choice.outcomeCheck && state) {
+    const p = computeOutcomeSuccessChance(state, choice.outcomeCheck);
+    const sVal = choice.outcomeCheck.successEffects?.[key] || 0;
+    const fVal = choice.outcomeCheck.failEffects?.[key] || 0;
+    expected += p * sVal + (1 - p) * fVal;
+  }
+  return expected;
 }
 
 function chooseProOrg(state, ev, availableChoices) {
@@ -35,11 +43,11 @@ function chooseProOrg(state, ev, availableChoices) {
   for (const ch of availableChoices) {
     let score = 0;
     const r = state.resources;
-    score -= netDelta(ch, 'scrutiny') * (r.scrutiny >= 35 ? 4.2 : 2.6);
-    score += netDelta(ch, 'material') * (r.material < 32 ? 2.8 : 1.7);
-    score += netDelta(ch, 'food') * (r.food < 28 ? 3.2 : 1.1);
-    score += netDelta(ch, 'workforce') * (r.workforce < 38 ? 3.4 : 1.1);
-    score += netDelta(ch, 'trust') * (r.trust < 30 ? 4.2 : 0.4);
+    score -= netDelta(ch, 'scrutiny', state) * (r.scrutiny >= 35 ? 3.8 : 2.2);
+    score += netDelta(ch, 'material', state) * (r.material < 36 ? 3.2 : 1.9);
+    score += netDelta(ch, 'food', state) * (r.food < 30 ? 3.8 : 1.3);
+    score += netDelta(ch, 'workforce', state) * (r.workforce < 42 ? 4.0 : 1.4);
+    score += netDelta(ch, 'trust', state) * (r.trust < 34 ? 4.5 : 0.6);
     if (ch.setFlags?.protectionDamaged === false && state.flags.protectionDamaged) score += 30;
     if (ch.setFlags?.refusedOrder) score -= 28;
     if (ch.finalStance === 'comply') score += 50;
@@ -54,8 +62,12 @@ function chooseProOrg(state, ev, availableChoices) {
 function chooseProOrgQuota(state, opts) {
   const byId = Object.fromEntries(opts.map((o) => [o.id, o]));
   const r = state.resources;
-  // 감시도를 낮춰야 하거나 자재가 넉넉하면 초과 납부
-  if (byId.overpay?.available && (r.scrutiny >= 34 || r.material >= byId.overpay.amount + 14)) {
+  // 유지비 여유를 남기고 감시도를 낮춰야 하거나 자재가 넉넉할 때 초과 납부
+  if (
+    byId.overpay?.available &&
+    r.material >= byId.overpay.amount + 12 &&
+    (r.scrutiny >= 35 || r.material >= byId.overpay.amount + 18)
+  ) {
     return 'overpay';
   }
   if (byId.standard?.available) return 'standard';
@@ -88,13 +100,13 @@ function chooseProResident(state, ev, availableChoices) {
   for (const ch of availableChoices) {
     let score = 0;
     const r = state.resources;
-    score += netDelta(ch, 'trust') * (r.trust < 65 ? 3.2 : 1.4);
-    score += netDelta(ch, 'workforce') * (r.workforce < 45 ? 3.2 : 1.3);
-    score += netDelta(ch, 'food') * (r.food < 28 ? 3.2 : 1.1);
+    score += netDelta(ch, 'trust', state) * (r.trust < 65 ? 3.2 : 1.4);
+    score += netDelta(ch, 'workforce', state) * (r.workforce < 45 ? 3.2 : 1.3);
+    score += netDelta(ch, 'food', state) * (r.food < 28 ? 3.2 : 1.1);
     const upcomingQuota = QUOTA_TABLE[state.day] || QUOTA_TABLE[state.day + 1] || 0;
     const needMat = r.material < Math.max(28, upcomingQuota + 10);
-    score += netDelta(ch, 'material') * (needMat ? 2.8 : 1.1);
-    score -= netDelta(ch, 'scrutiny') * (r.scrutiny >= 68 ? 4.8 : r.scrutiny >= 52 ? 2.4 : 0.7);
+    score += netDelta(ch, 'material', state) * (needMat ? 2.8 : 1.1);
+    score -= netDelta(ch, 'scrutiny', state) * (r.scrutiny >= 68 ? 4.8 : r.scrutiny >= 52 ? 2.4 : 0.7);
     if (ch.setFlags?.archiveFound) score += 50;
     if (ch.setFlags?.unionSupport) score += 45;
     if (ch.setFlags?.independenceReady) score += 80;
@@ -146,11 +158,11 @@ function chooseBalanced(state, ev, availableChoices) {
     const trustW = r.trust < 36 ? 3.5 : 1.3;
     const scrW = r.scrutiny >= 55 ? 3.8 : 1.7;
 
-    score += netDelta(ch, 'food') * foodW;
-    score += netDelta(ch, 'material') * matW;
-    score += netDelta(ch, 'workforce') * workW;
-    score += netDelta(ch, 'trust') * trustW;
-    score -= netDelta(ch, 'scrutiny') * scrW;
+    score += netDelta(ch, 'food', state) * foodW;
+    score += netDelta(ch, 'material', state) * matW;
+    score += netDelta(ch, 'workforce', state) * workW;
+    score += netDelta(ch, 'trust', state) * trustW;
+    score -= netDelta(ch, 'scrutiny', state) * scrW;
 
     if (ch.setFlags?.protectionDamaged === false && state.flags.protectionDamaged) score += 28;
     if (ch.setFlags?.protectionDamaged === true) score -= 24;
@@ -291,7 +303,7 @@ let runsWithDisasterGlobal = 0;
 let crashes = 0;
 
 console.log('================================================================');
-console.log('BEEKEEPER : HIVE CONTROL v2.1 — 300판 난이도·납부·재앙 시뮬레이션');
+console.log('BEEKEEPER : HIVE CONTROL v3.0 — 300판 난이도·신뢰·연쇄·납부·재앙 시뮬레이션');
 console.log('================================================================');
 
 for (const policy of MAIN_POLICIES) {
@@ -385,7 +397,7 @@ for (const probe of failureProbes) {
 }
 
 console.log('\n================================================================');
-console.log('[v2.1 종합 검증]');
+console.log('[v3.0 종합 검증]');
 const unreachable = [];
 for (const id of allEndingIds) {
   const ok = reachabilityCounts[id] > 0;

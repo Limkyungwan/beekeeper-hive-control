@@ -22,7 +22,22 @@ import {
 import { describeUnmetConditions, evaluateConditions } from './conditions.js';
 import { computeDisasterChance, rollDailyDisaster } from './disasters.js';
 import { buildEventMap, selectNextEvent } from './events.js';
-import { clampResource, cloneState, createWeeklyAccumulator } from './state.js';
+import { nextRandom } from './prng.js';
+import { clampResource, cloneState, createInitialPlayStats, createWeeklyAccumulator } from './state.js';
+
+/**
+ * 주민 신뢰도에 따라 확률 분기 선택지(outcomeCheck)의 성공 확률(0..1)을 계산한다.
+ */
+export function computeOutcomeSuccessChance(state, outcomeCheck) {
+  if (!outcomeCheck || typeof outcomeCheck !== 'object') return 1;
+  const trust = state?.resources?.trust ?? 50;
+  const base = typeof outcomeCheck.baseChance === 'number' ? outcomeCheck.baseChance : 0.55;
+  const scale = typeof outcomeCheck.trustScale === 'number' ? outcomeCheck.trustScale : 0.008;
+  const minC = typeof outcomeCheck.minChance === 'number' ? outcomeCheck.minChance : 0.15;
+  const maxC = typeof outcomeCheck.maxChance === 'number' ? outcomeCheck.maxChance : 0.94;
+  const raw = base + (trust - 50) * scale;
+  return Math.max(minC, Math.min(maxC, raw));
+}
 
 export function startGame(state, events) {
   if (state.phase !== PHASES.MENU) {
@@ -351,11 +366,19 @@ function applyQuotaChoiceOnState(next, required, tierId) {
     next.overpaidCount = (next.overpaidCount || 0) + 1;
     next.flags.overpaidFavor = true;
     next.flags.underpaidSuspicion = false;
+    next.playStats.orgScore += 14;
+    next.playStats.materialSpent += amount;
+  } else if (tier.id === 'standard') {
+    next.playStats.orgScore += 5;
+    next.playStats.materialSpent += amount;
   } else if (tier.id === 'underpay') {
     next.underpaidCount = (next.underpaidCount || 0) + 1;
     next.flags.underpaidSuspicion = true;
+    next.playStats.residentScore += 3;
+    next.playStats.materialSpent += amount;
   } else if (tier.id === 'skip') {
     next.flags.underpaidSuspicion = true;
+    next.playStats.orgScore -= 10;
   }
 
   const quota = {
@@ -639,6 +662,9 @@ export function applyChoice(state, choiceId, events, disasters = []) {
   }
 
   const next = cloneState(state);
+  if (!next.playStats) {
+    next.playStats = createInitialPlayStats();
+  }
   const beforeResources = { ...next.resources };
 
   // 1) 비용(costs) 차감 후 clamp
@@ -659,10 +685,60 @@ export function applyChoice(state, choiceId, events, disasters = []) {
     }
   }
 
-  // 3) 플래그 적용
+  // 2.5) 주민 신뢰도 기반 확률 분기 판정 (Mulberry32 결정론적 PRNG)
+  let outcomeRecord = null;
+  let resolvedResultText = choice.result;
+  const extraFlagsToApply = [];
+  const extraScheduleToApply = [];
+
+  if (choice.outcomeCheck && typeof choice.outcomeCheck === 'object') {
+    const chance = computeOutcomeSuccessChance(state, choice.outcomeCheck);
+    const { value, nextState: nextRng } = nextRandom(next.rngState);
+    next.rngState = nextRng;
+    const succeeded = value < chance;
+
+    next.playStats.trustChecksTotal += 1;
+    if (succeeded) next.playStats.trustChecksPassed += 1;
+    else next.playStats.trustChecksFailed += 1;
+
+    const branchEffects = succeeded ? choice.outcomeCheck.successEffects : choice.outcomeCheck.failEffects;
+    if (branchEffects && typeof branchEffects === 'object') {
+      for (const [key, delta] of Object.entries(branchEffects)) {
+        if (typeof delta === 'number' && key in next.resources) {
+          next.resources[key] = clampResource(next.resources[key] + delta);
+        }
+      }
+    }
+
+    const branchFlags = succeeded ? choice.outcomeCheck.successSetFlags : choice.outcomeCheck.failSetFlags;
+    if (branchFlags && typeof branchFlags === 'object') {
+      extraFlagsToApply.push(branchFlags);
+    }
+
+    const branchSchedule = succeeded ? choice.outcomeCheck.successSchedule : choice.outcomeCheck.failSchedule;
+    if (Array.isArray(branchSchedule)) {
+      extraScheduleToApply.push(...branchSchedule);
+    }
+
+    const branchText = succeeded ? choice.outcomeCheck.successResult : choice.outcomeCheck.failResult;
+    if (typeof branchText === 'string' && branchText.trim() !== '') {
+      resolvedResultText = branchText;
+    }
+
+    outcomeRecord = {
+      checked: true,
+      succeeded,
+      chance: Math.round(chance * 100),
+      label: choice.outcomeCheck.label || '신뢰 판정',
+    };
+  }
+
+  // 3) 플래그 적용 (기본 + 확률 분기 플래그)
   const appliedFlags = {};
-  if (choice.setFlags && typeof choice.setFlags === 'object') {
-    for (const [flagKey, flagValue] of Object.entries(choice.setFlags)) {
+  const flagSets = [choice.setFlags, ...extraFlagsToApply];
+  for (const flagObj of flagSets) {
+    if (!flagObj || typeof flagObj !== 'object') continue;
+    for (const [flagKey, flagValue] of Object.entries(flagObj)) {
       if (flagKey in next.flags) {
         next.flags[flagKey] = Boolean(flagValue);
         appliedFlags[flagKey] = Boolean(flagValue);
@@ -670,18 +746,20 @@ export function applyChoice(state, choiceId, events, disasters = []) {
     }
   }
 
-  // 4) 후속 사건 예약
+  // 4) 후속 사건 예약 (기본 + 확률 분기 예약)
   const scheduledEvents = [];
-  if (Array.isArray(choice.schedule)) {
-    for (const entry of choice.schedule) {
-      if (!entry || !entry.eventId) continue;
-      const delay = Number(entry.delayDays) || 1;
-      const dueDay = next.day + delay;
-      if (dueDay <= MAX_DAYS) {
-        const queued = { eventId: entry.eventId, dueDay };
-        next.queuedEvents.push(queued);
-        scheduledEvents.push(queued);
-      }
+  const allScheduleEntries = [
+    ...(Array.isArray(choice.schedule) ? choice.schedule : []),
+    ...extraScheduleToApply,
+  ];
+  for (const entry of allScheduleEntries) {
+    if (!entry || !entry.eventId) continue;
+    const delay = Number(entry.delayDays) || 1;
+    const dueDay = next.day + delay;
+    if (dueDay <= MAX_DAYS) {
+      const queued = { eventId: entry.eventId, dueDay };
+      next.queuedEvents.push(queued);
+      scheduledEvents.push(queued);
     }
   }
 
@@ -713,6 +791,32 @@ export function applyChoice(state, choiceId, events, disasters = []) {
     deltas[key] = afterResources[key] - beforeResources[key];
   }
 
+  // 플레이 스타일 통계 누적 (엔딩 스타일 분석용)
+  next.playStats.choicesMade += 1;
+  if (currentEvent.special) next.playStats.specialEventsSeen += 1;
+  if (currentEvent.arcLabel) next.playStats.chainedEventsSeen += 1;
+  if (currentEvent.mission) {
+    next.playStats.missionsTotal += 1;
+    if (!outcomeRecord || outcomeRecord.succeeded) {
+      next.playStats.missionsSucceeded += 1;
+    }
+  }
+  if (deltas.trust > 0) next.playStats.residentScore += deltas.trust * 1.4;
+  if (deltas.trust < 0) next.playStats.orgScore += Math.abs(deltas.trust) * 0.7;
+  if (deltas.scrutiny < 0) next.playStats.orgScore += Math.abs(deltas.scrutiny) * 1.4;
+  if (deltas.scrutiny > 0) next.playStats.residentScore += deltas.scrutiny * 0.6;
+  if (appliedFlags.unionSupport || appliedFlags.escapedRefugees || appliedFlags.civicBrigade || appliedFlags.clinicExpanded) {
+    next.playStats.residentScore += 10;
+  }
+  if (appliedFlags.propagandaInstalled || appliedFlags.refugeeRejected) {
+    next.playStats.orgScore += 10;
+  }
+  if (deltas.food > 0) next.playStats.foodGained += deltas.food;
+  if (deltas.food < 0) next.playStats.foodSpent += Math.abs(deltas.food);
+  if (deltas.material > 0) next.playStats.materialGained += deltas.material;
+  if (deltas.material < 0) next.playStats.materialSpent += Math.abs(deltas.material);
+  if (deltas.workforce > 0) next.playStats.workforceGained += deltas.workforce;
+
   if (next.flags.protectionDamaged) {
     next.everDamaged = true;
   }
@@ -731,10 +835,13 @@ export function applyChoice(state, choiceId, events, disasters = []) {
     eventTitle: currentEvent.title,
     sender: currentEvent.sender,
     special: Boolean(currentEvent.special),
+    mission: Boolean(currentEvent.mission),
+    arcLabel: currentEvent.arcLabel || null,
     triggerHint: currentEvent.triggerHint || null,
     choiceId: choice.id,
     choiceLabel: choice.label,
-    resultText: choice.result,
+    resultText: resolvedResultText,
+    outcome: outcomeRecord,
     beforeResources,
     afterResources,
     deltas,
@@ -752,10 +859,13 @@ export function applyChoice(state, choiceId, events, disasters = []) {
     eventTitle: currentEvent.title,
     sender: currentEvent.sender,
     special: Boolean(currentEvent.special),
+    mission: Boolean(currentEvent.mission),
+    arcLabel: currentEvent.arcLabel || null,
     triggerHint: currentEvent.triggerHint || null,
     choiceId: choice.id,
     choiceLabel: choice.label,
-    resultText: choice.result,
+    resultText: resolvedResultText,
+    outcome: outcomeRecord,
     deltas: { ...deltas },
   });
 
