@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   ENDING_IDS,
   FLAG_KEYS,
@@ -80,6 +80,7 @@ const records = loadJson('../src/data/records.json');
 const endings = loadJson('../src/data/endings.json');
 const achievements = loadJson('../src/data/achievements.json');
 const intro = loadJson('../src/data/intro.json');
+const cityVisuals = loadJson('../src/data/cityVisuals.json');
 
 // 1. Validate records.json
 if (!Array.isArray(records) || records.length !== 8) {
@@ -429,6 +430,76 @@ if (!intro || typeof intro !== 'object' || !Array.isArray(intro.scenes) || intro
   }
 }
 
+// 8. Validate cityVisuals.json (상황별 도시 CCTV 이미지 분포 계획 & 파일 실존 검사)
+let readyVisualCount = 0;
+let plannedVisualCount = 0;
+if (!Array.isArray(cityVisuals) || cityVisuals.length === 0) {
+  fail('cityVisuals.json must be a non-empty array');
+} else {
+  const visIds = new Set();
+  const validStatuses = ['ready', 'planned'];
+  const validSeverities = ['critical', 'danger', 'warn', 'good', 'normal'];
+  const disasterIdSet = new Set(disasters.map((d) => d.id));
+  let hasDefaultVisual = false;
+
+  for (const vis of cityVisuals) {
+    const vCtx = `CityVisual ${vis.id || '(missing)'}`;
+    if (!vis.id || typeof vis.id !== 'string') {
+      fail('CityVisual missing string id');
+      continue;
+    }
+    if (visIds.has(vis.id)) fail(`Duplicate cityVisual id: ${vis.id}`);
+    visIds.add(vis.id);
+    if (!Number.isFinite(vis.priority)) fail(`${vCtx}: priority must be number`);
+    if (!validStatuses.includes(vis.status)) fail(`${vCtx}: invalid status "${vis.status}"`);
+    if (!validSeverities.includes(vis.severity)) fail(`${vCtx}: invalid severity "${vis.severity}"`);
+    if (!vis.badge || !vis.caption) fail(`${vCtx}: missing badge or caption`);
+    if (!vis.image || !vis.image.startsWith('./images/')) {
+      fail(`${vCtx}: image must use relative ./images/ path`);
+    }
+    if (!vis.fallbackImage || !vis.fallbackImage.startsWith('./images/')) {
+      fail(`${vCtx}: fallbackImage must use relative ./images/ path`);
+    } else {
+      const fbUrl = new URL(`../public/${vis.fallbackImage.slice(2)}`, import.meta.url);
+      if (!existsSync(fbUrl)) fail(`${vCtx}: fallbackImage file missing (${vis.fallbackImage})`);
+    }
+    if (vis.status === 'ready') {
+      readyVisualCount += 1;
+      const imgUrl = new URL(`../public/${vis.image.slice(2)}`, import.meta.url);
+      if (!existsSync(imgUrl)) fail(`${vCtx}: ready image file missing (${vis.image})`);
+    } else {
+      plannedVisualCount += 1;
+    }
+    if (vis.match?.default === true) hasDefaultVisual = true;
+    const checkMatch = (m, pathLabel) => {
+      if (!m || typeof m !== 'object') return;
+      if (Array.isArray(m.any)) m.any.forEach((s, i) => checkMatch(s, `${pathLabel}.any[${i}]`));
+      if (Array.isArray(m.endingIds)) {
+        for (const eid of m.endingIds) {
+          if (!endingIds.has(eid)) fail(`${pathLabel}: unknown endingId "${eid}"`);
+        }
+      }
+      if (Array.isArray(m.disasterIds)) {
+        for (const did of m.disasterIds) {
+          if (!disasterIdSet.has(did)) fail(`${pathLabel}: unknown disasterId "${did}"`);
+        }
+      }
+      if (Array.isArray(m.allFlags)) {
+        for (const fk of m.allFlags) {
+          if (!FLAG_KEYS.includes(fk)) fail(`${pathLabel}: unknown flag "${fk}"`);
+        }
+      }
+      if (m.resources && typeof m.resources === 'object') {
+        for (const rk of Object.keys(m.resources)) {
+          if (!RESOURCE_KEYS.includes(rk)) fail(`${pathLabel}: unknown resource "${rk}"`);
+        }
+      }
+    };
+    checkMatch(vis.match, `${vCtx}.match`);
+  }
+  if (!hasDefaultVisual) fail('cityVisuals.json must contain a default fallback visual');
+}
+
 if (errors.length > 0) {
   console.error(`[VALIDATE FAILED] ${errors.length} error(s):`);
   for (const err of errors) {
@@ -438,5 +509,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[VALIDATE OK] ${events.length} events (${specialEventCount} special, ${missionEventCount} missions, ${outcomeCheckCount} trust checks, ${urgentEventCount} urgent, ${covertEventCount} covert), ${disasters.length} disasters, ${records.length} records, ${endings.length} endings, ${achievements.length} achievements, ${intro.scenes.length} intro scenes verified with 0 errors.`,
+  `[VALIDATE OK] ${events.length} events (${specialEventCount} special, ${missionEventCount} missions, ${outcomeCheckCount} trust checks, ${urgentEventCount} urgent, ${covertEventCount} covert), ${disasters.length} disasters, ${records.length} records, ${endings.length} endings, ${achievements.length} achievements, ${intro.scenes.length} intro scenes, ${cityVisuals.length} city visuals (${readyVisualCount} ready, ${plannedVisualCount} planned) verified with 0 errors.`,
 );

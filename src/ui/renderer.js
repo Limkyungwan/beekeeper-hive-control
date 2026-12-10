@@ -18,6 +18,7 @@ import {
   getNextQuotaInfo,
   getQuotaOptions,
 } from '../core/engine.js';
+import { resolveCityVisual } from '../core/cityVisuals.js';
 import { analyzePlayStyle } from '../core/playstyle.js';
 import { DEFAULT_MANAGER_TITLE } from '../infra/storage.js';
 
@@ -272,78 +273,50 @@ const RESOURCE_TOOLTIPS = Object.freeze({
 });
 
 /**
- * 현재 하이브 자원·재앙·보호망 상태에 따라 좌상단 LIVE 도시 구역 모니터의 이미지와 진단을 결정한다.
+ * 제작 대기(status: "planned") 도시 상황용 임시 CCTV 시각 오버레이.
+ * 전용 이미지가 적용되어 status: "ready"가 되면 자동 비활성화된다.
  */
-function getSectorVisualState(state) {
-  const r = state.resources;
-  const damaged = Boolean(state.flags?.protectionDamaged);
-  const recentDisaster = Boolean(state.lastDisaster);
+function renderPlannedVisualOverlay(visual) {
+  if (!visual?.isFallback) return null;
+  const svg = svgEl('svg', {
+    viewBox: '0 0 800 450',
+    preserveAspectRatio: 'none',
+    class: `sector-planned-overlay is-${visual.id.toLowerCase()}`,
+    'aria-hidden': 'true',
+  });
 
-  if (damaged || recentDisaster || r.scrutiny >= 75) {
-    return {
-      src: './images/city-danger-alert.jpg',
-      severity: 'critical',
-      badge: '적색 경보',
-      caption: damaged
-        ? '보호망 돔 파손 · 외부 위협 노출'
-        : recentDisaster
-          ? `대재앙 발생 · ${state.lastDisaster.title}`
-          : '감시도 임계 · 중앙 드론 감찰',
-      blackout: false,
-    };
+  if (visual.id === 'VIS_STORAGE_BLIGHT') {
+    svg.append(
+      svgEl('ellipse', { cx: '190', cy: '265', rx: '165', ry: '115', fill: 'rgba(138, 62, 185, 0.34)' }),
+      svgEl('ellipse', { cx: '145', cy: '295', rx: '95', ry: '68', fill: 'rgba(148, 210, 62, 0.24)' }),
+      svgEl('circle', { cx: '122', cy: '250', r: '18', fill: 'rgba(182, 108, 232, 0.32)' }),
+      svgEl('circle', { cx: '215', cy: '290', r: '26', fill: 'rgba(162, 224, 72, 0.25)' }),
+    );
+  } else if (visual.id === 'VIS_EPIDEMIC') {
+    svg.append(
+      svgEl('rect', { x: '310', y: '250', width: '175', height: '130', rx: '8', fill: 'rgba(245, 206, 72, 0.22)', stroke: 'rgba(255, 214, 74, 0.72)', 'stroke-width': '3', 'stroke-dasharray': '10 6' }),
+      svgEl('line', { x1: '398', y1: '295', x2: '398', y2: '335', stroke: 'rgba(255, 236, 148, 0.85)', 'stroke-width': '6' }),
+      svgEl('line', { x1: '378', y1: '315', x2: '418', y2: '315', stroke: 'rgba(255, 236, 148, 0.85)', 'stroke-width': '6' }),
+    );
+  } else if (visual.id === 'VIS_DRONE_RAID') {
+    svg.append(
+      svgEl('ellipse', { cx: '645', cy: '285', rx: '145', ry: '105', fill: 'rgba(255, 92, 40, 0.28)' }),
+      svgEl('polyline', { points: '590,195 628,240 605,270 658,315', fill: 'none', stroke: 'rgba(255, 198, 86, 0.85)', 'stroke-width': '3.5' }),
+      svgEl('polyline', { points: '695,215 660,255 688,285 645,330', fill: 'none', stroke: 'rgba(255, 118, 56, 0.82)', 'stroke-width': '3.5' }),
+    );
+  } else if (visual.id === 'VIS_STRIKE_LOCKDOWN') {
+    svg.append(
+      svgEl('rect', { x: '500', y: '205', width: '255', height: '165', rx: '6', fill: 'rgba(229, 169, 59, 0.16)', stroke: 'rgba(229, 169, 59, 0.72)', 'stroke-width': '3', 'stroke-dasharray': '12 8' }),
+    );
+  } else if (visual.id === 'VIS_INDEPENDENT') {
+    svg.append(
+      svgEl('ellipse', { cx: '400', cy: '220', rx: '370', ry: '195', fill: 'none', stroke: 'rgba(235, 206, 108, 0.42)', 'stroke-width': '5' }),
+    );
+  } else {
+    return null;
   }
-  if (r.food <= 22) {
-    return {
-      src: './images/city-starvation.jpg',
-      severity: 'danger',
-      badge: '식량 위기',
-      caption: '식량창고 고갈 · 배급 대기 행렬',
-      blackout: false,
-    };
-  }
-  if (r.material <= 18) {
-    return {
-      src: './images/city-low-material.jpg',
-      severity: 'warn',
-      badge: '자재 결핍',
-      caption: '자재창고 고갈 · 도시 설비 노후',
-      blackout: false,
-    };
-  }
-  if (r.trust <= 28) {
-    return {
-      src: './images/city-unrest.jpg',
-      severity: 'danger',
-      badge: '내부 동요',
-      caption: '거주구역 시위 · 통제 불안',
-      blackout: false,
-    };
-  }
-  if (r.workforce <= 32) {
-    return {
-      src: './images/city-low-workforce.jpg',
-      severity: 'warn',
-      badge: '인력 한계',
-      caption: '작업장 정지 · 저전력 가동',
-      blackout: false,
-    };
-  }
-  if (r.scrutiny >= 60) {
-    return {
-      src: './images/city-danger-alert.jpg',
-      severity: 'warn',
-      badge: '감시 경계',
-      caption: '중앙 드론 감찰 · 보호 지원 중단',
-      blackout: false,
-    };
-  }
-  return {
-    src: './images/city-normal.jpg',
-    severity: 'normal',
-    badge: '정상 가동',
-    caption: '식량 · 거주 · 자재 구역 정상 운영',
-    blackout: false,
-  };
+
+  return svg;
 }
 
 function formatSigned(num) {
@@ -469,6 +442,7 @@ export function createRenderer({
   endings,
   achievements,
   intro,
+  cityVisuals = [],
   actions,
 }) {
   const eventMap = new Map(events.map((e) => [e.id, e]));
@@ -574,7 +548,7 @@ export function createRenderer({
     const bottomBezel = el('div', { className: 'monitor-bezel-bottom', 'aria-hidden': 'true' }, [
       el('div', { className: 'bezel-left-meta' }, [
         el('span', { className: 'bezel-screw' }),
-        el('span', { text: 'BEEKEEPER TERMINAL v3.3' }),
+        el('span', { text: 'BEEKEEPER TERMINAL v3.4' }),
       ]),
       el('div', { className: 'bezel-vent' }, [
         el('span'),
@@ -800,12 +774,18 @@ export function createRenderer({
   }
 
   /**
-   * [모니터 01 · 좌상단] 독립 CCTV 도시 중계 모니터
+   * [모니터 01 · 좌상단] 독립 CCTV 도시 중계 모니터 (데이터 주도 cityVisuals.json 연동)
    */
-  function renderHiveStatusPane(state) {
-    const visual = getSectorVisualState(state);
-    const imgCls = visual.blackout ? 'sector-feed-img is-blackout' : 'sector-feed-img';
-    const isNormal = visual.severity === 'normal';
+  function renderHiveStatusPane(state, visualOverrideId = null) {
+    const visual = resolveCityVisual(state, cityVisuals, visualOverrideId);
+    const imgCls = [
+      'sector-feed-img',
+      visual.blackout ? 'is-blackout' : '',
+      visual.filterClass || '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const isNormal = visual.severity === 'normal' || visual.severity === 'good';
 
     return createHardwareMonitor({
       tag: 'section',
@@ -828,6 +808,7 @@ export function createRenderer({
             className: imgCls,
             loading: 'eager',
           }),
+          renderPlannedVisualOverlay(visual),
           el('div', { className: 'sector-scanlines', 'aria-hidden': 'true' }),
           el('div', { className: 'sector-reticle', 'aria-hidden': 'true' }),
           el('div', { className: 'sector-hud-top' }, [
@@ -1053,7 +1034,7 @@ export function createRenderer({
       tag: 'section',
       unitCode: 'MON-03',
       unitSub,
-      bottomLabel: 'BEEKEEPER MULTI-CONSOLE v3.3',
+      bottomLabel: 'BEEKEEPER MULTI-CONSOLE v3.4',
       bottomRight: state?.seed ? `SEED #${state.seed}` : 'LINKED',
       leds: [
         { label: 'PWR', cls: 'is-green' },
@@ -4316,6 +4297,7 @@ export function createRenderer({
     corruptInfo,
     seedInputValue,
     recentResourceDeltas = null,
+    visualOverrideId = null,
   }) {
     applyGlobalEffects(state, meta, { eventPopupOpen, activeModal, outcomePopup, introOpen });
     activeIntroUpdater = null;
@@ -4352,7 +4334,7 @@ export function createRenderer({
             el('span', { className: 'mount-joint' }),
           ]),
           el('div', { className: 'mount-cable-conduit', 'aria-hidden': 'true' }),
-          renderHiveStatusPane(state),
+          renderHiveStatusPane(state, visualOverrideId),
           renderResourceStatusPane(state, memoryMode, recentResourceDeltas),
           renderMainLogMonitor(state, mainView),
         ]),

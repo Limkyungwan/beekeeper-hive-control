@@ -4,6 +4,7 @@ import recordsData from './data/records.json';
 import endingsData from './data/endings.json';
 import achievementsData from './data/achievements.json';
 import introData from './data/intro.json';
+import cityVisualsData from './data/cityVisuals.json';
 
 import { evaluateNewAchievements } from './core/achievements.js';
 import { PHASES, RESOURCE_KEYS } from './core/constants.js';
@@ -62,6 +63,7 @@ let deltaFlashTimer = null;
 let introOpen = false;
 let introSceneIndex = 0;
 let introAutoTimer = null;
+let debugVisualOverrideId = null;
 
 function generateNewSeed() {
   const timePart = Date.now() & 0xffffffff;
@@ -153,6 +155,7 @@ function renderAll() {
     corruptInfo,
     seedInputValue,
     recentResourceDeltas,
+    visualOverrideId: debugVisualOverrideId,
   });
   if (debugPanel) debugPanel.render();
 }
@@ -717,13 +720,25 @@ const renderer = createRenderer({
   endings: endingsData,
   achievements: achievementsData,
   intro: introData,
+  cityVisuals: cityVisualsData,
   actions,
 });
 
 debugPanel = createDebugPanel({
   root: debugRoot,
   events: eventsData,
+  cityVisuals: cityVisualsData,
   getState: () => state,
+  getVisualOverrideId: () => debugVisualOverrideId,
+  onSetVisualOverride: (visualId) => {
+    debugVisualOverrideId = visualId || null;
+    renderAll();
+    renderer.showToast(
+      debugVisualOverrideId
+        ? `CCTV 상황 미리보기: ${debugVisualOverrideId}`
+        : 'CCTV 상황 미리보기를 자동 모드로 복원했습니다.',
+    );
+  },
   onMutateState: (mutated) => {
     const prevResources = state ? { ...state.resources } : null;
     if (prevResources) triggerResourceDeltaFlash(prevResources, mutated.resources);

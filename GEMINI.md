@@ -13,7 +13,7 @@
 - **기술 스택**: Vite + Vanilla ES Modules (무에셋: 인라인 SVG + 순수 CSS + Web Audio API)
 - **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
 - **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 디버그: `?debug=1`)
-- **현재 버전**: v3.3 (**관제실 3대 독립 물리 모니터 워크스테이션**[`control-room-workstation` + `createHardwareMonitor`]: 단일 모니터 분할에서 탈피해 상단 랙 제어 스트립 + 철제 거치대 암/케이블 + 데스크 상판 위에 **MON-01 CITY CCTV**[좌상단, 청록 베젤] · **MON-02 RESOURCE TELEMETRY**[좌하단, 콤팩트 ~26.5% 폭 앰버/건메탈 계기판] · **MON-03 LOG & COMMAND**[우측 ~73.5% 대형 주 관제 연대기·선택지/주간 보고서/엔딩 디스플레이] 3대의 물리 모니터를 독립 배치하고 `720p~1080p`/모바일 대응 완결; 전역 폰트 상향, 긴급 20종 적색 점멸, 은밀 16종 중앙 전등 암전, 신뢰 판정 20건 중앙 결과 팝업, 78사건·6종 도시 이미지·지속형 변동 배지·`마우스 올릴 때만` 기본 전환·엔딩 운영 스타일 분석·개편 주간 보고서·5장면 인트로, `SAVE_SCHEMA_VERSION = 4`)
+- **현재 버전**: v3.4 (**상황별 도시 CCTV 이미지 분포 시스템 재구축 + P1 4종 신규 제작 적용**[`src/data/cityVisuals.json`, `src/core/cityVisuals.js`, `docs/CITY_VISUAL_PLAN.md`]: 기존 `city-danger-alert.jpg` 단일 의존에서 탈피해 19개 상황 규칙·10종 실물 이미지[기존 6종 + 신규 P1 4종 `city-dome-breach`·`city-dome-collapse`·`city-rad-storm`·`city-reactor-surge` 완료 및 우선순위 제외, 차기 P2 3종·P3 2종 폴백/오버레이 연동 및 대기열 관리, `?debug=1` CCTV 미리보기, `T01~T17`], 관제실 3대 독립 물리 모니터 워크스테이션, 78사건·신뢰 판정 중앙 팝업·긴급/은밀 연출·5장면 인트로, `SAVE_SCHEMA_VERSION = 4`)
 
 ## 3. 새 세션 작업 규칙
 - 코드 수정 후 푸시 전에 반드시 아래 4종 검증을 모두 통과해야 합니다:

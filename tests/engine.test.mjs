@@ -16,6 +16,7 @@ import {
   submitQuota,
 } from '../src/core/engine.js';
 import { selectNextEvent } from '../src/core/events.js';
+import { getPendingVisualQueue, resolveCityVisual } from '../src/core/cityVisuals.js';
 import { analyzePlayStyle } from '../src/core/playstyle.js';
 import { createInitialState } from '../src/core/state.js';
 
@@ -27,6 +28,9 @@ const disasters = JSON.parse(
 );
 const achievements = JSON.parse(
   readFileSync(new URL('../src/data/achievements.json', import.meta.url), 'utf8'),
+);
+const cityVisuals = JSON.parse(
+  readFileSync(new URL('../src/data/cityVisuals.json', import.meta.url), 'utf8'),
 );
 
 test('T01: 1일차 1교대 E019 A 선택 시 즉시 2교대 진입 및 v3.0 수입·지출 정산 공식 검증', () => {
@@ -625,4 +629,60 @@ test('T16: 엔딩 플레이 스타일 분석기(analyzePlayStyle) 성향별 요�
     resStyle.resourceShares.food + resStyle.resourceShares.material + resStyle.resourceShares.workforce,
     100,
   );
+});
+
+test('T17: 상황별 도시 CCTV 이미지 분기(resolveCityVisual) 및 완료 항목 우선순위 제외 검증', () => {
+  // 1) 평시 정상 가동
+  const normal = createInitialState(1701, { phase: PHASES.EVENT });
+  const vNormal = resolveCityVisual(normal, cityVisuals);
+  assert.equal(vNormal.id, 'VIS_NORMAL');
+  assert.equal(vNormal.src, './images/city-normal.jpg');
+
+  // 2) 보호망 부분 파손 -> 중앙 드론(city-danger-alert)이 아닌 전용 VIS_DOME_BREACH 이미지 적용
+  const breach = createInitialState(1702, { phase: PHASES.EVENT });
+  breach.flags.protectionDamaged = true;
+  const vBreach = resolveCityVisual(breach, cityVisuals);
+  assert.equal(vBreach.id, 'VIS_DOME_BREACH');
+  assert.equal(vBreach.src, './images/city-dome-breach.jpg');
+  assert.equal(vBreach.isFallback, false);
+
+  // 3) 보호망 완전 붕괴(COLLAPSE) -> 최우선 전용 VIS_DOME_COLLAPSE 이미지 적용
+  const collapse = createInitialState(1703, { phase: PHASES.ENDING });
+  collapse.endingId = ENDING_IDS.COLLAPSE;
+  collapse.flags.protectionDamaged = true;
+  const vCollapse = resolveCityVisual(collapse, cityVisuals);
+  assert.equal(vCollapse.id, 'VIS_DOME_COLLAPSE');
+  assert.equal(vCollapse.src, './images/city-dome-collapse.jpg');
+  assert.equal(vCollapse.isFallback, false);
+
+  // 4) 대재앙별 고유 비주얼 매핑 (방사선 폭풍 / 발전기 폭발 / 보안 봉쇄)
+  const rad = createInitialState(1704, { phase: PHASES.EVENT });
+  rad.flags.protectionDamaged = true;
+  rad.lastDisaster = { id: 'DIS_RAD_STORM', title: '고농도 방사선 폭풍' };
+  const vRad = resolveCityVisual(rad, cityVisuals);
+  assert.equal(vRad.id, 'VIS_RAD_STORM');
+  assert.equal(vRad.src, './images/city-rad-storm.jpg');
+  assert.equal(vRad.isFallback, false);
+
+  const surge = createInitialState(1705, { phase: PHASES.EVENT });
+  surge.lastDisaster = { id: 'DIS_REACTOR_SURGE', title: '주 발전기 역류 폭발' };
+  const vSurge = resolveCityVisual(surge, cityVisuals);
+  assert.equal(vSurge.id, 'VIS_REACTOR_SURGE');
+  assert.equal(vSurge.src, './images/city-reactor-surge.jpg');
+  assert.equal(vSurge.isFallback, false);
+
+  const audit = createInitialState(1706, { phase: PHASES.EVENT });
+  audit.lastDisaster = { id: 'DIS_AUDIT_SWEEP', title: '중앙 불시 보안 봉쇄' };
+  const vAudit = resolveCityVisual(audit, cityVisuals);
+  assert.equal(vAudit.id, 'VIS_AUDIT_SWEEP');
+  assert.equal(vAudit.src, './images/city-danger-alert.jpg');
+
+  // 5) 완료 항목(Batch 1 P1 4종 포함)은 제작 대기 우선순위 큐에서 자동 제외됨
+  const pending = getPendingVisualQueue(cityVisuals);
+  const pendingIds = new Set(pending.map((item) => item.id));
+  assert.ok(pending.every((item) => item.status !== 'ready'));
+  for (const doneId of ['VIS_NORMAL', 'VIS_DOME_BREACH', 'VIS_DOME_COLLAPSE', 'VIS_RAD_STORM', 'VIS_REACTOR_SURGE']) {
+    assert.ok(!pendingIds.has(doneId), `${doneId} must be excluded from pending visual queue`);
+  }
+  assert.equal(pending.length, 5);
 });

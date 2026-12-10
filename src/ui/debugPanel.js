@@ -29,7 +29,16 @@ export function isDebugModeEnabled() {
   }
 }
 
-export function createDebugPanel({ root, events, getState, onMutateState, onReset }) {
+export function createDebugPanel({
+  root,
+  events,
+  cityVisuals = [],
+  getState,
+  getVisualOverrideId = () => null,
+  onSetVisualOverride = () => {},
+  onMutateState,
+  onReset,
+}) {
   if (!isDebugModeEnabled() || !root) {
     return { render() {} };
   }
@@ -222,6 +231,37 @@ export function createDebugPanel({ root, events, getState, onMutateState, onRese
       ]),
     ]);
     drawer.appendChild(forceSec);
+
+    // 5-2. 도시 CCTV 상황 이미지 미리보기 (cityVisuals.json 기반 QA)
+    if (Array.isArray(cityVisuals) && cityVisuals.length > 0) {
+      const currentOverride = getVisualOverrideId() || '';
+      const visSelect = el('select', { className: 'debug-select', style: 'flex:1; min-width:0;' }, [
+        el('option', { value: '', text: '자동 (현재 상태 연동)' }),
+        ...cityVisuals.map((v) => {
+          const tag = v.status === 'ready' ? '완성' : `대기·${v.tier}`;
+          const opt = el('option', { value: v.id, text: `[${tag}] ${v.badge} (${v.id})` });
+          if (v.id === currentOverride) opt.selected = true;
+          return opt;
+        }),
+      ]);
+      visSelect.addEventListener('change', () => {
+        onSetVisualOverride(visSelect.value || null);
+      });
+      drawer.appendChild(
+        el('div', {}, [
+          el('div', { className: 'debug-section-title', text: 'MON-01 도시 CCTV 미리보기' }),
+          el('div', { style: 'display:flex; gap:6px;' }, [
+            visSelect,
+            el('button', {
+              type: 'button',
+              className: 'debug-mini-btn',
+              text: '자동',
+              onClick: () => onSetVisualOverride(null),
+            }),
+          ]),
+        ]),
+      );
+    }
 
     // 6. 유틸리티
     drawer.appendChild(

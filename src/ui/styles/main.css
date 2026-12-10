@@ -8829,3 +8829,52 @@ body.atmo-urgent-popup .hw-monitor-shell {
     padding: 10px;
   }
 }
+
+/* =========================================================
+   v3.4: 도시 CCTV 상황별 분기 매니페스트 보조 색조·오버레이 (제작 대기 항목 전용)
+   ========================================================= */
+.sector-planned-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  mix-blend-mode: screen;
+}
+
+.sector-feed-img.is-tint-blight {
+  filter: hue-rotate(25deg) saturate(1.22) contrast(1.08);
+}
+
+.sector-feed-img.is-tint-epidemic {
+  filter: sepia(0.28) hue-rotate(8deg) contrast(1.08) brightness(0.95);
+}
+
+.sector-feed-img.is-tint-raid {
+  filter: sepia(0.22) saturate(1.28) contrast(1.1);
+}
+
+.sector-feed-img.is-tint-strike {
+  filter: saturate(0.75) sepia(0.24) contrast(1.06);
+}
+
+.sector-feed-img.is-tint-independent {
+  filter: saturate(1.18) brightness(1.06) hue-rotate(-8deg);
+}
+
+.sector-feed-img.is-tint-breach {
+  filter: contrast(1.1) saturate(0.92) brightness(0.9);
+}
+
+.sector-feed-img.is-tint-collapse {
+  filter: grayscale(0.45) contrast(1.22) brightness(0.72);
+}
+
+.sector-feed-img.is-tint-rad {
+  filter: sepia(0.35) hue-rotate(48deg) saturate(1.45) contrast(1.08);
+}
+
+.sector-feed-img.is-tint-surge {
+  filter: saturate(1.28) contrast(1.14) brightness(0.96);
+}

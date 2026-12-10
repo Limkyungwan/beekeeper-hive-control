@@ -7,7 +7,9 @@
 - **라이브 플레이**: https://limkyungwan.github.io/beekeeper-hive-control/
 - **QA 디버그 모드**: https://limkyungwan.github.io/beekeeper-hive-control/?debug=1
 
-## 주요 특징 (v3.3)
+## 주요 특징 (v3.4)
+
+- **상황별 도시 CCTV 이미지 분포 시스템 (`src/data/cityVisuals.json` · 10종 이미지 실물 적용 + 5종 차기 대기열)**: 기존에 보호망 파손·6종 대재앙·감시 경계 등 모든 비상을 붉은 드론 경고 이미지 1장으로 표시하던 한계를 개선해, 데이터 주도 매니페스트(`cityVisuals.json` 19규칙)와 순수 판별기(`src/core/cityVisuals.js`)로 전면 재구축했습니다. 기존 6종(`city-normal`, `city-starvation`, `city-low-material`, `city-unrest`, `city-low-workforce`, 감시·보안 봉쇄 전용 `city-danger-alert`)에 더해 최우선 P1 4종(**보호망 부분 파손** `city-dome-breach.jpg`, **보호망 완전 붕괴** `city-dome-collapse.jpg`, **고농도 방사선 폭풍** `city-rad-storm.jpg`, **주 발전기 역류 폭발** `city-reactor-surge.jpg`)을 기존 도시 구도·화풍에 맞춰 제작·검증·적용하고 우선순위 대기열에서 제외했습니다([CITY_VISUAL_PLAN.md](./docs/CITY_VISUAL_PLAN.md)). `?debug=1` QA 패널에서 전 상황을 즉시 미리보기할 수 있습니다.
 
 - **관제실 3대 독립 물리 모니터 워크스테이션 (`control-room-workstation`)**: 단일 화면 분할을 넘어 실제 통제실 데스크에 여러 대의 모니터를 띄워 관리하는 몰입감을 구현했습니다. 상단 물리 랙 제어 스트립, 후면 철제 다중 거치 암·브레이드 케이블, 브러시드 스틸 데스크 상판과 스탠드 위에 **MON-01 `CITY CCTV`**(좌상단 청록 보안 중계 모니터), **MON-02 `RESOURCE TELEMETRY`**(좌하단 약 26.5% 콤팩트 폭으로 한눈에 보는 5대 자원 계기판 모니터), **MON-03 `LOG & COMMAND`**(우측 약 73.5% 넓은 비중의 주 관제 연대기·선택지 보고 도크·주간 보고서·엔딩 터미널) 3대가 각자의 금속 베젤·코너 나사·상태 LED·통풍구·전원 스위치와 함께 독립 배치됩니다(`1280×720`~`1920×1080` 한 화면 겹침 0건 + 모바일 수직 스택 대응).
 
@@ -44,19 +46,20 @@
 ├── docs/
 │   ├── ANTIGRAVITY_HANDOFF.md         # 상세 작업 현황 및 인계서
 │   ├── WORK_STATUS.txt                # 평문 작업 현황 로그
+│   ├── CITY_VISUAL_PLAN.md            # 도시 CCTV 상황별 이미지 분포 계획 및 완료/대기 우선순위표
 │   └── beekeeper_hive_control_spec.txt # 통합 기획서 (v2.0 + v0.3 원안)
 ├── index.html                         # 엔트리 HTML 및 OG 메타태그
 ├── package.json
 ├── vite.config.js                     # base: './' (GitHub Pages 서브경로 호환)
 ├── public/
 │   ├── favicon.svg                    # 육각형 심볼 파비콘
-│   └── images/                        # 컨펌 완료된 HIVE-017 도시 구역 상태 이미지 6종 (800x450 최적화, 저전력 인력 고갈 포함)
+│   └── images/                        # 컨펌 완료된 HIVE-017 도시 구역 상태 이미지 10종 (800x450 최적화: 기본 6종 + P1 비상 4종)
 ├── src/
 │   ├── main.js                        # 부트스트랩, 팝업 제어, 지속형 자원 변동 동기화, 단축키
-│   ├── core/                          # 순수 게임 로직 (constants, prng, state, conditions, disasters, engine, events, achievements, playstyle)
+│   ├── core/                          # 순수 게임 로직 (constants, prng, state, conditions, disasters, engine, events, achievements, playstyle, cityVisuals)
 │   ├── infra/                         # storage.js (LocalStorage v4 마이그레이션/복구), audio.js (Web Audio 신스)
 │   ├── ui/                            # renderer.js, debugPanel.js, styles/main.css
-│   └── data/                          # events.json (78), disasters.json (6), records.json (8), endings.json (6), achievements.json (12), intro.json (5)
+│   └── data/                          # events.json (78), disasters.json (6), records.json (8), endings.json (6), achievements.json (12), intro.json (5), cityVisuals.json (19)
 ├── scripts/
 │   ├── validate-data.mjs              # JSON 데이터 무결성 검증
 │   └── simulate.mjs                   # 300판 밸런스·신뢰·연쇄·재앙·납부 시뮬레이터 & 6엔딩 도달 검증

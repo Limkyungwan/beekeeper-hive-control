@@ -1,0 +1,283 @@
+[
+  {
+    "id": "VIS_DOME_COLLAPSE",
+    "priority": 10,
+    "tier": "P1",
+    "status": "ready",
+    "image": "./images/city-dome-collapse.jpg",
+    "fallbackImage": "./images/city-low-material.jpg",
+    "plannedFilterClass": "is-tint-collapse",
+    "severity": "critical",
+    "badge": "보호망 붕괴",
+    "caption": "벌집 보호망 완전 소멸 · 도시 외벽 함락",
+    "match": {
+      "any": [
+        { "endingIds": ["COLLAPSE"] },
+        { "allFlags": ["protectionDamaged"], "resources": { "workforce": { "lte": 15 } } }
+      ]
+    }
+  },
+  {
+    "id": "VIS_UPRISING_END",
+    "priority": 12,
+    "tier": "base",
+    "status": "ready",
+    "image": "./images/city-unrest.jpg",
+    "fallbackImage": "./images/city-unrest.jpg",
+    "severity": "critical",
+    "badge": "내부 봉기",
+    "caption": "거주구역 전면 봉기 · 관제 권한 상실",
+    "match": {
+      "endingIds": ["UPRISING"]
+    }
+  },
+  {
+    "id": "VIS_TAKEOVER_END",
+    "priority": 14,
+    "tier": "base",
+    "status": "ready",
+    "image": "./images/city-danger-alert.jpg",
+    "fallbackImage": "./images/city-danger-alert.jpg",
+    "severity": "critical",
+    "badge": "중앙 접수",
+    "caption": "비키퍼 감찰대 강제 투입 · 구역 접수",
+    "match": {
+      "endingIds": ["TAKEOVER"]
+    }
+  },
+  {
+    "id": "VIS_RAD_STORM",
+    "priority": 20,
+    "tier": "P1",
+    "status": "ready",
+    "image": "./images/city-rad-storm.jpg",
+    "fallbackImage": "./images/city-low-workforce.jpg",
+    "plannedFilterClass": "is-tint-rad",
+    "severity": "critical",
+    "badge": "방사선 폭풍",
+    "caption": "고농도 방사선 폭풍 강타 · 외벽 차폐 피폭",
+    "match": {
+      "disasterIds": ["DIS_RAD_STORM"]
+    }
+  },
+  {
+    "id": "VIS_REACTOR_SURGE",
+    "priority": 21,
+    "tier": "P1",
+    "status": "ready",
+    "image": "./images/city-reactor-surge.jpg",
+    "fallbackImage": "./images/city-low-material.jpg",
+    "plannedFilterClass": "is-tint-surge",
+    "severity": "critical",
+    "badge": "발전기 폭발",
+    "caption": "주 발전기 역류 폭발 · 우측 산업구 화재",
+    "match": {
+      "disasterIds": ["DIS_REACTOR_SURGE"]
+    }
+  },
+  {
+    "id": "VIS_STORAGE_BLIGHT",
+    "priority": 22,
+    "tier": "P2",
+    "status": "planned",
+    "image": "./images/city-storage-blight.jpg",
+    "fallbackImage": "./images/city-starvation.jpg",
+    "plannedFilterClass": "is-tint-blight",
+    "severity": "danger",
+    "badge": "곰팡이 창궐",
+    "caption": "비축고 변이 곰팡이 확산 · 식량 긴급 폐기",
+    "match": {
+      "disasterIds": ["DIS_STORAGE_BLIGHT"]
+    }
+  },
+  {
+    "id": "VIS_EPIDEMIC",
+    "priority": 23,
+    "tier": "P2",
+    "status": "planned",
+    "image": "./images/city-epidemic.jpg",
+    "fallbackImage": "./images/city-low-workforce.jpg",
+    "plannedFilterClass": "is-tint-epidemic",
+    "severity": "critical",
+    "badge": "열병 격리",
+    "caption": "거주구 급성 열병 확산 · 중앙 도로 격리 봉쇄",
+    "match": {
+      "disasterIds": ["DIS_EPIDEMIC"]
+    }
+  },
+  {
+    "id": "VIS_DRONE_RAID",
+    "priority": 24,
+    "tier": "P2",
+    "status": "planned",
+    "image": "./images/city-drone-raid.jpg",
+    "fallbackImage": "./images/city-low-material.jpg",
+    "plannedFilterClass": "is-tint-raid",
+    "severity": "critical",
+    "badge": "기계군 습격",
+    "caption": "폭주 채굴 기계군 돌입 · 자재 야적장 파손",
+    "match": {
+      "disasterIds": ["DIS_DRONE_RAID"]
+    }
+  },
+  {
+    "id": "VIS_AUDIT_SWEEP",
+    "priority": 25,
+    "tier": "base",
+    "status": "ready",
+    "image": "./images/city-danger-alert.jpg",
+    "fallbackImage": "./images/city-danger-alert.jpg",
+    "severity": "critical",
+    "badge": "보안 봉쇄",
+    "caption": "중앙 불시 보안 봉쇄 · 감찰 드론 강제 수색",
+    "match": {
+      "disasterIds": ["DIS_AUDIT_SWEEP"]
+    }
+  },
+  {
+    "id": "VIS_DOME_BREACH",
+    "priority": 30,
+    "tier": "P1",
+    "status": "ready",
+    "image": "./images/city-dome-breach.jpg",
+    "fallbackImage": "./images/city-low-material.jpg",
+    "plannedFilterClass": "is-tint-breach",
+    "severity": "critical",
+    "badge": "보호망 파손",
+    "caption": "벌집 보호망 돔 부분 파손 · 외부 독성 안개 유입",
+    "match": {
+      "allFlags": ["protectionDamaged"]
+    }
+  },
+  {
+    "id": "VIS_SCRUTINY_CRITICAL",
+    "priority": 35,
+    "tier": "base",
+    "status": "ready",
+    "image": "./images/city-danger-alert.jpg",
+    "fallbackImage": "./images/city-danger-alert.jpg",
+    "severity": "critical",
+    "badge": "감시 임계",
+    "caption": "감시도 위험 임계 · 중앙 드론 상공 정밀 감찰",
+    "match": {
+      "resources": { "scrutiny": { "gte": 75 } }
+    }
+  },
+  {
+    "id": "VIS_STRIKE_LOCKDOWN",
+    "priority": 40,
+    "tier": "P3",
+    "status": "planned",
+    "image": "./images/city-strike-lockdown.jpg",
+    "fallbackImage": "./images/city-low-workforce.jpg",
+    "plannedFilterClass": "is-tint-strike",
+    "severity": "danger",
+    "badge": "현장 파업",
+    "caption": "작업반 전면 파업 · 산업 설비 가동 중단",
+    "match": {
+      "allFlags": ["strikeActive"]
+    }
+  },
+  {
+    "id": "VIS_STARVATION",
+    "priority": 45,
+    "tier": "base",
+    "status": "ready",
+    "image": "./images/city-starvation.jpg",
+    "fallbackImage": "./images/city-starvation.jpg",
+    "severity": "danger",
+    "badge": "식량 위기",
+    "caption": "식량창고 고갈 · 배급 대기 행렬",
+    "match": {
+      "resources": { "food": { "lte": 22 } }
+    }
+  },
+  {
+    "id": "VIS_LOW_MATERIAL",
+    "priority": 50,
+    "tier": "base",
+    "status": "ready",
+    "image": "./images/city-low-material.jpg",
+    "fallbackImage": "./images/city-low-material.jpg",
+    "severity": "warn",
+    "badge": "자재 결핍",
+    "caption": "자재창고 고갈 · 도시 설비 노후",
+    "match": {
+      "resources": { "material": { "lte": 18 } }
+    }
+  },
+  {
+    "id": "VIS_UNREST",
+    "priority": 55,
+    "tier": "base",
+    "status": "ready",
+    "image": "./images/city-unrest.jpg",
+    "fallbackImage": "./images/city-unrest.jpg",
+    "severity": "danger",
+    "badge": "내부 동요",
+    "caption": "거주구역 시위 · 통제 불안",
+    "match": {
+      "resources": { "trust": { "lte": 28 } }
+    }
+  },
+  {
+    "id": "VIS_LOW_WORKFORCE",
+    "priority": 60,
+    "tier": "base",
+    "status": "ready",
+    "image": "./images/city-low-workforce.jpg",
+    "fallbackImage": "./images/city-low-workforce.jpg",
+    "severity": "warn",
+    "badge": "인력 한계",
+    "caption": "작업장 정지 · 저전력 가동",
+    "match": {
+      "resources": { "workforce": { "lte": 32 } }
+    }
+  },
+  {
+    "id": "VIS_SCRUTINY_WARN",
+    "priority": 65,
+    "tier": "base",
+    "status": "ready",
+    "image": "./images/city-danger-alert.jpg",
+    "fallbackImage": "./images/city-danger-alert.jpg",
+    "severity": "warn",
+    "badge": "감시 경계",
+    "caption": "중앙 드론 순찰 강화 · 보호 지원 중단",
+    "match": {
+      "resources": { "scrutiny": { "gte": 60 } }
+    }
+  },
+  {
+    "id": "VIS_INDEPENDENT",
+    "priority": 80,
+    "tier": "P3",
+    "status": "planned",
+    "image": "./images/city-independent.jpg",
+    "fallbackImage": "./images/city-normal.jpg",
+    "plannedFilterClass": "is-tint-independent",
+    "severity": "normal",
+    "badge": "자립 가동",
+    "caption": "독자 보호망 설비 가동 · 자립 체제 전개",
+    "match": {
+      "any": [
+        { "endingIds": ["INDEPENDENT_HIVE"] },
+        { "allFlags": ["independenceReady"] }
+      ]
+    }
+  },
+  {
+    "id": "VIS_NORMAL",
+    "priority": 100,
+    "tier": "base",
+    "status": "ready",
+    "image": "./images/city-normal.jpg",
+    "fallbackImage": "./images/city-normal.jpg",
+    "severity": "normal",
+    "badge": "정상 가동",
+    "caption": "식량 · 거주 · 자재 구역 정상 운영",
+    "match": {
+      "default": true
+    }
+  }
+]
