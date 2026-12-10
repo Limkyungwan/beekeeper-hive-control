@@ -2,7 +2,7 @@
 BEEKEEPER : HIVE CONTROL (비키퍼 : 하이브 관제실)
 마스터 기획서 · 규칙서 · 현행 v2.0 통합 명세서 (Single Source of Truth)
 ================================================================================
-문서 버전: v3.2 (초기 v0.3 원안 + 현행 v3.2 구현 스펙 통합본)
+문서 버전: v3.3 (초기 v0.3 원안 + 현행 v3.3 구현 스펙 통합본)
 최종 갱신일: 2026-12-11
 대상 도구: Antigravity (AI Agentic IDE) + GitHub / GitHub Pages
 저장소: https://github.com/Limkyungwan/beekeeper-hive-control
@@ -63,9 +63,12 @@ PART A. v3.0 현행 구현 명세 (v0.3 원안 대비 변경·확장된 확정 �
 - 전역 플래그 18종: 기존 11종 + `refugeeRejected`, `smugglerDebt`, `strikeActive`, `civicBrigade`, `conduitPatched`, `propagandaInstalled`, `clinicExpanded`.
 - 업적 & 칭호(`src/data/achievements.json`): 총 12종.
 
-[A05. UI/UX 확정 스펙 (v3.2 3분할 레이아웃·전역 가독성·긴급/은밀 연출·신뢰 판정 결과 팝업)]
+[A05. UI/UX 확정 스펙 (v3.3 관제실 3대 다중 모니터 워크스테이션·전역 가독성·긴급/은밀 연출·신뢰 판정 결과 팝업)]
 0. **세계관 오프닝 인트로 (`src/data/intro.json`)**: 최초 접속 시 5장면 산업 관제 브리핑 자동 재생, 클릭/`Space`/`Enter` 진행, `Esc` 건너뛰기, 메뉴 재시청 및 `?intro=1` 지원.
-1. **3분할 관제실 레이아웃 (`console-body.is-tri-split`, v3.2)**: 데스크톱 한 화면(`100dvh`, `max-width: 1440px`)을 **좌상단**(HIVE-017 현상태 LIVE 이미지 패널, `42% × 40~41%`), **좌하단**(현재 5대 자원 상태·일일 수지·위험도/납부/시드/태그 패널, `42% × 59~60%`), **우측화면**(관제 연대기·선택지 보고 도크·주간 보고서·엔딩, `58% × 100%`)의 3개 독립 프레임으로 분할한다(모바일 `<= 820px`는 수직 3단 스택).
+1. **관제실 3대 독립 물리 모니터 워크스테이션 (`control-room-workstation`, v3.3)**: 단일 외곽 모니터 분할에서 탈피해 관제실 철제 벽면, 상단 랙 제어 스트립(`console-rack-strip`), 후면 철제 다중 거치 암·케이블, 하단 콘솔 데스크 상판(`control-desk-surface`) 위에 각자의 물리 베젤·나사·LED·통풍구·전원 스위치·스탠드를 갖춘 독립 모니터 3대를 배치한다(`100dvh`, `max-width: 1440px`, 모바일 `<= 820px` 수직 스택):
+   - **MON-01 `CITY CCTV`** (좌상단, `BK-OPTIC-017`): 청록 보안 베젤의 HIVE-017 LIVE 도시 중계 전용 모니터.
+   - **MON-02 `RESOURCE TELEMETRY`** (좌하단, `BK-GAUGE-05`, 약 `26.5%` 콤팩트 폭): 기존처럼 한눈에 파악되는 5대 자원 계기판·지속형 변동 배지·일일 수지·재앙 위험/납부/태그/시드 전용 모니터(`720p~1080p` 겹침 0건).
+   - **MON-03 `LOG & COMMAND`** (우측 대형, 약 `73.5%` 폭, 와이드 스탠드): 관제 연대기·선택지 보고 도크·주간 보고서(`WEEKLY DOSSIER`)·엔딩(`EVALUATION SUMMARY`)을 넓게 표시하는 주 관제 디스플레이.
 2. **좌상단 HIVE-017 LIVE 도시 구역 상태 모니터 (6종 완결)**: `public/images/city-*.jpg` 6종(`city-normal`, `city-starvation`, `city-low-material`, `city-unrest`, `city-danger-alert`, `city-low-workforce`)이 자원/보호망/대재앙/감시도/인력 고갈 우선순위에 따라 실시간 전환.
 3. **지속형 자원 변동 배지 & 서사 몰입 기본 설정**: 선택 직후 좌측 자원 계기판의 변동 배지(`+N`/`-N`)는 다음 선택/정산까지 유지된다. 선택지 예상 변동은 기본값이 `마우스 올릴 때만`(`hoverPreviewOnly: true`, `settingsRev = 2`)으로 설정되어 서사에 집중할 수 있으며, `[화면 · 소리 설정]`에서 언제든 `항상 표시`로 전환 가능하다(‘호버’ 용어 제거, 메뉴·팝업·안내에 설정 안내 표기).
 4. **볼록 CRT 선택 팝업 & 열린 철제 컨테이너(`CTR-017`) 납부 팝업**: 배경 전체 연대기 + 하단 도착 보고 바를 유지하고, 사건 팝업에 `[돌발 미션]`·연계 배지·`[신뢰 판정]`·`신뢰 성공률 XX%`를 표시한다. 납부 팝업은 양문 개방 컨테이너 4단계 실시간 적재 SVG 뷰포트를 제공한다.

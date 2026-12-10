@@ -574,7 +574,7 @@ export function createRenderer({
     const bottomBezel = el('div', { className: 'monitor-bezel-bottom', 'aria-hidden': 'true' }, [
       el('div', { className: 'bezel-left-meta' }, [
         el('span', { className: 'bezel-screw' }),
-        el('span', { text: 'BEEKEEPER TERMINAL v3.2' }),
+        el('span', { text: 'BEEKEEPER TERMINAL v3.3' }),
       ]),
       el('div', { className: 'bezel-vent' }, [
         el('span'),
@@ -713,26 +713,114 @@ export function createRenderer({
   }
 
   /**
-   * 3분할 [좌상단] 패널: HIVE-017 현상태 LIVE 도시 구역 이미지 모니터
+   * 독립 물리 모니터 하우징 빌더 (다중 모니터 관제실 연출용)
+   */
+  function createHardwareMonitor({
+    tag = 'section',
+    unitCode,
+    unitSub = '',
+    bottomLabel,
+    bottomRight = '',
+    leds = [],
+    extraClass = '',
+    glassClass = '',
+    ariaLabel = '',
+    role = null,
+    stand = false,
+    standWide = false,
+    screenChildren = [],
+  }) {
+    const ledNodes = leds.map((l) =>
+      el('span', { className: 'hw-led-item' }, [
+        el('span', { className: `led-dot ${l.cls || ''}`.trim() }),
+        l.label,
+      ]),
+    );
+
+    const topBezel = el('div', { className: 'hw-bezel-top', 'aria-hidden': 'true' }, [
+      el('div', { className: 'hw-bezel-left' }, [
+        el('span', { className: 'bezel-screw' }),
+        el('span', { className: 'hw-unit-code', text: unitCode }),
+        unitSub ? el('span', { className: 'hw-unit-sub', text: unitSub }) : null,
+      ]),
+      el('div', { className: 'hw-bezel-leds' }, [
+        ...ledNodes,
+        el('span', { className: 'bezel-screw' }),
+      ]),
+    ]);
+
+    const bottomBezel = el('div', { className: 'hw-bezel-bottom', 'aria-hidden': 'true' }, [
+      el('div', { className: 'hw-bezel-left' }, [
+        el('span', { className: 'bezel-screw' }),
+        el('span', { className: 'hw-model-label', text: bottomLabel }),
+      ]),
+      el('div', { className: 'hw-vent-slots' }, [
+        el('span'),
+        el('span'),
+        el('span'),
+        el('span'),
+        el('span'),
+      ]),
+      el('div', { className: 'hw-bezel-right' }, [
+        bottomRight ? el('span', { className: 'hw-bottom-right', text: bottomRight }) : null,
+        el('span', { className: 'hw-micro-keys' }, [
+          el('span', { className: 'hw-key-pip' }),
+          el('span', { className: 'hw-key-pip' }),
+          el('span', { className: 'hw-pwr-switch' }),
+        ]),
+        el('span', { className: 'bezel-screw' }),
+      ]),
+    ]);
+
+    const standNode = stand
+      ? el('div', { className: `hw-monitor-stand${standWide ? ' is-wide' : ''}`, 'aria-hidden': 'true' }, [
+          el('div', { className: 'hw-stand-collar' }),
+          el('div', { className: 'hw-stand-neck' }),
+          el('div', { className: 'hw-stand-foot' }),
+        ])
+      : null;
+
+    const props = {
+      className: `hw-monitor ${extraClass}`.trim(),
+    };
+    if (ariaLabel) props['aria-label'] = ariaLabel;
+    if (role) props.role = role;
+
+    return el(tag, props, [
+      el('div', { className: 'hw-monitor-shell' }, [
+        topBezel,
+        el('div', { className: `hw-monitor-glass ${glassClass}`.trim() }, [
+          el('div', { className: 'hw-glass-glare', 'aria-hidden': 'true' }),
+          ...screenChildren,
+        ]),
+        bottomBezel,
+      ]),
+      standNode,
+    ]);
+  }
+
+  /**
+   * [모니터 01 · 좌상단] 독립 CCTV 도시 중계 모니터
    */
   function renderHiveStatusPane(state) {
     const visual = getSectorVisualState(state);
     const imgCls = visual.blackout ? 'sector-feed-img is-blackout' : 'sector-feed-img';
+    const isNormal = visual.severity === 'normal';
 
-    return el(
-      'section',
-      {
-        className: `tri-pane pane-hive-visual sector-monitor is-${visual.severity}`,
-        'aria-label': `좌상단 HIVE-017 현상태 모니터: ${visual.badge}, ${visual.caption}`,
-      },
-      [
-        el('div', { className: 'tri-pane-header' }, [
-          el('span', { className: 'tri-pane-title' }, [
-            el('span', { className: visual.severity === 'normal' ? 'led-dot is-green' : 'led-dot is-red' }),
-            'HIVE-017 현상태 · LIVE',
-          ]),
-          el('span', { className: `sector-status-pill is-${visual.severity}`, text: visual.badge }),
-        ]),
+    return createHardwareMonitor({
+      tag: 'section',
+      unitCode: 'MON-01',
+      unitSub: 'CITY CCTV',
+      bottomLabel: 'BK-OPTIC-017',
+      bottomRight: visual.badge,
+      leds: [
+        { label: 'REC', cls: isNormal ? 'is-green' : 'is-red' },
+        { label: 'SIG', cls: isNormal ? 'is-green' : 'is-amber' },
+      ],
+      extraClass: `mon-cctv sector-monitor is-${visual.severity}`,
+      glassClass: 'is-cctv-glass',
+      ariaLabel: `모니터 01 — HIVE-017 도시 중계 화면: ${visual.badge}, ${visual.caption}`,
+      screenChildren: [
         el('div', { className: 'sector-viewport is-pane-viewport' }, [
           el('img', {
             src: visual.src,
@@ -744,9 +832,10 @@ export function createRenderer({
           el('div', { className: 'sector-reticle', 'aria-hidden': 'true' }),
           el('div', { className: 'sector-hud-top' }, [
             el('span', { className: 'sector-cam-id' }, [
-              el('span', { className: visual.severity === 'normal' ? 'led-dot is-green' : 'led-dot is-red' }),
-              'CAM-01 · SECTOR OVERVIEW',
+              el('span', { className: isNormal ? 'led-dot is-green' : 'led-dot is-red' }),
+              'LIVE · CAM-01',
             ]),
+            el('span', { className: `sector-status-pill is-${visual.severity}`, text: visual.badge }),
           ]),
           el('div', { className: 'sector-zone-legend', 'aria-hidden': 'true' }, [
             el('span', { text: '좌 식량창고' }),
@@ -758,17 +847,18 @@ export function createRenderer({
           el('span', { className: 'sector-caption-text', text: visual.caption }),
         ]),
       ],
-    );
+    });
   }
 
   /**
-   * 3분할 [좌하단] 패널: 현재 5대 자원 상태 · 일일 수지 · 위험도 · 상태 태그
+   * [모니터 02 · 좌하단] 콤팩트 자원 계기판 모니터 (한눈에 확인 가능한 기존 컴팩트 비중)
    */
   function renderResourceStatusPane(state, memoryMode, recentResourceDeltas) {
+    const danger = isDangerState(state);
     const gaugeNodes = RESOURCE_KEYS.map((key) => {
       const metaInfo = RESOURCE_META[key];
       const val = state.resources[key];
-      const danger = isResourceDanger(key, val);
+      const isDanger = isResourceDanger(key, val);
       const warn = isResourceWarn(key, val);
       const recentDelta = recentResourceDeltas?.[key] || 0;
       const isScrutinyRise = key === 'scrutiny' && recentDelta > 0;
@@ -777,7 +867,7 @@ export function createRenderer({
       const cls = [
         'res-row',
         `res-${key}`,
-        danger ? 'is-danger' : '',
+        isDanger ? 'is-danger' : '',
         warn ? 'is-warn' : '',
         recentDelta !== 0 ? (favorable ? 'is-changed-good' : 'is-changed-bad') : '',
       ]
@@ -898,6 +988,10 @@ export function createRenderer({
     }
 
     const footerTelemetry = el('div', { className: 'sidebar-compact-footer is-pane-footer' }, [
+      el('div', { className: 'sidebar-metric-line', title: '매일 3교대 마감 시 자동 정산되는 일일 수입·지출 합계' }, [
+        el('span', { className: 'sidebar-sublabel', text: '일일 수지' }),
+        el('div', { className: 'balance-pills' }, netPills),
+      ]),
       el('div', { className: 'sidebar-metric-line' }, [
         el('span', {
           className: `sidebar-stat-inline ${disasterPct >= 30 ? 'is-danger' : disasterPct > 0 ? 'is-warn' : 'is-good'}`,
@@ -907,45 +1001,72 @@ export function createRenderer({
           className: 'sidebar-stat-inline',
           text: `납부 ${state.paidCount}인정 · ${state.missedQuota}거부`,
         }),
-        el('div', { className: 'pane-seed-inline' }, [
-          el('span', { text: `#${state.seed}` }),
-          el('button', {
-            type: 'button',
-            className: 'sidebar-seed-copy',
-            text: '시드 복사',
-            onClick: () => actions.copySeed(state.seed),
-          }),
-        ]),
       ]),
       activeAlerts.length > 0 ? el('div', { className: 'mini-status-wrap' }, activeAlerts) : null,
+      el('div', { className: 'sidebar-seed-row is-minimal' }, [
+        el('span', { text: `시드 #${state.seed}` }),
+        el('button', {
+          type: 'button',
+          className: 'sidebar-seed-copy',
+          text: '복사',
+          onClick: () => actions.copySeed(state.seed),
+        }),
+      ]),
     ]);
 
-    return el(
-      'aside',
-      {
-        className: 'tri-pane pane-resources resource-sidebar is-control-panel',
-        role: 'status',
-        'aria-label': '좌하단 현재 자원 상태',
-      },
-      [
-        el('div', { className: 'tri-pane-header' }, [
-          el('span', { className: 'tri-pane-title', text: '현재 자원 상태' }),
-          el(
-            'div',
-            {
-              className: 'pane-balance-inline',
-              title: '매일 3교대 마감 시 자동 정산되는 일일 수입·지출 합계',
-            },
-            [
-              el('span', { className: 'sidebar-sublabel', text: '일일' }),
-              el('div', { className: 'balance-pills' }, netPills),
-            ],
-          ),
-        ]),
+    return createHardwareMonitor({
+      tag: 'aside',
+      role: 'status',
+      unitCode: 'MON-02',
+      unitSub: 'RESOURCE TELEMETRY',
+      bottomLabel: 'BK-GAUGE-05',
+      bottomRight: danger ? 'ALERT' : 'SYNC',
+      leds: [
+        { label: 'PWR', cls: 'is-green' },
+        { label: 'ALRT', cls: danger ? 'is-red' : '' },
+      ],
+      extraClass: 'mon-telemetry resource-sidebar',
+      glassClass: 'is-telemetry-glass',
+      ariaLabel: '모니터 02 — 현재 자원 상태 계기판',
+      stand: true,
+      screenChildren: [
         el('div', { className: 'resource-gauge-list is-pane-gauges' }, gaugeNodes),
         footerTelemetry,
       ],
-    );
+    });
+  }
+
+  /**
+   * [모니터 03 · 우측 대형] 메인 관제 연대기 · 선택지 · 보고서 터미널 모니터
+   */
+  function renderMainLogMonitor(state, mainView) {
+    const danger = isDangerState(state);
+    const isEndingFail = state?.phase === PHASES.ENDING && endingMap.get(state.endingId)?.type === 'failure';
+    const unitSub =
+      state.phase === PHASES.SETTLEMENT
+        ? 'WEEKLY DOSSIER'
+        : state.phase === PHASES.ENDING
+          ? 'EVALUATION SUMMARY'
+          : 'LOG & COMMAND';
+
+    return createHardwareMonitor({
+      tag: 'section',
+      unitCode: 'MON-03',
+      unitSub,
+      bottomLabel: 'BEEKEEPER MULTI-CONSOLE v3.3',
+      bottomRight: state?.seed ? `SEED #${state.seed}` : 'LINKED',
+      leds: [
+        { label: 'PWR', cls: 'is-green' },
+        { label: 'LINK', cls: 'is-green' },
+        { label: 'ALRT', cls: danger || isEndingFail ? 'is-red' : '' },
+      ],
+      extraClass: 'mon-main-log',
+      glassClass: 'is-log-glass',
+      ariaLabel: '모니터 03 — 관제 연대기 및 상황 대응 터미널',
+      stand: true,
+      standWide: true,
+      screenChildren: [mainView],
+    });
   }
 
   /**
@@ -4200,11 +4321,10 @@ export function createRenderer({
     activeIntroUpdater = null;
     appRoot.replaceChildren();
 
-    let screenChildren;
     if (introOpen && intro?.scenes?.length > 0) {
-      screenChildren = [renderIntroScreen(introSceneIndex, savedRun)];
+      appRoot.appendChild(wrapInMonitorFrame(state, [renderIntroScreen(introSceneIndex, savedRun)]));
     } else if (!state || state.phase === PHASES.MENU) {
-      screenChildren = [renderMenu(savedRun, meta, memoryMode, seedInputValue)];
+      appRoot.appendChild(wrapInMonitorFrame(state, [renderMenu(savedRun, meta, memoryMode, seedInputValue)]));
     } else {
       let mainView;
       if (state.phase === PHASES.EVENT) {
@@ -4219,18 +4339,31 @@ export function createRenderer({
         mainView = renderEndingView(state, meta);
       }
 
-      screenChildren = [
-        renderTopBar(state, meta),
-        renderTimelineStrip(state),
-        el('div', { className: 'console-body is-tri-split' }, [
+      const workstation = el('div', { className: 'control-room-workstation' }, [
+        el('div', { className: 'console-rack-strip' }, [
+          renderTopBar(state, meta),
+          renderTimelineStrip(state),
+        ]),
+        el('div', { className: 'monitor-bank-grid' }, [
+          el('div', { className: 'mount-arm-h', 'aria-hidden': 'true' }, [
+            el('span', { className: 'mount-joint' }),
+          ]),
+          el('div', { className: 'mount-arm-v', 'aria-hidden': 'true' }, [
+            el('span', { className: 'mount-joint' }),
+          ]),
+          el('div', { className: 'mount-cable-conduit', 'aria-hidden': 'true' }),
           renderHiveStatusPane(state),
           renderResourceStatusPane(state, memoryMode, recentResourceDeltas),
-          el('div', { className: 'tri-pane pane-right-stage' }, [mainView]),
+          renderMainLogMonitor(state, mainView),
         ]),
-      ];
-    }
+        el('div', { className: 'control-desk-surface', 'aria-hidden': 'true' }, [
+          el('span', { className: 'desk-plate', text: 'HIVE-017 CONTROL ROOM // DESK STATION 01' }),
+          el('span', { className: 'desk-status-tag', text: 'MON-01 CCTV  |  MON-02 TELEMETRY  |  MON-03 COMMAND' }),
+        ]),
+      ]);
 
-    appRoot.appendChild(wrapInMonitorFrame(state, screenChildren));
+      appRoot.appendChild(workstation);
+    }
     if (introOpen) {
       modalRoot.replaceChildren();
       lastAnimatedPopupKey = null;

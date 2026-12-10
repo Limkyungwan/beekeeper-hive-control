@@ -1,7 +1,7 @@
 # Antigravity 작업 현황 및 세션 인계서 (BEEKEEPER : HIVE CONTROL)
 
 - **최종 갱신일**: 2026-12-11
-- **현재 버전**: v3.2 (좌상단 하이브 현상태 이미지 · 좌하단 자원 상태 · 우측 연대기/선택지 3분할 관제 레이아웃)
+- **현재 버전**: v3.3 (관제실 3대 독립 물리 모니터 워크스테이션 & 콤팩트 자원 / 대형 관제 연대기 비율 개편)
 - **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
 - **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 치트: `?debug=1`)
 - **동일 내용 평문 파일**: [WORK_STATUS.txt](./WORK_STATUS.txt)
@@ -37,7 +37,8 @@
 | `9476f83` | v2.2.4: 세계관 오프닝 인트로 도입(`src/data/intro.json` 5장면 + `validate-data.mjs` 검증 + `storage.js` `introSeen` 기록): 최초 방문 자동 재생(약 25~30초), 장면별 산업·관제 시각 연출, 클릭/키보드 진행·건너뛰기·메뉴 `오프닝 인트로` 재시청 및 `?intro=1` 지원 |
 | `867afd3` | v3.0: 대규모 서사·신뢰·밸런스·UI 개편 (9대 개선) — 지속형 자원 변동 배지, `마우스 올릴 때만` 기본값, `city-low-workforce.jpg` 6종 완성, 신뢰 확률 분기(`outcomeCheck` 20건)·시위/파업/정비단, 자재·인력 재밸런싱, 총 78사건·플래그 18종, 엔딩 운영 스타일 분석, 주간 보고서 개편, `SAVE_SCHEMA_VERSION = 4`, `T01~T16` |
 | `e803e11` | v3.1: 몰입 연출·가독성 4대 강화 — 전역 글씨 크기 상향, 긴급상황 20종 적색 점멸 경보, 은밀 이벤트 16종 암전+중앙 전등 스포트라이트, 화면 중앙 신뢰 판정 결과 팝업(`renderOutcomePopup`) |
-| `v3.2` | 3분할 관제실 레이아웃 개편(`console-body.is-tri-split`): `renderResourceSidebar`를 독립 패널인 **좌상단**(`renderHiveStatusPane` — HIVE-017 현상태 LIVE 이미지 42%×40~41%)과 **좌하단**(`renderResourceStatusPane` — 현재 5대 자원·헤더 일일 수지·위험도/납부/시드/태그 42%×59~60%)으로 분리하고, **우측화면**(`pane-right-stage` — 58% 전체 높이 연대기·선택지·주간 보고서·엔딩)으로 3분할 구성(`#app` 데스크톱 `max-width: 1440px`, `1280×720`/`1366×860`/`1920×1080` 겹침 0건 스크린샷 검증) |
+| `dbf184e` | v3.2: 3분할 관제실 레이아웃 개편(`console-body.is-tri-split`): 좌상단(HIVE-017 현상태 LIVE 이미지) · 좌하단(현재 5대 자원·일일 수지·태그) · 우측화면(연대기·선택지·주간 보고서·엔딩) 3분할 구성 |
+| `v3.3` | 관제실 다중 모니터 3대 물리 워크스테이션 전면 재구성(`control-room-workstation` + `createHardwareMonitor`): 단일 외곽 모니터 하우징을 제거하고 관제실 철제 벽면·상단 랙 스트립·후면 철제 거치 암·케이블·브러시드 스틸 데스크 상판 위에 **MON-01 CITY CCTV**(좌상단 청록 보안 모니터), **MON-02 RESOURCE TELEMETRY**(좌하단 콤팩트 `~26.5%` 폭 앰버/건메탈 자원 계기판 + 스탠드), **MON-03 LOG & COMMAND**(우측 `~73.5%` 대형 주 관제 연대기·보고서·엔딩 디스플레이 + 와이드 스탠드) 3대를 독립 물리 모니터로 분리 배치; `1280×720` / `1366×860` / `1920×1080` / 주간 보고서 / 팝업 5종 스크린샷 검증 및 `720p` 겹침 0건·타임라인 `Q` 인라인 보정 완료 |
 
 ---
 
