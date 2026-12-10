@@ -725,11 +725,17 @@ export function applyChoice(state, choiceId, events, disasters = []) {
       resolvedResultText = branchText;
     }
 
+    const branchHeadline = succeeded
+      ? choice.outcomeCheck.successHeadline
+      : choice.outcomeCheck.failHeadline;
+
     outcomeRecord = {
       checked: true,
       succeeded,
       chance: Math.round(chance * 100),
+      trustAtCheck: state.resources.trust,
       label: choice.outcomeCheck.label || '신뢰 판정',
+      headline: typeof branchHeadline === 'string' && branchHeadline.trim() !== '' ? branchHeadline : null,
     };
   }
 

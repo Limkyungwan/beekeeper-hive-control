@@ -528,9 +528,26 @@ export function createRenderer({
     );
   }
 
-  function applyGlobalEffects(state, meta) {
+  function getEventAtmosphere(ev) {
+    if (!ev) return null;
+    if (ev.atmosphere === 'urgent') return 'urgent';
+    if (ev.atmosphere === 'covert') return 'covert';
+    return null;
+  }
+
+  function applyGlobalEffects(state, meta, { eventPopupOpen = false, activeModal = null, outcomePopup = null, introOpen = false } = {}) {
     document.body.classList.toggle('crt-off', !meta.settings.crtEnabled);
     document.body.classList.toggle('danger-alert', isDangerState(state));
+
+    const showAtmo =
+      !introOpen &&
+      !activeModal &&
+      !outcomePopup &&
+      state?.phase === PHASES.EVENT &&
+      eventPopupOpen;
+    const atmo = showAtmo ? getEventAtmosphere(eventMap.get(state.currentEventId)) : null;
+    document.body.classList.toggle('atmo-urgent-popup', atmo === 'urgent');
+    document.body.classList.toggle('atmo-covert-popup', atmo === 'covert');
   }
 
   function wrapInMonitorFrame(state, screenChildren) {
@@ -557,7 +574,7 @@ export function createRenderer({
     const bottomBezel = el('div', { className: 'monitor-bezel-bottom', 'aria-hidden': 'true' }, [
       el('div', { className: 'bezel-left-meta' }, [
         el('span', { className: 'bezel-screw' }),
-        el('span', { text: 'BEEKEEPER TERMINAL v3.0' }),
+        el('span', { text: 'BEEKEEPER TERMINAL v3.1' }),
       ]),
       el('div', { className: 'bezel-vent' }, [
         el('span'),
@@ -972,21 +989,26 @@ export function createRenderer({
     const shiftNum = state.shift || 1;
     const shiftLabel = SHIFT_LABELS[shiftNum] || `${shiftNum}교대`;
     const weekNum = state.day <= 7 ? 1 : 2;
+    const atmo = getEventAtmosphere(ev);
 
     const actionDock = el(
       'section',
       {
-        className: `event-action-dock is-clean-dock${ev.special ? ' is-special' : ''}${ev.mission ? ' is-mission' : ''}`,
+        className: `event-action-dock is-clean-dock${ev.special ? ' is-special' : ''}${ev.mission ? ' is-mission' : ''}${atmo ? ` is-atmo-${atmo}` : ''}`,
         'aria-label': '도착한 보고 확인',
       },
       [
         el('div', { className: 'event-dock-info' }, [
           el('div', { className: 'event-dock-meta' }, [
-            el('span', { className: ev.mission || ev.special ? 'led-dot is-red' : 'led-dot is-amber' }),
+            el('span', {
+              className: atmo === 'urgent' || ev.mission || ev.special ? 'led-dot is-red' : 'led-dot is-amber',
+            }),
             el('span', {
               className: 'event-dock-slot',
               text: `${weekNum}주차 · ${state.day}일차 ${shiftLabel} (${shiftNum}/${SHIFTS_PER_DAY})`,
             }),
+            atmo === 'urgent' && !ev.mission ? el('span', { className: 'urgent-pill', text: '긴급 상황' }) : null,
+            atmo === 'covert' ? el('span', { className: 'covert-pill', text: '은밀 접촉' }) : null,
             ev.mission ? el('span', { className: 'mission-pill', text: '돌발 미션' }) : null,
             ev.special ? el('span', { className: 'special-pill', text: '특수 사건' }) : null,
             ev.arcLabel ? el('span', { className: 'arc-pill', text: ev.arcLabel }) : null,
@@ -1096,10 +1118,50 @@ export function createRenderer({
       );
     });
 
+    const atmo = getEventAtmosphere(ev);
+    const isUrgent = atmo === 'urgent';
+    const isCovert = atmo === 'covert';
+
+    const urgentPerimeterNode = isUrgent
+      ? el('div', { className: 'urgent-perimeter-flash', 'aria-hidden': 'true' }, [
+          el('div', { className: 'urgent-beacon-bar is-top' }),
+          el('div', { className: 'urgent-beacon-bar is-bottom' }),
+          el('div', { className: 'urgent-corner-tag', text: 'EMERGENCY ALERT // 긴급 상황' }),
+        ])
+      : null;
+
+    const covertSpotlightNode = isCovert
+      ? el('div', { className: 'covert-spotlight-rig', 'aria-hidden': 'true' }, [
+          el('div', { className: 'covert-lamp-cord' }),
+          el('div', { className: 'covert-lamp-fixture' }, [
+            el('div', { className: 'covert-lamp-shade' }),
+            el('div', { className: 'covert-lamp-bulb' }),
+          ]),
+          el('div', { className: 'covert-light-cone' }),
+          el('div', { className: 'covert-ambient-vignette' }),
+        ])
+      : null;
+
+    const brandLabel = isCovert
+      ? 'CRT-017 // ENCRYPTED LOW-LIGHT CHANNEL'
+      : isUrgent
+        ? 'CRT-017 // EMERGENCY OVERRIDE TERMINAL'
+        : 'CRT-017 // DISPATCH TERMINAL';
+
+    const brandStatus = isUrgent
+      ? 'URGENT ALERT'
+      : isCovert
+        ? 'COVERT LINK'
+        : ev.mission
+          ? 'URGENT MISSION'
+          : ev.special
+            ? 'SPECIAL'
+            : 'INCOMING';
+
     const backdrop = el(
       'div',
       {
-        className: 'modal-backdrop is-event-popup is-crt-backdrop',
+        className: `modal-backdrop is-event-popup is-crt-backdrop${isUrgent ? ' is-atmo-urgent' : ''}${isCovert ? ' is-atmo-covert' : ''}`,
         role: 'dialog',
         'aria-modal': 'true',
         'aria-label': `${state.day}일차 ${shiftLabel} 상황 브리핑`,
@@ -1108,12 +1170,14 @@ export function createRenderer({
         },
       },
       [
-        el('div', { className: `crt-popup-bezel${ev.special ? ' is-special' : ''}${ev.mission ? ' is-mission' : ''}${shouldAnimateOpen ? ' is-opening' : ''}` }, [
+        urgentPerimeterNode,
+        covertSpotlightNode,
+        el('div', { className: `crt-popup-bezel${ev.special ? ' is-special' : ''}${ev.mission ? ' is-mission' : ''}${isUrgent ? ' is-atmo-urgent' : ''}${isCovert ? ' is-atmo-covert' : ''}${shouldAnimateOpen ? ' is-opening' : ''}` }, [
           el('div', { className: 'crt-bezel-brand', 'aria-hidden': 'true' }, [
-            el('span', { text: 'CRT-017 // DISPATCH TERMINAL' }),
+            el('span', { text: brandLabel }),
             el('span', { className: 'crt-bezel-leds' }, [
-              el('span', { className: ev.mission || ev.special ? 'led-dot is-red' : 'led-dot is-amber' }),
-              el('span', { text: ev.mission ? 'URGENT MISSION' : ev.special ? 'SPECIAL' : 'INCOMING' }),
+              el('span', { className: isUrgent || ev.mission || ev.special ? 'led-dot is-red' : 'led-dot is-amber' }),
+              el('span', { text: brandStatus }),
             ]),
           ]),
           el('div', { className: 'crt-popup-glass' }, [
@@ -1123,9 +1187,11 @@ export function createRenderer({
             el('div', { className: 'crt-glass-vignette', 'aria-hidden': 'true' }),
             el('header', { className: 'briefing-header crt-popup-header' }, [
               el('div', { className: 'briefing-channel' }, [
-                el('span', { className: ev.mission || ev.special ? 'led-dot is-red' : 'led-dot is-amber' }),
+                el('span', { className: isUrgent || ev.mission || ev.special ? 'led-dot is-red' : 'led-dot is-amber' }),
                 el('span', { className: 'briefing-sender', text: `발신 · ${ev.sender}` }),
                 el('span', { className: 'briefing-cat', text: CATEGORY_LABELS[ev.category] || ev.category }),
+                isUrgent && !ev.mission ? el('span', { className: 'urgent-pill', text: '긴급 상황' }) : null,
+                isCovert ? el('span', { className: 'covert-pill', text: '은밀 접촉' }) : null,
                 ev.mission ? el('span', { className: 'mission-pill', text: '돌발 미션' }) : null,
                 ev.special ? el('span', { className: 'special-pill', text: '특수 사건' }) : null,
                 ev.arcLabel ? el('span', { className: 'arc-pill', text: ev.arcLabel }) : null,
@@ -2937,11 +3003,126 @@ export function createRenderer({
     ]);
   }
 
-  function renderModal(activeModal, archiveTab, state, meta, corruptInfo, eventPopupOpen, quotaPopupOpen) {
+  /**
+   * 화면 중앙 신뢰 판정 결과 팝업 (성공/실패 여부 + 상황 맞춤 결과 문장 + 실제 자원·상태 변동)
+   */
+  function renderOutcomePopup(snap, state, shouldAnimateOpen = false) {
+    const oc = snap?.outcome;
+    if (!oc?.checked) return;
+
+    const succeeded = Boolean(oc.succeeded);
+    const shiftStr = snap.shift && SHIFT_LABELS[snap.shift] ? ` ${SHIFT_LABELS[snap.shift]}` : '';
+    const headline =
+      oc.headline ||
+      (succeeded
+        ? '주민들의 신뢰가 현장을 움직여 작전을 완수했습니다!'
+        : '현장의 신뢰 부족으로 작전이 끝내 차질을 빚었습니다.');
+
+    const deltaChips = snap.deltas ? buildDeltaBadges(snap.deltas) : [];
+    const flagEntries = Object.entries(snap.setFlags || {});
+    for (const [fk, fv] of flagEntries) {
+      if (fk === 'strikeActive' && fv === false) {
+        deltaChips.push(el('span', { className: 'choice-delta is-gain', text: '파업·동요 해소' }));
+      } else if (fk === 'protectionDamaged' && fv === false) {
+        deltaChips.push(el('span', { className: 'choice-delta is-gain', text: '보호망 복구' }));
+      } else if (fk === 'protectionDamaged' && fv === true) {
+        deltaChips.push(el('span', { className: 'choice-delta is-loss', text: '보호망 손상' }));
+      } else if (fv === true && FLAG_LABELS[fk]) {
+        const isWarnFlag = ['strikeActive', 'smugglerDebt', 'underpaidSuspicion', 'conduitPatched'].includes(fk);
+        deltaChips.push(
+          el('span', {
+            className: `choice-delta ${isWarnFlag ? 'is-loss' : 'is-gain'}`,
+            text: FLAG_LABELS[fk],
+          }),
+        );
+      }
+    }
+
+    const ctaText =
+      state?.phase === PHASES.QUOTA
+        ? '결과 확인 · 정기 납부로 이동'
+        : state?.phase === PHASES.SETTLEMENT
+          ? '결과 확인 · 주간 보고서 보기'
+          : '결과 확인 · 다음 보고로';
+
+    const trustNote =
+      typeof oc.trustAtCheck === 'number'
+        ? `신뢰 ${oc.trustAtCheck} · 성공률 ${oc.chance}%`
+        : `성공률 ${oc.chance}%`;
+
+    const backdrop = el(
+      'div',
+      {
+        className: `modal-backdrop is-outcome-popup ${succeeded ? 'is-success' : 'is-fail'}`,
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': `신뢰 판정 ${succeeded ? '성공' : '실패'} 결과`,
+        onClick: (e) => {
+          if (e.target === backdrop) actions.closeOutcomePopup();
+        },
+      },
+      [
+        el(
+          'div',
+          {
+            className: `outcome-modal-card ${succeeded ? 'is-success' : 'is-fail'}${shouldAnimateOpen ? ' is-opening' : ''}`,
+          },
+          [
+            el('div', { className: 'outcome-modal-top' }, [
+              el('div', { className: 'outcome-modal-verdict' }, [
+                el('span', { className: succeeded ? 'led-dot is-green' : 'led-dot is-red' }),
+                el('span', {
+                  className: 'outcome-modal-badge',
+                  text: succeeded ? '신뢰 판정 성공' : '신뢰 판정 실패',
+                }),
+                el('span', { className: 'outcome-modal-op', text: oc.label || '현장 작전' }),
+              ]),
+              el('span', { className: 'outcome-modal-chance', text: trustNote }),
+            ]),
+            el('div', { className: 'outcome-modal-main' }, [
+              el('div', {
+                className: 'outcome-modal-context',
+                text: `${snap.day}일차${shiftStr} · ${snap.eventTitle} — 선택 ${snap.choiceId}. ${snap.choiceLabel}`,
+              }),
+              el('h2', { className: 'outcome-modal-headline', text: headline }),
+              renderReadableLines(snap.resultText, 'outcome-modal-body'),
+              deltaChips.length > 0
+                ? el('div', { className: 'outcome-modal-deltas' }, deltaChips)
+                : null,
+            ]),
+            el('div', { className: 'outcome-modal-footer' }, [
+              el('span', { className: 'outcome-modal-hint', text: '단축키 [Enter] · [Space] · [Esc]' }),
+              el('button', {
+                type: 'button',
+                className: `btn ${succeeded ? 'btn-primary' : 'btn-danger'} outcome-confirm-btn`,
+                text: ctaText,
+                onClick: () => actions.closeOutcomePopup(),
+              }),
+            ]),
+          ],
+        ),
+      ],
+    );
+
+    modalRoot.appendChild(backdrop);
+  }
+
+  function renderModal(
+    activeModal,
+    archiveTab,
+    state,
+    meta,
+    corruptInfo,
+    eventPopupOpen,
+    quotaPopupOpen,
+    outcomePopup,
+  ) {
     modalRoot.replaceChildren();
     if (!activeModal) {
       let nextPopupKey = null;
-      if (state?.phase === PHASES.QUOTA && quotaPopupOpen) {
+      if (outcomePopup?.outcome?.checked) {
+        nextPopupKey = `outcome:${outcomePopup.day}:${outcomePopup.shift}:${outcomePopup.eventId}:${outcomePopup.choiceId}`;
+      } else if (state?.phase === PHASES.QUOTA && quotaPopupOpen) {
         nextPopupKey = `quota:${state.day}:${state.pendingQuota?.required ?? 0}`;
       } else if (state?.phase === PHASES.EVENT && eventPopupOpen) {
         nextPopupKey = `event:${state.day}:${state.shift}:${state.currentEventId}`;
@@ -2949,7 +3130,9 @@ export function createRenderer({
       const shouldAnimateOpen = Boolean(nextPopupKey && nextPopupKey !== lastAnimatedPopupKey);
       lastAnimatedPopupKey = nextPopupKey;
 
-      if (state?.phase === PHASES.QUOTA && quotaPopupOpen) {
+      if (outcomePopup?.outcome?.checked) {
+        renderOutcomePopup(outcomePopup, state, shouldAnimateOpen);
+      } else if (state?.phase === PHASES.QUOTA && quotaPopupOpen) {
         renderQuotaPopup(state, shouldAnimateOpen);
       } else if (state?.phase === PHASES.EVENT && eventPopupOpen) {
         renderEventPopup(state, meta, shouldAnimateOpen);
@@ -3987,13 +4170,14 @@ export function createRenderer({
     archiveTab = 'codex',
     eventPopupOpen = false,
     quotaPopupOpen = false,
+    outcomePopup = null,
     introOpen = false,
     introSceneIndex = 0,
     corruptInfo,
     seedInputValue,
     recentResourceDeltas = null,
   }) {
-    applyGlobalEffects(state, meta);
+    applyGlobalEffects(state, meta, { eventPopupOpen, activeModal, outcomePopup, introOpen });
     activeIntroUpdater = null;
     appRoot.replaceChildren();
 
@@ -4031,7 +4215,16 @@ export function createRenderer({
       modalRoot.replaceChildren();
       lastAnimatedPopupKey = null;
     } else {
-      renderModal(activeModal, archiveTab, state, meta, corruptInfo, eventPopupOpen, quotaPopupOpen);
+      renderModal(
+        activeModal,
+        archiveTab,
+        state,
+        meta,
+        corruptInfo,
+        eventPopupOpen,
+        quotaPopupOpen,
+        outcomePopup,
+      );
     }
   }
 

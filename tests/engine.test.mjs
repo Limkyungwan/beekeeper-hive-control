@@ -525,6 +525,9 @@ test('T14: 주민 신뢰도 기반 확률 분기(outcomeCheck) 계산, 결정론
   const r2 = applyChoice(base, 'A', events);
   assert.deepEqual(r1, r2);
   assert.equal(r1.lastChoiceSnapshot.outcome.checked, true);
+  assert.equal(r1.lastChoiceSnapshot.outcome.trustAtCheck, 50);
+  assert.equal(typeof r1.lastChoiceSnapshot.outcome.headline, 'string');
+  assert.ok(r1.lastChoiceSnapshot.outcome.headline.length > 0);
   assert.equal(r1.playStats.trustChecksTotal, 1);
 
   // 여러 시드 중 성공과 실패가 모두 실제로 분기되는지 검증

@@ -2,8 +2,8 @@
 BEEKEEPER : HIVE CONTROL (비키퍼 : 하이브 관제실)
 ANTIGRAVITY 작업 현황 및 세션 인계 로그 (WORK_STATUS.txt)
 ================================================================================
-최종 갱신일 : 2026-12-10
-현재 버전   : v3.0 (신뢰도 확률 분기 · 78사건 연쇄/돌발미션 · 자재/인력 재밸런싱 · 6종 도시 화면 · 운영 스타일 분석 · 주간 보고서 개편)
+최종 갱신일 : 2026-12-11
+현재 버전   : v3.1 (전역 글씨 크기 상향 · 긴급 적색 점멸 · 은밀 암전+중앙 전등 · 화면 중앙 신뢰 판정 결과 팝업)
 GitHub 저장소: https://github.com/Limkyungwan/beekeeper-hive-control (branch: main)
 라이브 URL  : https://limkyungwan.github.io/beekeeper-hive-control/
 QA 디버그   : https://limkyungwan.github.io/beekeeper-hive-control/?debug=1
@@ -69,11 +69,16 @@ QA 디버그   : https://limkyungwan.github.io/beekeeper-hive-control/?debug=1
   * 03 N주차 자원 변화 그래프: 보고서에서 가장 크고 눈에 띄는 히어로 영역(24px 대형 트랙, 시작핀·종료점, 감시도 60 지원중단 마커)
 - 엔딩 화면: '관리자 운영 스타일 분석' 카드(대표 유형, 주민 우선 vs 중앙 순응 축 바, 식량/자재/인력 비중 바, 2~3문장 서사 요약, 핵심 분기 태그)
 - 세계관 오프닝 인트로(5장면), 열린 철제 컨테이너(CTR-017) 납부 팝업, 볼록 CRT 선택 팝업, 5대 자원 아이콘 관제 안내 유지
+- v3.1 몰입 연출 & 가독성 4대 강화:
+  * 전역 글씨 크기 상향(HUD·사이드바·연대기·CRT 팝업 25px/18.5px/16px·주간 보고서·엔딩·모달)
+  * 긴급상황 20종(atmosphere: "urgent") 선택 팝업 중 주변 화면 붉은 점멸 경보 + 상하 비컨 바 연출(prefers-reduced-motion 존중)
+  * 브로커 접선·암시장·비밀 교신·야간 은닉 16종(atmosphere: "covert") 주변 암전 + 천장 중앙 전등·볼륨 스포트라이트 연출
+  * 신뢰 판정(outcomeCheck 20건) 결과 화면 중앙 전용 팝업(renderOutcomePopup): 성공/실패 배지 + 당시 신뢰/성공률 + 상황 맞춤 헤드라인(successHeadline/failHeadline) + 결과 서사 + 실제 자원/상태 변동 칩(정기 납부 팝업 직전에도 순차 표시)
 
 --------------------------------------------------------------------------------
-2. 최근 검증 결과 (v3.0 기준)
+2. 최근 검증 결과 (v3.1 기준)
 --------------------------------------------------------------------------------
-- npm run validate : PASS (78 events [17 special, 8 missions, 20 trust checks], 6 disasters, 8 records, 6 endings, 12 achievements, 5 intro scenes, 0 errors)
+- npm run validate : PASS (78 events [17 special, 8 missions, 20 trust checks, 20 urgent, 16 covert], 6 disasters, 8 records, 6 endings, 12 achievements, 5 intro scenes, 0 errors)
 - npm test         : PASS (T01~T16, 16/16 passed, src/core 8모듈 순수성 검사 T08 포함)
 - npm run simulate : PASS (300판 기본 + 초보 100판 + 실패 경로 300판, 크래시 0건, 6엔딩 전원 도달)
   * 초보 단순 선택: 실패율 71% (COLLAPSE 31%, TAKEOVER 37%, UPRISING 3%, 생존 29%)

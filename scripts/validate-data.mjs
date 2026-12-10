@@ -141,13 +141,25 @@ for (const ev of events) {
   eventIds.add(ev.id);
 }
 
+const VALID_ATMOSPHERES = ['urgent', 'covert'];
 let specialEventCount = 0;
 let missionEventCount = 0;
 let outcomeCheckCount = 0;
+let urgentEventCount = 0;
+let covertEventCount = 0;
 for (const ev of events) {
   const ctx = `Event ${ev.id}`;
   if (ev.special) specialEventCount += 1;
   if (ev.mission) missionEventCount += 1;
+  if (ev.atmosphere !== undefined) {
+    if (!VALID_ATMOSPHERES.includes(ev.atmosphere)) {
+      fail(`${ctx}: invalid atmosphere "${ev.atmosphere}"`);
+    } else if (ev.atmosphere === 'urgent') {
+      urgentEventCount += 1;
+    } else if (ev.atmosphere === 'covert') {
+      covertEventCount += 1;
+    }
+  }
   if (!ev.title || !ev.body || !ev.sender) {
     fail(`${ctx}: missing title, body, or sender`);
   }
@@ -270,6 +282,12 @@ for (const ev of events) {
         }
         if (!oc.successResult || !oc.failResult) {
           fail(`${ocCtx}: missing successResult or failResult`);
+        }
+        if (oc.successHeadline !== undefined && typeof oc.successHeadline !== 'string') {
+          fail(`${ocCtx}: successHeadline must be string`);
+        }
+        if (oc.failHeadline !== undefined && typeof oc.failHeadline !== 'string') {
+          fail(`${ocCtx}: failHeadline must be string`);
         }
         for (const effKey of ['successEffects', 'failEffects']) {
           if (oc[effKey]) {
@@ -420,5 +438,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[VALIDATE OK] ${events.length} events (${specialEventCount} special, ${missionEventCount} missions, ${outcomeCheckCount} trust checks), ${disasters.length} disasters, ${records.length} records, ${endings.length} endings, ${achievements.length} achievements, ${intro.scenes.length} intro scenes verified with 0 errors.`,
+  `[VALIDATE OK] ${events.length} events (${specialEventCount} special, ${missionEventCount} missions, ${outcomeCheckCount} trust checks, ${urgentEventCount} urgent, ${covertEventCount} covert), ${disasters.length} disasters, ${records.length} records, ${endings.length} endings, ${achievements.length} achievements, ${intro.scenes.length} intro scenes verified with 0 errors.`,
 );

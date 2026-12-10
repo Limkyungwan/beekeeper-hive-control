@@ -52,6 +52,7 @@ let activeModal = null;
 let archiveTab = 'codex';
 let eventPopupOpen = false;
 let quotaPopupOpen = false;
+let outcomePopup = null;
 let corruptInfo = null;
 let lastCompletionSignature = null;
 let seedInputValue = '';
@@ -146,6 +147,7 @@ function renderAll() {
     archiveTab,
     eventPopupOpen,
     quotaPopupOpen,
+    outcomePopup,
     introOpen,
     introSceneIndex,
     corruptInfo,
@@ -411,6 +413,7 @@ const actions = {
     recentResourceDeltas = null;
     eventPopupOpen = true;
     quotaPopupOpen = false;
+    outcomePopup = null;
     commitState(fresh);
   },
 
@@ -434,6 +437,7 @@ const actions = {
     recentResourceDeltas = null;
     eventPopupOpen = savedRun.phase === PHASES.EVENT && savedRun.history.length === 0;
     quotaPopupOpen = savedRun.phase === PHASES.QUOTA;
+    outcomePopup = null;
     renderAll();
   },
 
@@ -443,6 +447,7 @@ const actions = {
     activeModal = null;
     eventPopupOpen = false;
     quotaPopupOpen = false;
+    outcomePopup = null;
     recentResourceDeltas = null;
     state = createInitialState(state?.seed || generateNewSeed(), { phase: PHASES.MENU });
     renderAll();
@@ -463,7 +468,19 @@ const actions = {
       meta = mergeMetaProgress(meta, { unlockedRecords: next.unlockedRecords });
     }
 
-    if (next.phase === PHASES.QUOTA) {
+    const hasTrustOutcome = Boolean(next.lastChoiceSnapshot?.outcome?.checked);
+    if (hasTrustOutcome) {
+      const oc = next.lastChoiceSnapshot.outcome;
+      outcomePopup = next.lastChoiceSnapshot;
+      if (oc.succeeded) {
+        audio.playRecordUnlock();
+      } else {
+        audio.playAlert();
+      }
+      if (next.phase !== PHASES.QUOTA && (next.phase === PHASES.SETTLEMENT || next.lastDailySummary)) {
+        notifyPostSettlement(next, recordUnlocked);
+      }
+    } else if (next.phase === PHASES.QUOTA) {
       quotaPopupOpen = true;
       audio.playSettlement();
       renderer.showToast(
@@ -477,20 +494,25 @@ const actions = {
       if (newIds.length > 0) {
         renderer.showToast(`새 도감 해금: [${newIds.join(', ')}]`);
       }
-    } else if (next.lastChoiceSnapshot?.outcome?.checked) {
-      const oc = next.lastChoiceSnapshot.outcome;
-      if (oc.succeeded) {
-        audio.playRecordUnlock();
-        renderer.showToast(`[${oc.label} 성공 · ${oc.chance}%] 주민들의 협조로 작전을 완수했습니다.`);
-      } else {
-        audio.playAlert();
-        renderer.showToast(`[${oc.label} 실패 · ${oc.chance}%] 현장 협조 부족으로 차질이 생겼습니다.`);
-      }
     } else {
       audio.playConfirm();
     }
 
     commitState(next);
+  },
+
+  closeOutcomePopup() {
+    if (!outcomePopup) return;
+    audio.playConfirm();
+    outcomePopup = null;
+    if (state?.phase === PHASES.QUOTA) {
+      quotaPopupOpen = true;
+      audio.playSettlement();
+      renderer.showToast(
+        `${state.day}일차 정기 납부 도착 · 제출할 자재 수량을 선택하세요 (기준 ${state.pendingQuota?.required ?? 0})`,
+      );
+    }
+    renderAll();
   },
 
   selectQuotaTier(tierId) {
@@ -661,6 +683,7 @@ const actions = {
     savedRun = null;
     eventPopupOpen = false;
     quotaPopupOpen = false;
+    outcomePopup = null;
     recentResourceDeltas = null;
     state = createInitialState(generateNewSeed(), { phase: PHASES.MENU });
     activeModal = null;
@@ -677,6 +700,7 @@ const actions = {
     activeModal = null;
     eventPopupOpen = false;
     quotaPopupOpen = false;
+    outcomePopup = null;
     recentResourceDeltas = null;
     state = createInitialState(generateNewSeed(), { phase: PHASES.MENU });
     renderer.showToast('손상된 저장 기록을 초기화했습니다.');
@@ -743,6 +767,14 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       e.preventDefault();
       actions.closeModal();
+    }
+    return;
+  }
+
+  if (outcomePopup) {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+      e.preventDefault();
+      actions.closeOutcomePopup();
     }
     return;
   }
