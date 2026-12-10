@@ -7824,3 +7824,226 @@ body.atmo-covert-popup #app {
     padding-right: 0;
   }
 }
+
+/* =========================================================
+   v3.2: 좌상단(하이브 이미지) · 좌하단(자원 상태) · 우측(선택지·연대기) 3분할 레이아웃
+   ========================================================= */
+@media (min-width: 821px) {
+  #app {
+    max-width: min(1440px, 100%);
+  }
+}
+
+.console-body.is-tri-split {
+  display: grid;
+  grid-template-columns: minmax(360px, 42%) minmax(0, 58%);
+  grid-template-rows: minmax(0, 41%) minmax(0, 59%);
+  grid-template-areas:
+    "hive-visual right-stage"
+    "resource-panel right-stage";
+  gap: 10px;
+  padding: 10px;
+  background: rgba(8, 10, 13, 0.85);
+}
+
+.tri-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(16, 20, 25, 0.98) 0%, rgba(12, 15, 19, 0.98) 100%);
+  border: 1px solid rgba(107, 142, 155, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.tri-pane-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  background: rgba(9, 12, 16, 0.9);
+  border-bottom: 1px solid rgba(107, 142, 155, 0.2);
+  border-radius: 6px 6px 0 0;
+}
+
+.tri-pane-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #cfe0ec;
+  white-space: nowrap;
+}
+
+/* [좌상단] 하이브 현상태 LIVE 이미지 패널 */
+.tri-pane.pane-hive-visual {
+  grid-area: hive-visual;
+  overflow: hidden;
+  border-radius: 7px;
+}
+
+.pane-hive-visual .sector-viewport.is-pane-viewport {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  aspect-ratio: auto;
+}
+
+.pane-hive-visual .sector-feed-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+}
+
+.pane-hive-visual .sector-caption-bar {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  background: rgba(9, 12, 16, 0.92);
+  border-top: 1px solid rgba(107, 142, 155, 0.18);
+}
+
+/* [좌하단] 현재 자원 상태 패널 */
+.tri-pane.pane-resources {
+  grid-area: resource-panel;
+  padding: 0;
+  gap: 0;
+  border-right: 1px solid rgba(107, 142, 155, 0.28);
+  position: relative;
+  z-index: 4;
+  overflow: visible;
+}
+
+.pane-balance-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.resource-gauge-list.is-pane-gauges {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px 11px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 5px;
+}
+
+.pane-resources .res-row {
+  padding: 5px 10px;
+  gap: 4px;
+}
+
+.sidebar-compact-footer.is-pane-footer {
+  flex-shrink: 0;
+  margin-top: 0;
+  padding: 7px 11px 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(9, 12, 16, 0.65);
+  border-radius: 0 0 6px 6px;
+  gap: 5px;
+}
+
+.pane-seed-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+/* [우측화면] 연대기 + 선택지 / 주간 보고서 / 엔딩 전체 패널 */
+.tri-pane.pane-right-stage {
+  grid-area: right-stage;
+  overflow: hidden;
+  padding: 0;
+}
+
+.pane-right-stage > .main-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 10px 12px;
+}
+
+.pane-right-stage > .main-stage.is-event-mode {
+  padding: 10px 12px;
+  gap: 10px;
+}
+
+/* 일반·소형 노트북 해상도(<=900px 높이)에서도 3분할 겹침 없이 완벽 수납 */
+@media (min-width: 821px) and (max-height: 900px) {
+  .console-body.is-tri-split {
+    grid-template-rows: minmax(0, 40%) minmax(0, 60%);
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .tri-pane-header {
+    padding: 5px 10px;
+  }
+
+  .resource-gauge-list.is-pane-gauges {
+    padding: 6px 10px 5px;
+    gap: 4px;
+  }
+
+  .pane-resources .res-row {
+    padding: 4px 9px;
+    gap: 3px;
+  }
+
+  .pane-resources .res-val.is-compact {
+    font-size: 16.5px;
+  }
+
+  .sidebar-compact-footer.is-pane-footer {
+    padding: 5px 10px 6px;
+  }
+}
+
+@media (max-width: 1040px) and (min-width: 821px) {
+  .console-body.is-tri-split {
+    grid-template-columns: minmax(310px, 41%) minmax(0, 59%);
+  }
+}
+
+@media (max-width: 820px) {
+  .console-body.is-tri-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "hive-visual"
+      "resource-panel"
+      "right-stage";
+    gap: 10px;
+    padding: 8px;
+  }
+
+  .pane-hive-visual .sector-viewport.is-pane-viewport {
+    aspect-ratio: 16 / 9;
+    flex: 0 0 auto;
+  }
+
+  .tri-pane.pane-resources {
+    overflow: visible;
+  }
+
+  .tri-pane.pane-right-stage {
+    overflow: visible;
+  }
+
+  .pane-right-stage > .main-stage {
+    padding: 10px;
+  }
+}

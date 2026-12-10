@@ -574,7 +574,7 @@ export function createRenderer({
     const bottomBezel = el('div', { className: 'monitor-bezel-bottom', 'aria-hidden': 'true' }, [
       el('div', { className: 'bezel-left-meta' }, [
         el('span', { className: 'bezel-screw' }),
-        el('span', { text: 'BEEKEEPER TERMINAL v3.1' }),
+        el('span', { text: 'BEEKEEPER TERMINAL v3.2' }),
       ]),
       el('div', { className: 'bezel-vent' }, [
         el('span'),
@@ -713,20 +713,27 @@ export function createRenderer({
   }
 
   /**
-   * 좌상단 HIVE-017 LIVE 도시 구역 모니터
+   * 3분할 [좌상단] 패널: HIVE-017 현상태 LIVE 도시 구역 이미지 모니터
    */
-  function renderSectorMonitor(state) {
+  function renderHiveStatusPane(state) {
     const visual = getSectorVisualState(state);
     const imgCls = visual.blackout ? 'sector-feed-img is-blackout' : 'sector-feed-img';
 
     return el(
       'section',
       {
-        className: `sector-monitor is-${visual.severity}`,
-        'aria-label': `HIVE-017 구역 실시간 화면: ${visual.badge}, ${visual.caption}`,
+        className: `tri-pane pane-hive-visual sector-monitor is-${visual.severity}`,
+        'aria-label': `좌상단 HIVE-017 현상태 모니터: ${visual.badge}, ${visual.caption}`,
       },
       [
-        el('div', { className: 'sector-viewport' }, [
+        el('div', { className: 'tri-pane-header' }, [
+          el('span', { className: 'tri-pane-title' }, [
+            el('span', { className: visual.severity === 'normal' ? 'led-dot is-green' : 'led-dot is-red' }),
+            'HIVE-017 현상태 · LIVE',
+          ]),
+          el('span', { className: `sector-status-pill is-${visual.severity}`, text: visual.badge }),
+        ]),
+        el('div', { className: 'sector-viewport is-pane-viewport' }, [
           el('img', {
             src: visual.src,
             alt: `HIVE-017 구역 현황 (${visual.badge}: ${visual.caption})`,
@@ -738,9 +745,8 @@ export function createRenderer({
           el('div', { className: 'sector-hud-top' }, [
             el('span', { className: 'sector-cam-id' }, [
               el('span', { className: visual.severity === 'normal' ? 'led-dot is-green' : 'led-dot is-red' }),
-              'LIVE · CAM-01',
+              'CAM-01 · SECTOR OVERVIEW',
             ]),
-            el('span', { className: `sector-status-pill is-${visual.severity}`, text: visual.badge }),
           ]),
           el('div', { className: 'sector-zone-legend', 'aria-hidden': 'true' }, [
             el('span', { text: '좌 식량창고' }),
@@ -756,9 +762,9 @@ export function createRenderer({
   }
 
   /**
-   * 좌측 통합 관제 사이드바: 좌상단 도시 LIVE 모니터 + 초슬림 5대 자원 계기판 + 2줄 상태 요약
+   * 3분할 [좌하단] 패널: 현재 5대 자원 상태 · 일일 수지 · 위험도 · 상태 태그
    */
-  function renderResourceSidebar(state, memoryMode, recentResourceDeltas) {
+  function renderResourceStatusPane(state, memoryMode, recentResourceDeltas) {
     const gaugeNodes = RESOURCE_KEYS.map((key) => {
       const metaInfo = RESOURCE_META[key];
       const val = state.resources[key];
@@ -891,11 +897,7 @@ export function createRenderer({
       activeAlerts.push(el('span', { className: cls, text: FLAG_LABELS[fk] || fk }));
     }
 
-    const footerTelemetry = el('div', { className: 'sidebar-compact-footer' }, [
-      el('div', { className: 'sidebar-metric-line', title: '매일 3교대 마감 시 자동 정산되는 일일 수입·지출 합계' }, [
-        el('span', { className: 'sidebar-sublabel', text: '일일 수지' }),
-        el('div', { className: 'balance-pills' }, netPills),
-      ]),
+    const footerTelemetry = el('div', { className: 'sidebar-compact-footer is-pane-footer' }, [
       el('div', { className: 'sidebar-metric-line' }, [
         el('span', {
           className: `sidebar-stat-inline ${disasterPct >= 30 ? 'is-danger' : disasterPct > 0 ? 'is-warn' : 'is-good'}`,
@@ -905,25 +907,42 @@ export function createRenderer({
           className: 'sidebar-stat-inline',
           text: `납부 ${state.paidCount}인정 · ${state.missedQuota}거부`,
         }),
+        el('div', { className: 'pane-seed-inline' }, [
+          el('span', { text: `#${state.seed}` }),
+          el('button', {
+            type: 'button',
+            className: 'sidebar-seed-copy',
+            text: '시드 복사',
+            onClick: () => actions.copySeed(state.seed),
+          }),
+        ]),
       ]),
       activeAlerts.length > 0 ? el('div', { className: 'mini-status-wrap' }, activeAlerts) : null,
-      el('div', { className: 'sidebar-seed-row is-minimal' }, [
-        el('span', { text: `시드 #${state.seed}` }),
-        el('button', {
-          type: 'button',
-          className: 'sidebar-seed-copy',
-          text: '복사',
-          onClick: () => actions.copySeed(state.seed),
-        }),
-      ]),
     ]);
 
     return el(
       'aside',
-      { className: 'resource-sidebar is-control-panel', role: 'status', 'aria-label': 'HIVE-017 구역 모니터 및 보유 자원' },
+      {
+        className: 'tri-pane pane-resources resource-sidebar is-control-panel',
+        role: 'status',
+        'aria-label': '좌하단 현재 자원 상태',
+      },
       [
-        renderSectorMonitor(state),
-        el('div', { className: 'resource-gauge-list' }, gaugeNodes),
+        el('div', { className: 'tri-pane-header' }, [
+          el('span', { className: 'tri-pane-title', text: '현재 자원 상태' }),
+          el(
+            'div',
+            {
+              className: 'pane-balance-inline',
+              title: '매일 3교대 마감 시 자동 정산되는 일일 수입·지출 합계',
+            },
+            [
+              el('span', { className: 'sidebar-sublabel', text: '일일' }),
+              el('div', { className: 'balance-pills' }, netPills),
+            ],
+          ),
+        ]),
+        el('div', { className: 'resource-gauge-list is-pane-gauges' }, gaugeNodes),
         footerTelemetry,
       ],
     );
@@ -4203,9 +4222,10 @@ export function createRenderer({
       screenChildren = [
         renderTopBar(state, meta),
         renderTimelineStrip(state),
-        el('div', { className: 'console-body is-v22' }, [
-          renderResourceSidebar(state, memoryMode, recentResourceDeltas),
-          mainView,
+        el('div', { className: 'console-body is-tri-split' }, [
+          renderHiveStatusPane(state),
+          renderResourceStatusPane(state, memoryMode, recentResourceDeltas),
+          el('div', { className: 'tri-pane pane-right-stage' }, [mainView]),
         ]),
       ];
     }
