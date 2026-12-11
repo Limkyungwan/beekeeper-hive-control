@@ -1,7 +1,7 @@
 # Antigravity 작업 현황 및 세션 인계서 (BEEKEEPER : HIVE CONTROL)
 
 - **최종 갱신일**: 2026-12-11
-- **현재 버전**: v3.5 (MON-01 대형 도시 CCTV 3배 확장·클릭 확대 모달 & MON-02 콤팩트 2단 가로 계기판 비중 유지)
+- **현재 버전**: v3.6 (상황별 도시 CCTV 15종 실물 이미지·19규칙 100% 완결 — 잔여 제작 대기열 0건)
 - **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
 - **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 치트: `?debug=1`)
 - **동일 내용 평문 파일**: [WORK_STATUS.txt](./WORK_STATUS.txt)
@@ -40,7 +40,8 @@
 | `dbf184e` | v3.2: 3분할 관제실 레이아웃 개편(`console-body.is-tri-split`): 좌상단(HIVE-017 현상태 LIVE 이미지) · 좌하단(현재 5대 자원·일일 수지·태그) · 우측화면(연대기·선택지·주간 보고서·엔딩) 3분할 구성 |
 | `d6e82b4` | v3.3: 관제실 다중 모니터 3대 물리 워크스테이션 전면 재구성(`control-room-workstation` + `createHardwareMonitor`): MON-01 CITY CCTV · MON-02 RESOURCE TELEMETRY(~26.5% 콤팩트) · MON-03 LOG & COMMAND(~73.5% 대형), 데스크 스탠드·거치 암·케이블·720p 무겹침 보정 |
 | `cb5fd6b` | v3.4: 상황별 도시 CCTV 이미지 분포 계획 수립 및 시스템 재구축(`cityVisuals.json` 19규칙 + `cityVisuals.js` + `CITY_VISUAL_PLAN.md` + `T17`) + Batch 1 P1 4종(`city-dome-breach`, `city-dome-collapse`, `city-rad-storm`, `city-reactor-surge`) 제작·적용 및 우선순위 제외 |
-| `v3.5` | `MON-01` 대형 도시 CCTV 확장 및 `MON-02` 자원 비중 유지 개편: 좌측 열을 `41.5vw~46vw`로 넓혀 `MON-01` 중계 면적을 약 3배 확대(1920px 기준 `#app` 1600px 확장)하고 클릭/`[확대]` 버튼 기반 전체 해상도 CCTV 광학 확대 모달(`activeModal === 'cctv'`) 추가; `MON-02`는 좌 5대 게이지·우 일일수지/위험/태그/시드의 저높이 2단 가로 계기판으로 재구성해 자원 비중을 기존과 동등하게 유지(`1280×720`~`1920×1080`·주간 보고서·확대 모달 5장면 스크린샷 검증 완료) |
+| `2620bc1` | v3.5: `MON-01` 대형 도시 CCTV 3배 확장 + 클릭/`[확대]` 광학 중계 확대 모달(`activeModal: 'cctv'`) + `MON-02` 저높이 2단 가로 계기판 비중 유지(`1280×720`~`1920×1080` 무겹침) |
+| `v3.6` | 상황별 도시 CCTV 이미지 계획 100% 완결 (Batch 2 P2 3종 + Batch 3 P3 2종 제작·화풍 검수·`800×450` 최적화·적용 완료 및 우선순위 대기열 0건 해소): `city-storage-blight.jpg`(비축고 곰팡이 대창궐), `city-epidemic.jpg`(거주구 급성 열병 격리), `city-drone-raid.jpg`(폭주 채굴 기계군 습격), `city-strike-lockdown.jpg`(현장 파업·작업장 봉쇄), `city-independent.jpg`(자립 가동·독립 하이브) — `cityVisuals.json` `19 ready / 0 planned`, `T17` 5종 매핑·대기열 0건 검증 및 `MON-01` 실시간 전환 5장면 스크린샷 확인 완료 |
 
 ---
 

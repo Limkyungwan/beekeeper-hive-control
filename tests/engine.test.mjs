@@ -677,12 +677,43 @@ test('T17: 상황별 도시 CCTV 이미지 분기(resolveCityVisual) 및 완료 
   assert.equal(vAudit.id, 'VIS_AUDIT_SWEEP');
   assert.equal(vAudit.src, './images/city-danger-alert.jpg');
 
-  // 5) 완료 항목(Batch 1 P1 4종 포함)은 제작 대기 우선순위 큐에서 자동 제외됨
+  // 5) Batch 2 & 3 신규 5종 전용 이미지 매핑 검증 (곰팡이 / 열병 / 기계군 / 파업 / 자립)
+  const blight = createInitialState(1707, { phase: PHASES.EVENT });
+  blight.lastDisaster = { id: 'DIS_STORAGE_BLIGHT', title: '비축고 곰팡이 대창궐' };
+  const vBlight = resolveCityVisual(blight, cityVisuals);
+  assert.equal(vBlight.id, 'VIS_STORAGE_BLIGHT');
+  assert.equal(vBlight.src, './images/city-storage-blight.jpg');
+  assert.equal(vBlight.isFallback, false);
+
+  const epidemic = createInitialState(1708, { phase: PHASES.EVENT });
+  epidemic.lastDisaster = { id: 'DIS_EPIDEMIC', title: '거주구 급성 열병 확산' };
+  const vEpidemic = resolveCityVisual(epidemic, cityVisuals);
+  assert.equal(vEpidemic.id, 'VIS_EPIDEMIC');
+  assert.equal(vEpidemic.src, './images/city-epidemic.jpg');
+  assert.equal(vEpidemic.isFallback, false);
+
+  const raid = createInitialState(1709, { phase: PHASES.EVENT });
+  raid.lastDisaster = { id: 'DIS_DRONE_RAID', title: '폭주 채굴 기계군 습격' };
+  const vRaid = resolveCityVisual(raid, cityVisuals);
+  assert.equal(vRaid.id, 'VIS_DRONE_RAID');
+  assert.equal(vRaid.src, './images/city-drone-raid.jpg');
+  assert.equal(vRaid.isFallback, false);
+
+  const strike = createInitialState(1710, { phase: PHASES.EVENT });
+  strike.flags.strikeActive = true;
+  const vStrike = resolveCityVisual(strike, cityVisuals);
+  assert.equal(vStrike.id, 'VIS_STRIKE_LOCKDOWN');
+  assert.equal(vStrike.src, './images/city-strike-lockdown.jpg');
+  assert.equal(vStrike.isFallback, false);
+
+  const indep = createInitialState(1711, { phase: PHASES.EVENT });
+  indep.flags.independenceReady = true;
+  const vIndep = resolveCityVisual(indep, cityVisuals);
+  assert.equal(vIndep.id, 'VIS_INDEPENDENT');
+  assert.equal(vIndep.src, './images/city-independent.jpg');
+  assert.equal(vIndep.isFallback, false);
+
+  // 6) 전체 19종(고유 15이미지) 완료 -> 제작 대기 우선순위 큐에서 전원 제외(0건)
   const pending = getPendingVisualQueue(cityVisuals);
-  const pendingIds = new Set(pending.map((item) => item.id));
-  assert.ok(pending.every((item) => item.status !== 'ready'));
-  for (const doneId of ['VIS_NORMAL', 'VIS_DOME_BREACH', 'VIS_DOME_COLLAPSE', 'VIS_RAD_STORM', 'VIS_REACTOR_SURGE']) {
-    assert.ok(!pendingIds.has(doneId), `${doneId} must be excluded from pending visual queue`);
-  }
-  assert.equal(pending.length, 5);
+  assert.equal(pending.length, 0);
 });

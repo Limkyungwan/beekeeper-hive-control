@@ -548,7 +548,7 @@ export function createRenderer({
     const bottomBezel = el('div', { className: 'monitor-bezel-bottom', 'aria-hidden': 'true' }, [
       el('div', { className: 'bezel-left-meta' }, [
         el('span', { className: 'bezel-screw' }),
-        el('span', { text: 'BEEKEEPER TERMINAL v3.5' }),
+        el('span', { text: 'BEEKEEPER TERMINAL v3.6' }),
       ]),
       el('div', { className: 'bezel-vent' }, [
         el('span'),
@@ -1058,7 +1058,7 @@ export function createRenderer({
       tag: 'section',
       unitCode: 'MON-03',
       unitSub,
-      bottomLabel: 'BEEKEEPER MULTI-CONSOLE v3.5',
+      bottomLabel: 'BEEKEEPER MULTI-CONSOLE v3.6',
       bottomRight: state?.seed ? `SEED #${state.seed}` : 'LINKED',
       leds: [
         { label: 'PWR', cls: 'is-green' },

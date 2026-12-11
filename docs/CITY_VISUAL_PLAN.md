@@ -26,22 +26,15 @@
 | ✅ 완료 (Batch 1) | `VIS_DOME_COLLAPSE` | 보호망 완전 붕괴 (`COLLAPSE` 또는 손상+인력 `≤15`) | `city-dome-collapse.jpg` | 벌집 돔 완전 소멸·잔해, 정전·화재·붕괴 폐허 (우선순위 제외 완료) |
 | ✅ 완료 (Batch 1) | `VIS_RAD_STORM` | 대재앙: 고농도 방사선 폭풍 (`DIS_RAD_STORM`) | `city-rad-storm.jpg` | 황록 방사선 폭풍·번개 + 과부하 균열 돔 + 인적 끊긴 거리 (우선순위 제외 완료) |
 | ✅ 완료 (Batch 1) | `VIS_REACTOR_SURGE` | 대재앙: 주 발전기 역류 폭발 (`DIS_REACTOR_SURGE`) | `city-reactor-surge.jpg` | 우측 발전소 주황·청백 플라즈마 폭발 + 검은 연기 + 고압 아크 (우선순위 제외 완료) |
+| ✅ 완료 (Batch 2) | `VIS_STORAGE_BLIGHT` | 대재앙: 비축고 곰팡이 대창궐 (`DIS_STORAGE_BLIGHT`) | `city-storage-blight.jpg` | 좌측 수경재배 돔·식량 창고 보라-황록 변이 곰팡이 포자 구름 + 소각 방역 (우선순위 제외 완료) |
+| ✅ 완료 (Batch 2) | `VIS_EPIDEMIC` | 대재앙: 거주구 급성 열병 확산 (`DIS_EPIDEMIC`) | `city-epidemic.jpg` | 중앙 거주구 도로 백·황색 격리 천막·제독 터널·투광등·방호복 방역 봉쇄 (우선순위 제외 완료) |
+| ✅ 완료 (Batch 2) | `VIS_DRONE_RAID` | 대재앙: 폭주 채굴 기계군 습격 (`DIS_DRONE_RAID`) | `city-drone-raid.jpg` | 우측 외곽 돔 하단 파열 + 거대 다족 산업 채굴 드릴 기계 돌입·자재고 파손 (우선순위 제외 완료) |
+| ✅ 완료 (Batch 3) | `VIS_STRIKE_LOCKDOWN` | 장기 플래그: 현장 파업·작업장 봉쇄 (`strikeActive`) | `city-strike-lockdown.jpg` | 우측 공장 소등·크레인 정지·적황 현수막·바리케이드·피켓 대열 (우선순위 제외 완료) |
+| ✅ 완료 (Batch 3) | `VIS_INDEPENDENT` | 자립 설비 가동 / 독립 하이브 (`independenceReady` / `INDEPENDENT_HIVE`) | `city-independent.jpg` | 자립 보호망 발전 타워 가동 + 황금·에메랄드 벌집 돔 + 환호하는 광장·수평선 여명 (우선순위 제외 완료) |
 
 ---
 
-## 3. 남은 신규 제작 우선순위 대기열 (총 5종 · 완료된 P1 4종은 우선순위에서 제외됨)
+## 3. 남은 신규 제작 우선순위 대기열 (0종 — 전체 계획 15종 / 19규칙 100% 완결)
 
-> 아래 5종은 시스템 매니페스트(`src/data/cityVisuals.json`)에 이미 연동되어 있으며, 전용 이미지 제작 전까지 중앙 드론이 아닌 상황 맞춤 대체 이미지 + 전용 CCTV 오버레이·색조 필터 + 정확한 상태 배지/캡션으로 안전하게 동작합니다.
-
-### 차기 최우선 — Batch 2 (구 P2, 남은 대재앙 3종)
-| 우선순위 | ID | 대응 상황 | 목표 파일명 | 핵심 시각 연출 |
-| --- | --- | --- | --- | --- |
-| 1순위 (`P2-1`) | `VIS_STORAGE_BLIGHT` | 대재앙: 비축고 곰팡이 대창궐 (`DIS_STORAGE_BLIGHT`) | `city-storage-blight.jpg` | 좌측 수경재배 돔·식량 창고를 뒤덮는 보라-황록 변이 곰팡이 포자 구름 + 오염 식량 소각 |
-| 2순위 (`P2-2`) | `VIS_EPIDEMIC` | 대재앙: 거주구 급성 열병 확산 (`DIS_EPIDEMIC`) | `city-epidemic.jpg` | 중앙 거주구 도로에 백색-황색 격리 천막·방역 검문소·강렬한 의료 조명·방호복 인력 |
-| 3순위 (`P2-3`) | `VIS_DRONE_RAID` | 대재앙: 폭주 채굴 기계군 습격 (`DIS_DRONE_RAID`) | `city-drone-raid.jpg` | 우측 외곽 돔 경계·자재 야적장을 부수고 돌입한 거대 다족 산업 채굴 드릴 기계들 + 불꽃 |
-
-### 확장 대기 — Batch 3 (구 P3, 장기 플래그 & 자립 연출 2종)
-| 우선순위 | ID | 대응 상황 | 목표 파일명 | 핵심 시각 연출 |
-| --- | --- | --- | --- | --- |
-| 4순위 (`P3-1`) | `VIS_STRIKE_LOCKDOWN` | 현장 파업·작업장 봉쇄 (`strikeActive`) | `city-strike-lockdown.jpg` | 우측 크레인·공장 소등, 작업장 정문 파업 바리케이드·현수막 대치(화재 시위와 구분) |
-| 5순위 (`P3-2`) | `VIS_INDEPENDENT` | 자립 설비 가동 / 독립 하이브 (`independenceReady` / `INDEPENDENT_HIVE`) | `city-independent.jpg` | 중앙 통제 없이 자체 동력으로 따뜻한 에메랄드-골드 빛을 발하는 자립 보호망과 활기찬 광장 |
+> 초기 수립한 **신규 9종(Batch 1 P1 4종 + Batch 2 P2 3종 + Batch 3 P3 2종)**을 모두 기존 `city-normal.jpg` 화풍·구도 앵커에 맞춰 제작·검수·`800×450` 최적화·인게임 스크린샷 검증 완료하여 우선순위 대기열에서 전원 제외했습니다 (`src/data/cityVisuals.json` 기준 `19 ready / 0 planned`, `T17` 단위 테스트 검증).
+> 향후 랜덤 하이브 배정 등 신규 기획이 추가될 경우 본 매니페스트(`cityVisuals.json`)에 규칙을 추가해 동일 절차로 확장할 수 있습니다.

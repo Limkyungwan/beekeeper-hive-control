@@ -7,7 +7,9 @@
 - **라이브 플레이**: https://limkyungwan.github.io/beekeeper-hive-control/
 - **QA 디버그 모드**: https://limkyungwan.github.io/beekeeper-hive-control/?debug=1
 
-## 주요 특징 (v3.5)
+## 주요 특징 (v3.6)
+
+- **상황별 도시 CCTV 이미지 15종(19규칙) 100% 완결 (`src/data/cityVisuals.json` · 19 ready / 0 planned)**: 기존 6종(`city-normal`, `city-starvation`, `city-low-material`, `city-unrest`, `city-low-workforce`, 감시·보안 봉쇄 전용 `city-danger-alert`)과 Batch 1 P1 4종(`city-dome-breach`, `city-dome-collapse`, `city-rad-storm`, `city-reactor-surge`)에 이어, 남은 5종(**비축고 곰팡이 대창궐** `city-storage-blight.jpg`, **거주구 급성 열병 격리** `city-epidemic.jpg`, **폭주 채굴 기계군 습격** `city-drone-raid.jpg`, **현장 파업·작업장 봉쇄** `city-strike-lockdown.jpg`, **자립 가동·독립 하이브** `city-independent.jpg`)까지 전원 제작·화풍 검증·적용을 마쳐 계획된 15종 도시 CCTV 이미지를 100% 완결했습니다([CITY_VISUAL_PLAN.md](./docs/CITY_VISUAL_PLAN.md)).
 
 - **대형 `MON-01` 도시 CCTV (3배 확장 + 클릭 확대) & 콤팩트 2단 `MON-02` 자원 계기판**: 좌측 상단 `MON-01 CITY CCTV`의 폭과 면적을 약 3배 확대(`1366px` 기준 `~550×309px`, `1920px` 기준 `~710×399px`)해 보호망 균열·화재·방사선 번개·시민 대피 등 세부 변화를 색감만이 아니라 형태까지 즉각 읽을 수 있게 개선했으며, 화면 클릭 또는 `[확대]` 버튼으로 전체 해상도 광학 중계 모달을 열 수 있습니다. 좌측 하단 `MON-02 RESOURCE TELEMETRY`는 좌측 5대 자원 게이지 + 우측 일일 수지·재앙 위험·상태 태그·시드의 저높이 2단 가로 계기판으로 재구성해 자원 영역 비중이 불어나지 않도록 유지했습니다.
 
@@ -55,7 +57,7 @@
 ├── vite.config.js                     # base: './' (GitHub Pages 서브경로 호환)
 ├── public/
 │   ├── favicon.svg                    # 육각형 심볼 파비콘
-│   └── images/                        # 컨펌 완료된 HIVE-017 도시 구역 상태 이미지 10종 (800x450 최적화: 기본 6종 + P1 비상 4종)
+│   └── images/                        # 컨펌 완료된 HIVE-017 도시 구역 상태 이미지 15종 100% 완결 (800x450 최적화: 기본 6종 + 비상·재앙·자립 9종)
 ├── src/
 │   ├── main.js                        # 부트스트랩, 팝업 제어, 지속형 자원 변동 동기화, 단축키
 │   ├── core/                          # 순수 게임 로직 (constants, prng, state, conditions, disasters, engine, events, achievements, playstyle, cityVisuals)

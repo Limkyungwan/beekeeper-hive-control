@@ -3,7 +3,7 @@ BEEKEEPER : HIVE CONTROL (비키퍼 : 하이브 관제실)
 ANTIGRAVITY 작업 현황 및 세션 인계 로그 (WORK_STATUS.txt)
 ================================================================================
 최종 갱신일 : 2026-12-11
-현재 버전   : v3.5 (MON-01 대형 도시 CCTV 3배 확장 + MON-02 콤팩트 2단 가로 계기판 비중 유지)
+현재 버전   : v3.6 (상황별 도시 CCTV 15종 실물 이미지 · 19규칙 100% 완결, 대기열 0건)
 GitHub 저장소: https://github.com/Limkyungwan/beekeeper-hive-control (branch: main)
 라이브 URL  : https://limkyungwan.github.io/beekeeper-hive-control/
 QA 디버그   : https://limkyungwan.github.io/beekeeper-hive-control/?debug=1
@@ -89,15 +89,21 @@ QA 디버그   : https://limkyungwan.github.io/beekeeper-hive-control/?debug=1
     4) city-reactor-surge.jpg (VIS_REACTOR_SURGE: 대재앙 주 발전기 역류 폭발)
   * 잔여 제작 대기열 5종(P2 3종: VIS_STORAGE_BLIGHT, VIS_EPIDEMIC, VIS_DRONE_RAID / P3 2종: VIS_STRIKE_LOCKDOWN, VIS_INDEPENDENT)은 비드론 대체 이미지 + 전용 SVG/CSS CCTV 오버레이 + 맞춤 배지/캡션으로 즉시 구분 동작
   * ?debug=1 QA 패널에 MON-01 도시 CCTV 미리보기 셀렉터 추가
-- v3.5 MON-01 대형 도시 CCTV 확장 + MON-02 콤팩트 2단 가로 계기판:
-  * 좌측 열 확장(41.5vw~46vw, 1500px+ 화면 #app 1600px 확장)으로 MON-01 도시 중계 면적을 약 3배 키워 돔 파손·화재·번개·군중 디테일을 직관적으로 판독 가능
-  * MON-01 화면 클릭 또는 [확대] 버튼으로 800x450 전체 해상도 CCTV 광학 중계 확대 모달(activeModal: 'cctv') 지원
-  * MON-02는 저높이 2단 가로 계기판(좌 5대 자원 게이지 / 우 일일 수지·재앙 위험·납부·상태 태그·시드)으로 재구성해 자원 비중을 기존과 동등하게 유지(1280x720~1920x1080 무겹침)
+- v3.5 MON-01 대형 도시 CCTV 확장 + MON-02 콤팩트 2단 가로 계기판 (2620bc1):
+  * MON-01 약 3배 확대 + 클릭/[확대] 모달 + MON-02 2단 가로 계기판으로 720p~1080p 무겹침 유지
+- v3.6 상황별 도시 CCTV 15종 이미지 100% 완결 (Batch 2 P2 3종 + Batch 3 P3 2종 제작·적용 완료):
+  * 5종 신규 제작·화풍 대조·800x450 최적화·적용 완료 및 우선순위 대기열 전원 제외(잔여 0건):
+    1) city-storage-blight.jpg (VIS_STORAGE_BLIGHT: 대재앙 비축고 곰팡이 대창궐)
+    2) city-epidemic.jpg (VIS_EPIDEMIC: 대재앙 거주구 급성 열병 격리)
+    3) city-drone-raid.jpg (VIS_DRONE_RAID: 대재앙 폭주 채굴 기계군 습격)
+    4) city-strike-lockdown.jpg (VIS_STRIKE_LOCKDOWN: 장기 플래그 현장 파업·작업장 봉쇄)
+    5) city-independent.jpg (VIS_INDEPENDENT: 자립 설비 가동 / 독립 하이브)
+  * src/data/cityVisuals.json 19규칙 전원 ready (0 planned), T17에서 신규 5종 및 대기열 0건 자동 검증
 
 --------------------------------------------------------------------------------
-2. 최근 검증 결과 (v3.5 기준)
+2. 최근 검증 결과 (v3.6 기준)
 --------------------------------------------------------------------------------
-- npm run validate : PASS (78 events [17 special, 8 missions, 20 trust checks, 20 urgent, 16 covert], 6 disasters, 8 records, 6 endings, 12 achievements, 5 intro scenes, 19 city visuals [14 ready, 5 planned], 0 errors)
+- npm run validate : PASS (78 events [17 special, 8 missions, 20 trust checks, 20 urgent, 16 covert], 6 disasters, 8 records, 6 endings, 12 achievements, 5 intro scenes, 19 city visuals [19 ready, 0 planned], 0 errors)
 - npm test         : PASS (T01~T17, 17/17 passed, src/core 9모듈 순수성 검사 T08 + 도시 CCTV 분기/완료제외 T17 포함)
 - npm run simulate : PASS (300판 기본 + 초보 100판 + 실패 경로 300판, 크래시 0건, 6엔딩 전원 도달)
   * 초보 단순 선택: 실패율 71% (COLLAPSE 31%, TAKEOVER 37%, UPRISING 3%, 생존 29%)
@@ -107,7 +113,7 @@ QA 디버그   : https://limkyungwan.github.io/beekeeper-hive-control/?debug=1
   * 대재앙: 300판 중 291판 경험(97.0%), 4단계 납부 전원 활용, 고유 특수 사건 16종 발동
 - npm run build    : PASS (dist/ 정상 빌드)
 - 보안·용어 검사   : PASS (src/**/*.js 내 innerHTML / eval / new Function 0건, UI 내 '호버' 문구 0건)
-- 시각 검증        : PASS (1366x860 / 1280x720 / 1920x1080 / 주간 보고서 / CCTV 확대 모달 5장면 스크린샷 육안 확인 및 720p 무겹침 보정 완료)
+- 시각 검증        : PASS (신규 5종 화풍 대조 + 헤드리스 Edge 대형 MON-01 실시간 전환 5장면 스크린샷 육안 확인 완료)
 
 --------------------------------------------------------------------------------
 3. 대기 중인 다음 작업 (추가 기획서 수령 후 진행)

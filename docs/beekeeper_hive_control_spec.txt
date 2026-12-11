@@ -2,7 +2,7 @@
 BEEKEEPER : HIVE CONTROL (비키퍼 : 하이브 관제실)
 마스터 기획서 · 규칙서 · 현행 v2.0 통합 명세서 (Single Source of Truth)
 ================================================================================
-문서 버전: v3.5 (초기 v0.3 원안 + 현행 v3.5 구현 스펙 통합본)
+문서 버전: v3.6 (초기 v0.3 원안 + 현행 v3.6 구현 스펙 통합본)
 최종 갱신일: 2026-12-11
 대상 도구: Antigravity (AI Agentic IDE) + GitHub / GitHub Pages
 저장소: https://github.com/Limkyungwan/beekeeper-hive-control
@@ -69,7 +69,7 @@ PART A. v3.0 현행 구현 명세 (v0.3 원안 대비 변경·확장된 확정 �
    - **MON-01 `CITY CCTV`** (좌상단 대형, `BK-OPTIC-017`, 좌측 `41.5vw~46vw`): 기존 대비 약 3배 확장된 청록 보안 베젤의 HIVE-017 LIVE 도시 중계 모니터 + 클릭/`[확대]` 버튼 전체 해상도 확대 모달(`activeModal === 'cctv'`).
    - **MON-02 `RESOURCE TELEMETRY`** (좌하단 저높이 2단 가로 계기판, `BK-GAUGE-05`): 좌측 5대 자원 게이지 + 우측 일일 수지·재앙 위험·납부·상태 태그·시드의 2단 구조로 자원 화면 비중을 기존과 동등하게 유지(`720p~1080p` 겹침 0건).
    - **MON-03 `LOG & COMMAND`** (우측 대형 주 관제 디스플레이, 와이드 스탠드): 관제 연대기·선택지 보고 도크·주간 보고서(`WEEKLY DOSSIER`)·엔딩(`EVALUATION SUMMARY`)을 표시.
-2. **좌상단 MON-01 HIVE-017 LIVE 도시 구역 CCTV 분포 시스템 (v3.4, 데이터 주도 19규칙 · 실물 10종 + 차기 대기 5종)**: `src/data/cityVisuals.json`과 순수 판별기 `src/core/cityVisuals.js`가 우선순위순으로 도시 상태를 판별한다. 기존 6종(`city-normal`, `city-starvation`, `city-low-material`, `city-unrest`, `city-low-workforce`, 감시·보안 봉쇄 전용 `city-danger-alert`)에 더해 Batch 1 최우선 P1 4종(`city-dome-breach` 보호망 부분 파손, `city-dome-collapse` 보호망 완전 붕괴, `city-rad-storm` 고농도 방사선 폭풍, `city-reactor-surge` 주 발전기 역류 폭발)이 적용 완료되어 우선순위에서 제외되었으며, 잔여 5종(`VIS_STORAGE_BLIGHT`, `VIS_EPIDEMIC`, `VIS_DRONE_RAID`, `VIS_STRIKE_LOCKDOWN`, `VIS_INDEPENDENT`)은 `docs/CITY_VISUAL_PLAN.md` 대기열에 관리되며 제작 전까지 비드론 대체 이미지 + 전용 CCTV 오버레이/색조로 표시된다.
+2. **좌상단 MON-01 HIVE-017 LIVE 도시 구역 CCTV 분포 시스템 (v3.6, 데이터 주도 19규칙 · 실물 15종 100% 완결)**: `src/data/cityVisuals.json`과 순수 판별기 `src/core/cityVisuals.js`가 우선순위순으로 도시 상태를 판별한다. 기본 6종(`city-normal`, `city-starvation`, `city-low-material`, `city-unrest`, `city-low-workforce`, 감시·보안 봉쇄 전용 `city-danger-alert`), Batch 1 P1 4종(`city-dome-breach`, `city-dome-collapse`, `city-rad-storm`, `city-reactor-surge`), Batch 2/3 잔여 5종(`city-storage-blight`, `city-epidemic`, `city-drone-raid`, `city-strike-lockdown`, `city-independent`)까지 **계획된 15종 전체 이미지가 적용 완료되어 우선순위 대기열이 0건(`19 ready / 0 planned`)**으로 완결되었다([docs/CITY_VISUAL_PLAN.md]).
 3. **지속형 자원 변동 배지 & 서사 몰입 기본 설정**: 선택 직후 좌측 자원 계기판의 변동 배지(`+N`/`-N`)는 다음 선택/정산까지 유지된다. 선택지 예상 변동은 기본값이 `마우스 올릴 때만`(`hoverPreviewOnly: true`, `settingsRev = 2`)으로 설정되어 서사에 집중할 수 있으며, `[화면 · 소리 설정]`에서 언제든 `항상 표시`로 전환 가능하다(‘호버’ 용어 제거, 메뉴·팝업·안내에 설정 안내 표기).
 4. **볼록 CRT 선택 팝업 & 열린 철제 컨테이너(`CTR-017`) 납부 팝업**: 배경 전체 연대기 + 하단 도착 보고 바를 유지하고, 사건 팝업에 `[돌발 미션]`·연계 배지·`[신뢰 판정]`·`신뢰 성공률 XX%`를 표시한다. 납부 팝업은 양문 개방 컨테이너 4단계 실시간 적재 SVG 뷰포트를 제공한다.
 5. **주간 보고서 전면 개편 (v3.0)**:

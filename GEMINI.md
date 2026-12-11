@@ -13,7 +13,7 @@
 - **기술 스택**: Vite + Vanilla ES Modules (무에셋: 인라인 SVG + 순수 CSS + Web Audio API)
 - **GitHub 저장소**: https://github.com/Limkyungwan/beekeeper-hive-control (`main` 브랜치)
 - **라이브 URL**: https://limkyungwan.github.io/beekeeper-hive-control/ (QA 디버그: `?debug=1`)
-- **현재 버전**: v3.5 (**MON-01 대형 도시 CCTV(3배 확장 + 클릭 확대 모달) + MON-02 콤팩트 2단 가로 계기판 비중 유지**: 좌측 열을 `42.5vw~46vw`로 확장해 `MON-01`의 돔 파손·화재·폭풍·군중 디테일을 색감뿐 아니라 형태까지 즉각 식별할 수 있게 하고, `MON-02`는 좌 5대 게이지·우 일일수지/위험/태그의 저높이 2단 가로 계기판으로 재구성해 자원 비중을 유지[`1280×720`~`1920×1080` 무겹침], 데이터 주도 도시 CCTV 19규칙·10종 실물 이미지[P1 4종 완료·우선순위 제외]+5종 대기열, 78사건·`T01~T17`, `SAVE_SCHEMA_VERSION = 4`)
+- **현재 버전**: v3.6 (**상황별 도시 CCTV 15종 전체 이미지·19규칙 100% 완결**[`src/data/cityVisuals.json` `19 ready / 0 planned`]: 기존 6종 + Batch 1 P1 4종 + Batch 2/3 잔여 5종[`city-storage-blight` 비축고 곰팡이 대창궐 · `city-epidemic` 거주구 급성 열병 격리 · `city-drone-raid` 폭주 채굴 기계군 습격 · `city-strike-lockdown` 현장 파업 봉쇄 · `city-independent` 자립 가동/독립 하이브]까지 전수 제작·화풍 대조·`800×450` 최적화·적용 완료 및 우선순위 대기열 0건 해소; `MON-01` 3배 확대 + 클릭 확대 모달 + `MON-02` 2단 가로 계기판, 78사건·`T01~T17`, `SAVE_SCHEMA_VERSION = 4`)
 
 ## 3. 새 세션 작업 규칙
 - 코드 수정 후 푸시 전에 반드시 아래 4종 검증을 모두 통과해야 합니다:
